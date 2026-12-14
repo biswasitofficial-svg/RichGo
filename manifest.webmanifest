@@ -1,0 +1,19 @@
+{
+  "name": "RichGo — Create. Submit. Earn.",
+  "short_name": "RichGo",
+  "description": "Watch reference videos, recreate them, submit your work and earn rewards.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f7fb",
+  "theme_color": "#6c4cf1",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
