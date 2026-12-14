@@ -31,8 +31,9 @@ Supabase is the backend platform; it does not serve a static website frontend. D
 1. Serve the repository root over localhost or deploy it as a static site.
 2. The frontend reads the public Supabase URL and publishable key from `config.js`. The publishable key is intentionally public; never put a Supabase service-role or secret key in frontend code.
 3. Add the deployed site URL to Supabase Authentication URL Configuration (Site URL and Redirect URLs).
-4. Create the first account using the app's sign-up screen.
-5. Promote that account to admin using the SQL in [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
+4. Enable email confirmations and configure Custom SMTP using [the Auth email setup guide](docs/AUTH_EMAIL_SETUP.md). The branded confirmation and password-recovery templates are in `supabase/templates/`.
+5. Create the first account using the app's sign-up screen.
+6. Promote that account to admin using the SQL in [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
 6. Sign out and sign in again so the app loads the updated profile role.
 
 For local testing, run `python3 -m http.server 4173` from the repository root and open `http://localhost:4173`.
