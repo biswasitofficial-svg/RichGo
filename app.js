@@ -76,15 +76,19 @@ const toast = function (message, kind) {
 };
 const setBusy = function (form, busy, label) {
   const button = form.querySelector('[type="submit"]');
-  if (!button) return;
-  if (busy) {
-    button.dataset.originalText = button.textContent;
-    button.disabled = true;
-    button.textContent = label || "Please wait…";
-  } else {
-    button.disabled = false;
-    button.textContent = button.dataset.originalText || "Submit";
+  if (button) {
+    if (busy) {
+      button.dataset.originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = label || "Please wait…";
+    } else {
+      button.disabled = false;
+      button.textContent = button.dataset.originalText || "Submit";
+    }
   }
+  form.querySelectorAll('[data-action="choose-camera"], [data-action="choose-upload"], [data-action="remove-submission-video"]').forEach(function (choice) {
+    choice.disabled = busy;
+  });
 };
 const icon = function (name) {
   const paths = {
@@ -437,6 +441,7 @@ function render() {
   root.innerHTML = shellMarkup();
 }
 function modal(content, wide) {
+  clearSubmissionPreview();
   const holder = root.querySelector("#modal-root");
   if (!holder) return;
   holder.innerHTML = '<div class="modal-backdrop"><section class="modal ' + (wide ? "modal-wide" : "") + '" role="dialog" aria-modal="true">' +
@@ -541,7 +546,7 @@ async function openVideoModal(id) {
   const existing = getVideoSubmission(id);
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
-      '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>Record your recreation now or choose a video already saved on your device.</p></div>' +
+      '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>On a phone, record directly with your camera. You can also choose a saved video from any device.</p></div>' +
       '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
         '<div class="submission-methods">' +
           '<button class="submission-method" type="button" data-action="choose-camera"><span class="method-icon">📷</span><strong>Record with camera</strong><small>Open your phone camera to record</small></button>' +
@@ -969,23 +974,21 @@ async function createSubmission(form) {
   setBusy(form, true, "Uploading submission…");
   const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
   const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
-  let uploaded = false;
   try {
     await uploadVideoFile("submissions", path, file, form, "Uploading your recreation");
-    uploaded = true;
     const insert = await supabase.from("submissions").insert({
       user_id: state.user.id,
       video_id: videoId,
       submitted_path: path,
       note: String(data.get("note") || "").trim()
     });
-    if (insert.error) throw insert.error;
+    if (insert.error) {
+      await supabase.storage.from("submissions").remove([path]);
+      throw insert.error;
+    }
     closeModal();
     await loadData();
     toast("Your recreation was submitted for review.", "success");
-  } catch (error) {
-    if (uploaded) await supabase.storage.from("submissions").remove([path]);
-    throw error;
   } finally {
     setBusy(form, false);
   }
