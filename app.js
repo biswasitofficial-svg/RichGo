@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import * as tus from "https://esm.sh/tus-js-client@4.3.1";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -395,6 +396,7 @@ async function openVideoModal(id) {
     ? '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
       '<label>Upload your recreation<input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>' +
       '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="3" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
+      '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
       '<button class="btn btn-primary btn-full" type="submit">Submit recreation</button>' +
       '<small class="form-hint">Upload a video you own or have permission to share. One submission is allowed per task.</small></form>'
     : (!state.isAdmin && existing ? '<div class="existing-submission"><strong>Your submission</strong>' + statusBadge(existing.status) +
@@ -419,6 +421,7 @@ async function openUploadModal() {
       '<label>Upload reference video <span class="optional">(MP4, WebM or MOV)</span><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime"></label>' +
       '<label>Or external video URL <span class="optional">(YouTube / Vimeo / direct link)</span><input name="external_video_url" type="url" placeholder="https://…"></label>' +
       '<label>Thumbnail image <span class="optional">(optional)</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
+      '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading reference video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
       '<button class="btn btn-primary btn-full" type="submit">Save reference video</button>' +
       '<small class="form-hint">A video file or external URL is required. Upload limits are also subject to your Supabase plan.</small>' +
     '</form>', true);
@@ -457,6 +460,55 @@ async function signedUrl(bucket, path) {
   const result = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
   if (result.error) return "";
   return result.data.signedUrl;
+}
+function uploadProgress(form, percent, label) {
+  const box = form.querySelector(".upload-progress");
+  if (!box) return;
+  box.hidden = false;
+  const title = box.querySelector(".progress-meta span");
+  const value = box.querySelector(".progress-meta strong");
+  const bar = box.querySelector(".progress-track span");
+  if (title && label) title.textContent = label;
+  if (value) value.textContent = percent.toFixed(0) + "%";
+  if (bar) bar.style.width = percent + "%";
+}
+async function uploadVideoFile(bucket, path, file, form, label) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Your sign-in session has expired. Please sign in again.");
+  const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+  const endpoint = "https://" + projectRef + ".storage.supabase.co/storage/v1/upload/resumable";
+  await new Promise(function (resolve, reject) {
+    const upload = new tus.Upload(file, {
+      endpoint: endpoint,
+      retryDelays: [0, 3000, 5000, 10000, 20000],
+      headers: {
+        authorization: "Bearer " + session.access_token,
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        "x-upsert": "false"
+      },
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      metadata: {
+        bucketName: bucket,
+        objectName: path,
+        contentType: file.type || "video/mp4",
+        cacheControl: "3600"
+      },
+      chunkSize: 6 * 1024 * 1024,
+      onError: function (error) { reject(error); },
+      onProgress: function (bytesUploaded, bytesTotal) {
+        uploadProgress(form, bytesTotal ? (bytesUploaded / bytesTotal) * 100 : 0, label);
+      },
+      onSuccess: function () {
+        uploadProgress(form, 100, label);
+        resolve();
+      }
+    });
+    upload.findPreviousUploads().then(function (previousUploads) {
+      if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
+      upload.start();
+    }).catch(reject);
+  });
 }
 async function loadProfile() {
   if (!state.user) return;
@@ -587,7 +639,10 @@ async function createVideo(form) {
   if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Upload a reference video or provide an external video URL.");
   if (file instanceof File && file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the bucket's 1 GB limit.");
   if (externalUrl) {
-    try { new URL(externalUrl); } catch (error) { throw new Error("Enter a valid external video URL."); }
+    try {
+      const parsedUrl = new URL(externalUrl);
+      if (!["https:", "http:"].includes(parsedUrl.protocol)) throw new Error("Unsupported URL protocol");
+    } catch (error) { throw new Error("Enter a valid http or https video URL."); }
   }
   const reward = Number(data.get("reward_amount") || 0);
   if (!Number.isFinite(reward) || reward < 0) throw new Error("Enter a valid reward amount.");
@@ -611,10 +666,7 @@ async function createVideo(form) {
     if (file instanceof File && file.size > 0) {
       const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
       uploadedVideoPath = videoId + "/" + crypto.randomUUID() + "." + ext;
-      const upload = await supabase.storage.from("reference-videos").upload(uploadedVideoPath, file, {
-        cacheControl: "3600", upsert: false, contentType: file.type || "video/mp4"
-      });
-      if (upload.error) throw upload.error;
+      await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading reference video");
     }
     if (thumb instanceof File && thumb.size > 0) {
       const ext = (thumb.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -653,10 +705,7 @@ async function createSubmission(form) {
   const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
   const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
   try {
-    const upload = await supabase.storage.from("submissions").upload(path, file, {
-      cacheControl: "3600", upsert: false, contentType: file.type || "video/mp4"
-    });
-    if (upload.error) throw upload.error;
+    await uploadVideoFile("submissions", path, file, form, "Uploading your recreation");
     const insert = await supabase.from("submissions").insert({
       user_id: state.user.id,
       video_id: videoId,
