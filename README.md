@@ -1,0 +1,57 @@
+# RichGo
+
+RichGo is a mobile-first creator-rewards platform. Admins publish reference videos and set a reward for each task. Members recreate the reference, upload their submission, and earn the listed reward when an admin approves it.
+
+## Current architecture
+
+- Frontend: installable static PWA (HTML, CSS, JavaScript).
+- Authentication, database and private video storage: Supabase project `rsiadqcdewqmagexlffa` in the separate RichGo organization.
+- Admin review and moderation: Supabase Edge Function `richgo-admin`.
+- Source of truth: this GitHub repository.
+
+Supabase is the backend platform; it does not serve a static website frontend. Deploy the PWA from this repository to a static host such as Vercel or Cloudflare Pages.
+
+## Core workflows
+
+### Member
+1. Sign up or sign in with email and password.
+2. Browse published reference videos and read the instructions and reward.
+3. Recreate the video and upload one submission for that reference.
+4. Track review status and reviewer feedback.
+5. See approved rewards in the wallet and request a withdrawal to bKash, Nagad or bank.
+
+### Admin
+1. Sign in with an account promoted to the admin role in Supabase.
+2. Upload reference videos, add instructions and set the reward amount in BDT.
+3. Review submitted videos and approve, reject or request a revision.
+4. Process withdrawal requests and mark completed payments.
+
+## Setup
+
+1. Serve the repository root over localhost or deploy it as a static site.
+2. The frontend reads the public Supabase URL and publishable key from `config.js`. The publishable key is intentionally public; never put a Supabase service-role or secret key in frontend code.
+3. Add the deployed site URL to Supabase Authentication URL Configuration (Site URL and Redirect URLs).
+4. Create the first account using the app's sign-up screen.
+5. Promote that account to admin using the SQL in [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
+6. Sign out and sign in again so the app loads the updated profile role.
+
+For local testing, run `python3 -m http.server 4173` from the repository root and open `http://localhost:4173`.
+
+## Database and functions
+
+- SQL migrations are in `supabase/migrations/`.
+- The deployed admin function source is in `supabase/functions/richgo-admin/`.
+- Private Storage buckets: `reference-videos`, `submissions`, and `thumbnails`.
+- All member data is protected by Row Level Security. The service-role key is used only inside the Edge Function.
+
+## Important product rules
+
+- A member can submit once per reference video (database unique constraint).
+- A reward is credited only after admin approval.
+- Withdrawal requests are checked against the member's available balance in a transaction-safe database function.
+- The app does not process bKash/Nagad/bank payments automatically. An admin records the actual off-platform payment result.
+- Video upload limits also depend on the Supabase plan's storage quota and maximum upload size.
+
+## Project status
+
+Initial application foundation and backend integration are being added. Check the repository commits and deployment status for the latest verified state.
