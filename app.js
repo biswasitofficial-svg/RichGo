@@ -427,7 +427,7 @@ function renderPageContent() {
   return renderPageContent();
 }
 function render() {
-  if (!state.user) {
+  if (!state.user || state.authMode === "reset") {
     root.innerHTML = authMarkup();
     return;
   }
@@ -741,8 +741,14 @@ async function submitAuth(form) {
       toast("Signed in successfully.", "success");
     }
   } catch (error) {
-    state.authNotice = error.message || "Authentication could not be completed. Please try again.";
-    state.authNoticeKind = "error";
+    if (mode === "signin" && /email not confirmed|email_not_confirmed/i.test(error.message || "")) {
+      state.authMode = "verify";
+      state.authNotice = "Please confirm your email address before signing in. You can resend the confirmation link below.";
+      state.authNoticeKind = "info";
+    } else {
+      state.authNotice = error.message || "Authentication could not be completed. Please try again.";
+      state.authNoticeKind = "error";
+    }
     render();
   } finally {
     setBusy(form, false);
