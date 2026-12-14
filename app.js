@@ -133,6 +133,7 @@ function authMarkup() {
       '<p class="auth-state-help">' + (isReset
         ? "Open the link on this device, then choose a new password. Check your spam folder if it does not arrive."
         : "Confirm your email address to activate your RichGo account. Check your spam folder if you cannot find it.") + '</p>' +
+      authNoticeMarkup() +
       '<div class="auth-state-actions">' +
         (isReset
           ? '<button class="btn btn-primary btn-full" type="button" data-action="resend-reset">Send another reset link</button>'
@@ -1027,6 +1028,12 @@ async function dispatchAction(button) {
   } else if (action === "back-to-signin") {
     state.authMode = "signin";
     state.authNotice = "";
+    if (state.session) {
+      await supabase.auth.signOut();
+      state.session = null;
+      state.user = null;
+      state.profile = null;
+    }
     render();
   } else if (action === "resend-confirmation") {
     await resendAuthEmail("signup");
