@@ -18,6 +18,9 @@ const state = {
   isAdmin: false,
   page: "videos",
   authMode: "signin",
+  authEmail: "",
+  authNotice: "",
+  authNoticeKind: "info",
   videos: [],
   submissions: [],
   earnings: [],
@@ -98,13 +101,100 @@ const icon = function (name) {
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.grid) + '</svg>';
 };
 
+function authNoticeMarkup() {
+  if (!state.authNotice) return "";
+  return '<div class="auth-alert auth-alert-' + esc(state.authNoticeKind || "info") + '" role="status">' +
+    esc(state.authNotice) + '</div>';
+}
+function authPasswordField(name, label, id, autocomplete, placeholder) {
+  return '<label class="auth-field">' + label +
+    '<span class="auth-input-wrap"><input id="' + id + '" name="' + name + '" type="password" autocomplete="' + autocomplete +
+    '" placeholder="' + placeholder + '" minlength="8" required>' +
+    '<button class="password-toggle" type="button" data-action="toggle-password" data-target="' + id + '" aria-label="Show password">Show</button></span></label>';
+}
 function authMarkup() {
-  const signup = state.authMode === "signup";
+  const mode = state.authMode;
+  const signup = mode === "signup";
+  const forgot = mode === "forgot";
+  const reset = mode === "reset";
+  const verify = mode === "verify" || mode === "reset-sent";
+  const emailValue = esc(state.authEmail || "");
+  let content = "";
+
+  if (verify) {
+    const isReset = mode === "reset-sent";
+    content = '<div class="auth-state-view"><div class="auth-state-icon">' + (isReset ? '↗' : '✉') + '</div>' +
+      '<span class="eyebrow">' + (isReset ? "PASSWORD RECOVERY" : "EMAIL VERIFICATION") + '</span>' +
+      '<h2>' + (isReset ? "Check your inbox" : "Verify your email") + '</h2>' +
+      '<p>' + (isReset
+        ? "If an account exists for this address, a secure password reset link is on its way to:"
+        : "We sent a confirmation link to:") + '</p>' +
+      '<strong class="auth-email-display">' + emailValue + '</strong>' +
+      '<p class="auth-state-help">' + (isReset
+        ? "Open the link on this device, then choose a new password. Check your spam folder if it does not arrive."
+        : "Confirm your email address to activate your RichGo account. Check your spam folder if you cannot find it.") + '</p>' +
+      '<div class="auth-state-actions">' +
+        (isReset
+          ? '<button class="btn btn-primary btn-full" type="button" data-action="resend-reset">Send another reset link</button>'
+          : '<button class="btn btn-primary btn-full" type="button" data-action="resend-confirmation">Resend confirmation email</button>') +
+        '<button class="btn btn-quiet btn-full" type="button" data-action="back-to-signin">Back to sign in</button>' +
+      '</div></div>';
+  } else if (reset) {
+    content = '<div class="auth-card-heading"><span class="eyebrow">SECURE YOUR ACCOUNT</span>' +
+      '<h2>Set a new password</h2><p>Choose a strong password you have not used before.</p></div>' +
+      authNoticeMarkup() +
+      '<form id="reset-form" class="form-stack">' +
+        authPasswordField("new_password", "New password", "reset-new-password", "new-password", "At least 8 characters") +
+        authPasswordField("confirm_password", "Confirm new password", "reset-confirm-password", "new-password", "Re-enter your password") +
+        '<button class="btn btn-primary btn-full auth-submit" type="submit">Update password</button>' +
+      '</form>' +
+      '<div class="auth-switch"><button class="text-button" type="button" data-action="back-to-signin">Back to sign in</button></div>';
+  } else {
+    const title = signup ? "Create your account" : (forgot ? "Reset your password" : "Welcome back");
+    const description = signup
+      ? "Join RichGo and turn your creativity into rewards."
+      : (forgot ? "We will email you a secure link to reset your password." : "Sign in to continue to your RichGo workspace.");
+    content = '<div class="auth-card-heading"><span class="eyebrow">' +
+      (signup ? "JOIN RICHGO" : (forgot ? "ACCOUNT RECOVERY" : "RICHGO ACCOUNT")) +
+      '</span><h2>' + title + '</h2><p>' + description + '</p></div>' +
+      authNoticeMarkup();
+
+    if (!forgot) {
+      content += '<div class="auth-tabs" role="tablist" aria-label="Authentication">' +
+        '<button class="auth-tab ' + (!signup ? "active" : "") + '" type="button" data-action="set-auth-mode" data-mode="signin" role="tab" aria-selected="' + (!signup) + '">Sign in</button>' +
+        '<button class="auth-tab ' + (signup ? "active" : "") + '" type="button" data-action="set-auth-mode" data-mode="signup" role="tab" aria-selected="' + signup + '">Create account</button>' +
+      '</div>';
+    }
+
+    content += '<form id="auth-form" class="form-stack">';
+    if (signup) {
+      content += '<label class="auth-field">Full name<input name="full_name" type="text" autocomplete="name" placeholder="Your full name" required maxlength="80"></label>';
+    }
+    content += '<label class="auth-field">Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="' + emailValue + '" required></label>';
+
+    if (signup) {
+      content += authPasswordField("password", "Password", "signup-password", "new-password", "At least 8 characters");
+      content += authPasswordField("confirm_password", "Confirm password", "signup-confirm-password", "new-password", "Re-enter your password");
+    } else if (!forgot) {
+      content += authPasswordField("password", "Password", "signin-password", "current-password", "Enter your password");
+    }
+
+    content += '<button class="btn btn-primary btn-full auth-submit" type="submit">' +
+      (signup ? "Create account" : (forgot ? "Send reset link" : "Sign in")) + '</button></form>';
+
+    if (!signup && !forgot) {
+      content += '<button class="text-button forgot-button" type="button" data-action="forgot-password">Forgot password?</button>';
+    }
+    if (forgot) {
+      content += '<div class="auth-switch"><button class="text-button" type="button" data-action="back-to-signin">Back to sign in</button></div>';
+    }
+  }
+
   return '<div class="auth-shell">' +
     '<section class="auth-story">' +
       '<a class="brand brand-large" href="/"><span class="brand-mark">R</span><span>RichGo</span></a>' +
       '<div class="story-copy"><span class="eyebrow">THE CREATOR REWARD PLATFORM</span>' +
-        '<h1>Turn your creativity into <em>real rewards.</em></h1>' +
+        '<h1>Make your creativity <em>count.</em></h1>' +
         '<p>Watch a reference. Recreate it your way. Submit your work and earn when it gets approved.</p>' +
         '<div class="story-points"><div><span class="point-check">✓</span><span>Clear video tasks and instructions</span></div>' +
         '<div><span class="point-check">✓</span><span>Rewards set transparently by admins</span></div>' +
@@ -113,19 +203,9 @@ function authMarkup() {
       '<div class="story-foot">Create with purpose. Grow with RichGo.</div>' +
     '</section>' +
     '<section class="auth-panel"><div class="auth-card">' +
-      '<div class="auth-card-heading"><span class="eyebrow">' + (signup ? "JOIN THE COMMUNITY" : "WELCOME BACK") + '</span>' +
-        '<h2>' + (signup ? "Create your account" : "Sign in to RichGo") + '</h2>' +
-        '<p>' + (signup ? "Start exploring creator tasks today." : "Your next opportunity is waiting.") + '</p></div>' +
-      '<form id="auth-form" class="form-stack">' +
-        (signup ? '<label>Full name<input name="full_name" type="text" autocomplete="name" placeholder="Your name" required maxlength="80"></label>' : '') +
-        '<label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>' +
-        '<label>Password<input name="password" type="password" autocomplete="' + (signup ? "new-password" : "current-password") + '" placeholder="At least 8 characters" minlength="8" required></label>' +
-        '<button class="btn btn-primary btn-full" type="submit">' + (signup ? "Create account" : "Sign in") + '</button>' +
-      '</form>' +
-      (!signup ? '<button class="text-button forgot-button" data-action="forgot-password">Forgot password?</button>' : '') +
-      '<div class="auth-switch">' + (signup ? "Already have an account?" : "New to RichGo?") +
-        ' <button class="text-button" data-action="toggle-auth">' + (signup ? "Sign in" : "Create an account") + '</button></div>' +
-      '<div class="auth-note">By continuing, you agree to use RichGo responsibly and submit only content you have the right to share.</div>' +
+      '<a class="brand auth-card-brand" href="/"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      content +
+      '<div class="auth-note">Protected by secure email authentication.</div>' +
     '</div><div class="auth-copyright">© ' + new Date().getFullYear() + ' RichGo</div></section>' +
     '<div class="toast-region"></div></div>';
 }
@@ -597,28 +677,63 @@ async function callAdmin(payload) {
   if (!response.ok) throw new Error(data.error || "Admin action failed.");
   return data;
 }
+function authRedirectUrl(flow) {
+  const url = new URL(window.location.origin + "/");
+  if (flow) url.searchParams.set("auth", flow);
+  return url.toString();
+}
 async function submitAuth(form) {
   const data = new FormData(form);
-  const email = String(data.get("email") || "").trim();
+  const mode = state.authMode;
+  const email = String(data.get("email") || "").trim().toLowerCase();
   const password = String(data.get("password") || "");
-  setBusy(form, true, state.authMode === "signup" ? "Creating account…" : "Signing in…");
+  if (!email) throw new Error("Enter your email address.");
+
+  if (mode === "signup" && password !== String(data.get("confirm_password") || "")) {
+    throw new Error("Your passwords do not match.");
+  }
+  if (mode === "signup" && password.length < 8) throw new Error("Use a password with at least 8 characters.");
+
+  setBusy(form, true, mode === "signup" ? "Creating account…" : (mode === "forgot" ? "Sending reset link…" : "Signing in…"));
+  state.authEmail = email;
+  state.authNotice = "";
   try {
-    if (state.authMode === "signup") {
+    if (mode === "signup") {
       const fullName = String(data.get("full_name") || "").trim();
+      if (!fullName) throw new Error("Enter your full name.");
       const result = await supabase.auth.signUp({
         email: email,
         password: password,
-        options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin }
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: authRedirectUrl("confirmed")
+        }
       });
       if (result.error) throw result.error;
-      if (!result.data.session) {
-        toast("Account created. Check your email to confirm your address, then sign in.", "success");
+
+      if (result.data.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {
         state.authMode = "signin";
+        state.authNotice = "This email may already be registered. Try signing in or reset your password.";
+        state.authNoticeKind = "info";
         render();
-      } else {
+      } else if (result.data.session) {
         await acceptSession(result.data.session);
         toast("Welcome to RichGo!", "success");
+      } else {
+        state.authMode = "verify";
+        state.authNotice = "";
+        state.authNoticeKind = "success";
+        render();
       }
+    } else if (mode === "forgot") {
+      const result = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: authRedirectUrl("reset")
+      });
+      if (result.error) throw result.error;
+      state.authMode = "reset-sent";
+      state.authNotice = "";
+      state.authNoticeKind = "success";
+      render();
     } else {
       const result = await supabase.auth.signInWithPassword({ email: email, password: password });
       if (result.error) throw result.error;
@@ -626,10 +741,72 @@ async function submitAuth(form) {
       toast("Signed in successfully.", "success");
     }
   } catch (error) {
-    toast(error.message || "Authentication failed.", "error");
+    state.authNotice = error.message || "Authentication could not be completed. Please try again.";
+    state.authNoticeKind = "error";
+    render();
   } finally {
     setBusy(form, false);
   }
+}
+async function submitResetPassword(form) {
+  const data = new FormData(form);
+  const password = String(data.get("new_password") || "");
+  const confirmation = String(data.get("confirm_password") || "");
+  if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+  if (password !== confirmation) throw new Error("Your passwords do not match.");
+
+  setBusy(form, true, "Updating password…");
+  try {
+    const result = await supabase.auth.updateUser({ password: password });
+    if (result.error) throw result.error;
+    state.authMode = "signin";
+    state.authEmail = state.user && state.user.email ? state.user.email : state.authEmail;
+    state.authNotice = "Your password has been updated. Sign in with your new password.";
+    state.authNoticeKind = "success";
+    await supabase.auth.signOut();
+    state.session = null;
+    state.user = null;
+    state.profile = null;
+    render();
+  } catch (error) {
+    state.authNotice = error.message || "Password could not be updated. Request a new reset link.";
+    state.authNoticeKind = "error";
+    render();
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function resendAuthEmail(type) {
+  if (!state.authEmail) {
+    state.authMode = "signin";
+    state.authNotice = "Enter your email address to continue.";
+    state.authNoticeKind = "info";
+    render();
+    return;
+  }
+  try {
+    let result;
+    if (type === "signup") {
+      result = await supabase.auth.resend({
+        type: "signup",
+        email: state.authEmail,
+        options: { emailRedirectTo: authRedirectUrl("confirmed") }
+      });
+    } else {
+      result = await supabase.auth.resetPasswordForEmail(state.authEmail, {
+        redirectTo: authRedirectUrl("reset")
+      });
+    }
+    if (result.error) throw result.error;
+    state.authNotice = type === "signup"
+      ? "A new confirmation email has been requested. Check your inbox."
+      : "If an account exists for this address, a new reset email is on its way.";
+    state.authNoticeKind = "success";
+  } catch (error) {
+    state.authNotice = error.message || "The email could not be sent. Please try again later.";
+    state.authNoticeKind = "error";
+  }
+  render();
 }
 async function createVideo(form) {
   const data = new FormData(form);
@@ -813,6 +990,7 @@ async function saveProfile(form) {
 async function dispatchForm(form, event) {
   try {
     if (form.id === "auth-form") return await submitAuth(form);
+    if (form.id === "reset-form") return await submitResetPassword(form);
     if (form.id === "video-form") return await createVideo(form);
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
@@ -828,13 +1006,34 @@ async function dispatchAction(button) {
   const action = button.dataset.action;
   if (action === "toggle-auth") {
     state.authMode = state.authMode === "signin" ? "signup" : "signin";
+    state.authNotice = "";
+    render();
+  } else if (action === "set-auth-mode") {
+    state.authMode = button.dataset.mode === "signup" ? "signup" : "signin";
+    state.authNotice = "";
     render();
   } else if (action === "forgot-password") {
-    const email = root.querySelector('[name="email"]') && root.querySelector('[name="email"]').value.trim();
-    if (!email) return toast("Enter your email address first.", "error");
-    const result = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-    if (result.error) return toast(result.error.message, "error");
-    toast("Password reset instructions have been sent to your email.", "success");
+    const input = root.querySelector('[name="email"]');
+    state.authEmail = input ? input.value.trim().toLowerCase() : state.authEmail;
+    state.authMode = "forgot";
+    state.authNotice = "";
+    render();
+  } else if (action === "back-to-signin") {
+    state.authMode = "signin";
+    state.authNotice = "";
+    render();
+  } else if (action === "resend-confirmation") {
+    await resendAuthEmail("signup");
+  } else if (action === "resend-reset") {
+    await resendAuthEmail("recovery");
+  } else if (action === "toggle-password") {
+    const input = root.querySelector("#" + button.dataset.target);
+    if (input) {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = show ? "Hide" : "Show";
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    }
   } else if (action === "navigate") {
     state.page = button.dataset.page;
     state.search = "";
@@ -888,6 +1087,20 @@ supabase.auth.onAuthStateChange(function (event, session) {
     acceptSession(null);
     return;
   }
+  if (event === "PASSWORD_RECOVERY") {
+    state.session = session;
+    state.user = session ? session.user : null;
+    state.authMode = "reset";
+    state.authNotice = "Choose a new password for your RichGo account.";
+    state.authNoticeKind = "info";
+    render();
+    return;
+  }
+  if (session && state.authMode === "reset") {
+    state.session = session;
+    state.user = session.user;
+    return;
+  }
   if (session && state.user && state.user.id === session.user.id) {
     state.session = session;
     state.user = session.user;
@@ -902,7 +1115,38 @@ async function boot() {
   try {
     const result = await supabase.auth.getSession();
     if (result.error) throw result.error;
-    await acceptSession(result.data.session);
+    const session = result.data.session;
+    const authFlow = new URLSearchParams(window.location.search).get("auth");
+
+    if (authFlow === "reset") {
+      if (session) {
+        state.session = session;
+        state.user = session.user;
+        state.authMode = "reset";
+        state.authNotice = "Choose a new password for your RichGo account.";
+        state.authNoticeKind = "info";
+        render();
+      } else {
+        state.authMode = "signin";
+        state.authNotice = "This reset link is invalid or expired. Request a new password reset email.";
+        state.authNoticeKind = "error";
+        render();
+      }
+    } else if (authFlow === "confirmed" && !session) {
+      state.authMode = "signin";
+      state.authNotice = "Your email confirmation was received. You can now sign in.";
+      state.authNoticeKind = "success";
+      render();
+    } else {
+      await acceptSession(session);
+    }
+
+    if (authFlow) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("auth");
+      cleanUrl.hash = "";
+      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
+    }
   } catch (error) {
     console.error(error);
     render();
