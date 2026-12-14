@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-shell-v2-auth";
+const CACHE_NAME = "richgo-shell-v3-video-submit";
 const APP_SHELL = [
   "/",
   "/index.html",
