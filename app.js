@@ -1,0 +1,1281 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import * as tus from "https://esm.sh/tus-js-client@4.3.1";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
+
+const root = document.getElementById("app");
+const state = {
+  session: null,
+  user: null,
+  profile: null,
+  isAdmin: false,
+  page: "videos",
+  authMode: "signin",
+  authEmail: "",
+  authNotice: "",
+  authNoticeKind: "info",
+  videos: [],
+  submissions: [],
+  earnings: [],
+  withdrawals: [],
+  profiles: [],
+  videoUrls: {},
+  thumbnailUrls: {},
+  submissionUrls: {},
+  submissionPreviewUrl: "",
+  search: "",
+  loading: false
+};
+
+const esc = function (value) {
+  return String(value === null || value === undefined ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+};
+const money = function (value) {
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency", currency: "BDT", maximumFractionDigits: 2
+  }).format(Number(value || 0));
+};
+const dateText = function (value) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-BD", {
+    day: "2-digit", month: "short", year: "numeric"
+  }).format(new Date(value));
+};
+const shortId = function (value) {
+  return value ? String(value).slice(0, 8) : "—";
+};
+const sum = function (items, predicate) {
+  return items.filter(predicate).reduce(function (total, item) {
+    return total + Number(item.amount || 0);
+  }, 0);
+};
+const balance = function () {
+  const earned = sum(state.earnings, function (item) { return item.status === "available"; });
+  const reserved = sum(state.withdrawals, function (item) {
+    return ["pending", "processing", "paid"].includes(item.status);
+  });
+  return Math.max(0, earned - reserved);
+};
+const toast = function (message, kind) {
+  const region = root.querySelector(".toast-region");
+  if (!region) return;
+  const item = document.createElement("div");
+  item.className = "toast " + (kind || "info");
+  item.textContent = message;
+  region.appendChild(item);
+  window.setTimeout(function () { item.remove(); }, 3800);
+};
+const setBusy = function (form, busy, label) {
+  const button = form.querySelector('[type="submit"]');
+  if (button) {
+    if (busy) {
+      button.dataset.originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = label || "Please wait…";
+    } else {
+      button.disabled = false;
+      button.textContent = button.dataset.originalText || "Submit";
+    }
+  }
+  form.querySelectorAll('[data-action="choose-camera"], [data-action="choose-upload"], [data-action="remove-submission-video"]').forEach(function (choice) {
+    choice.disabled = busy;
+  });
+};
+const icon = function (name) {
+  const paths = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    play: '<path d="m8 5 11 7-11 7z"/>',
+    wallet: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/>',
+    video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    logout: '<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>'
+  };
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.grid) + '</svg>';
+};
+
+function authNoticeMarkup() {
+  if (!state.authNotice) return "";
+  return '<div class="auth-alert auth-alert-' + esc(state.authNoticeKind || "info") + '" role="status">' +
+    esc(state.authNotice) + '</div>';
+}
+function authPasswordField(name, label, id, autocomplete, placeholder) {
+  return '<label class="auth-field">' + label +
+    '<span class="auth-input-wrap"><input id="' + id + '" name="' + name + '" type="password" autocomplete="' + autocomplete +
+    '" placeholder="' + placeholder + '" minlength="8" required>' +
+    '<button class="password-toggle" type="button" data-action="toggle-password" data-target="' + id + '" aria-label="Show password">Show</button></span></label>';
+}
+function authMarkup() {
+  const mode = state.authMode;
+  const signup = mode === "signup";
+  const forgot = mode === "forgot";
+  const reset = mode === "reset";
+  const verify = mode === "verify" || mode === "reset-sent";
+  const emailValue = esc(state.authEmail || "");
+  let content = "";
+
+  if (verify) {
+    const isReset = mode === "reset-sent";
+    content = '<div class="auth-state-view"><div class="auth-state-icon">' + (isReset ? '↗' : '✉') + '</div>' +
+      '<span class="eyebrow">' + (isReset ? "PASSWORD RECOVERY" : "EMAIL VERIFICATION") + '</span>' +
+      '<h2>' + (isReset ? "Check your inbox" : "Verify your email") + '</h2>' +
+      '<p>' + (isReset
+        ? "If an account exists for this address, a secure password reset link is on its way to:"
+        : "We sent a confirmation link to:") + '</p>' +
+      '<strong class="auth-email-display">' + emailValue + '</strong>' +
+      '<p class="auth-state-help">' + (isReset
+        ? "Open the link on this device, then choose a new password. Check your spam folder if it does not arrive."
+        : "Confirm your email address to activate your RichGo account. Check your spam folder if you cannot find it.") + '</p>' +
+      authNoticeMarkup() +
+      '<div class="auth-state-actions">' +
+        (isReset
+          ? '<button class="btn btn-primary btn-full" type="button" data-action="resend-reset">Send another reset link</button>'
+          : '<button class="btn btn-primary btn-full" type="button" data-action="resend-confirmation">Resend confirmation email</button>') +
+        '<button class="btn btn-quiet btn-full" type="button" data-action="back-to-signin">Back to sign in</button>' +
+      '</div></div>';
+  } else if (reset) {
+    content = '<div class="auth-card-heading"><span class="eyebrow">SECURE YOUR ACCOUNT</span>' +
+      '<h2>Set a new password</h2><p>Choose a strong password you have not used before.</p></div>' +
+      authNoticeMarkup() +
+      '<form id="reset-form" class="form-stack">' +
+        authPasswordField("new_password", "New password", "reset-new-password", "new-password", "At least 8 characters") +
+        authPasswordField("confirm_password", "Confirm new password", "reset-confirm-password", "new-password", "Re-enter your password") +
+        '<button class="btn btn-primary btn-full auth-submit" type="submit">Update password</button>' +
+      '</form>' +
+      '<div class="auth-switch"><button class="text-button" type="button" data-action="back-to-signin">Back to sign in</button></div>';
+  } else {
+    const title = signup ? "Create your account" : (forgot ? "Reset your password" : "Welcome back");
+    const description = signup
+      ? "Join RichGo and turn your creativity into rewards."
+      : (forgot ? "We will email you a secure link to reset your password." : "Sign in to continue to your RichGo workspace.");
+    content = '<div class="auth-card-heading"><span class="eyebrow">' +
+      (signup ? "JOIN RICHGO" : (forgot ? "ACCOUNT RECOVERY" : "RICHGO ACCOUNT")) +
+      '</span><h2>' + title + '</h2><p>' + description + '</p></div>' +
+      authNoticeMarkup();
+
+    if (!forgot) {
+      content += '<div class="auth-tabs" role="tablist" aria-label="Authentication">' +
+        '<button class="auth-tab ' + (!signup ? "active" : "") + '" type="button" data-action="set-auth-mode" data-mode="signin" role="tab" aria-selected="' + (!signup) + '">Sign in</button>' +
+        '<button class="auth-tab ' + (signup ? "active" : "") + '" type="button" data-action="set-auth-mode" data-mode="signup" role="tab" aria-selected="' + signup + '">Create account</button>' +
+      '</div>';
+    }
+
+    content += '<form id="auth-form" class="form-stack">';
+    if (signup) {
+      content += '<label class="auth-field">Full name<input name="full_name" type="text" autocomplete="name" placeholder="Your full name" required maxlength="80"></label>';
+    }
+    content += '<label class="auth-field">Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="' + emailValue + '" required></label>';
+
+    if (signup) {
+      content += authPasswordField("password", "Password", "signup-password", "new-password", "At least 8 characters");
+      content += authPasswordField("confirm_password", "Confirm password", "signup-confirm-password", "new-password", "Re-enter your password");
+    } else if (!forgot) {
+      content += authPasswordField("password", "Password", "signin-password", "current-password", "Enter your password");
+    }
+
+    content += '<button class="btn btn-primary btn-full auth-submit" type="submit">' +
+      (signup ? "Create account" : (forgot ? "Send reset link" : "Sign in")) + '</button></form>';
+
+    if (!signup && !forgot) {
+      content += '<button class="text-button forgot-button" type="button" data-action="forgot-password">Forgot password?</button>';
+    }
+    if (forgot) {
+      content += '<div class="auth-switch"><button class="text-button" type="button" data-action="back-to-signin">Back to sign in</button></div>';
+    }
+  }
+
+  return '<div class="auth-shell">' +
+    '<section class="auth-story">' +
+      '<a class="brand brand-large" href="/"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      '<div class="story-copy"><span class="eyebrow">THE CREATOR REWARD PLATFORM</span>' +
+        '<h1>Make your creativity <em>count.</em></h1>' +
+        '<p>Watch a reference. Recreate it your way. Submit your work and earn when it gets approved.</p>' +
+        '<div class="story-points"><div><span class="point-check">✓</span><span>Clear video tasks and instructions</span></div>' +
+        '<div><span class="point-check">✓</span><span>Rewards set transparently by admins</span></div>' +
+        '<div><span class="point-check">✓</span><span>Track reviews, earnings and withdrawals</span></div></div>' +
+      '</div>' +
+      '<div class="story-foot">Create with purpose. Grow with RichGo.</div>' +
+    '</section>' +
+    '<section class="auth-panel"><div class="auth-card">' +
+      '<a class="brand auth-card-brand" href="/"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      content +
+      '<div class="auth-note">Protected by secure email authentication.</div>' +
+    '</div><div class="auth-copyright">© ' + new Date().getFullYear() + ' RichGo</div></section>' +
+    '<div class="toast-region"></div></div>';
+}
+
+function navItem(page, label, glyph) {
+  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '">' +
+    icon(glyph) + '<span>' + label + '</span></button>';
+}
+function pageHeading(title, subtitle, action) {
+  return '<div class="page-heading"><div><span class="eyebrow">RICHGO WORKSPACE</span><h1>' + title + '</h1><p>' + subtitle + '</p></div>' + (action || '') + '</div>';
+}
+function shellMarkup() {
+  const nav = state.isAdmin
+    ? navItem("overview", "Overview", "grid") +
+      navItem("videos", "Reference videos", "video") +
+      navItem("submissions", "Submissions", "list") +
+      navItem("withdrawals", "Withdrawals", "wallet") +
+      navItem("earnings", "Earnings", "wallet") +
+      navItem("members", "Members", "users")
+    : navItem("videos", "Explore tasks", "video") +
+      navItem("submissions", "My submissions", "list") +
+      navItem("wallet", "My wallet", "wallet") +
+      navItem("profile", "Profile", "user");
+  return '<div class="app-frame">' +
+    '<header class="topbar"><div class="topbar-inner">' +
+      '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      '<nav class="main-nav" aria-label="Main navigation">' + nav + '</nav>' +
+      '<div class="topbar-user"><div class="avatar">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</div>' +
+        '<div class="user-meta"><strong>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</strong><span>' + (state.isAdmin ? "Administrator" : "Creator account") + '</span></div>' +
+        '<button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div>' +
+    '</div></header>' +
+    '<main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
+    '<footer class="app-footer"><span>© ' + new Date().getFullYear() + ' RichGo</span><span>Make something worth watching.</span></footer>' +
+    '<div id="modal-root"></div><div class="toast-region"></div></div>';
+}
+
+function statCard(label, value, detail, glyph) {
+  return '<article class="stat-card"><div class="stat-top"><span>' + label + '</span><span class="stat-icon">' + icon(glyph || "grid") + '</span></div>' +
+    '<strong>' + value + '</strong><small>' + detail + '</small></article>';
+}
+function emptyState(title, description, action) {
+  return '<div class="empty-state"><div class="empty-symbol">' + icon("video") + '</div><h3>' + title + '</h3><p>' + description + '</p>' + (action || '') + '</div>';
+}
+function statusBadge(status) {
+  const safe = String(status || "pending").toLowerCase();
+  return '<span class="status-badge status-' + esc(safe) + '">' + esc(safe.replace(/_/g, " ")) + '</span>';
+}
+function getVideoSubmission(videoId) {
+  return state.submissions.find(function (item) { return item.video_id === videoId && item.user_id === state.user.id; });
+}
+function videoCard(video) {
+  const submitted = !state.isAdmin && getVideoSubmission(video.id);
+  const imageUrl = state.thumbnailUrls[video.id];
+  const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
+  const cover = imageUrl
+    ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">'
+    : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>';
+  const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : "Watch video");
+  return '<article class="video-card"><button class="video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '</button>' +
+    '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount) + '</span></div>' +
+      '<h3>' + esc(video.title) + '</h3><p>' + esc(video.description || "Watch the reference and follow the task instructions.") + '</p>' +
+      '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="open-video" data-id="' + esc(video.id) + '">' + actionLabel + '</button></div>' +
+      (state.isAdmin ? '<div class="admin-card-actions"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
+    '</div></article>';
+}
+function renderVideoGrid() {
+  const query = state.search.trim().toLowerCase();
+  const items = state.videos.filter(function (video) {
+    return !query || (video.title + " " + video.description).toLowerCase().includes(query);
+  });
+  if (!items.length) return emptyState("No videos found", query ? "Try another search term." : "New reference tasks will appear here when they are published.");
+  return '<div class="video-grid">' + items.map(videoCard).join("") + '</div>';
+}
+function renderOverview() {
+  if (state.isAdmin) {
+    const pending = state.submissions.filter(function (item) { return item.status === "pending"; }).length;
+    const pendingWithdrawals = state.withdrawals.filter(function (item) { return item.status === "pending"; }).length;
+    const published = state.videos.filter(function (item) { return item.status === "published"; }).length;
+    const members = state.profiles.length;
+    return pageHeading("Overview", "A clear view of the RichGo creator community.") +
+      '<section class="stats-grid">' +
+        statCard("Total members", String(members), "Registered accounts", "users") +
+        statCard("Published tasks", String(published), "Available reference videos", "video") +
+        statCard("Pending submissions", String(pending), "Waiting for your review", "list") +
+        statCard("Withdrawal requests", String(pendingWithdrawals), "Awaiting action", "wallet") +
+      '</section><section class="section-block"><div class="section-heading"><div><h2>Needs your attention</h2><p>Keep the review and payment queue moving.</p></div></div>' +
+        '<div class="quick-actions"><button class="quick-action" data-action="navigate" data-page="submissions"><span class="quick-icon">' + icon("list") + '</span><strong>Review submissions</strong><small>' + pending + ' pending</small></button>' +
+        '<button class="quick-action" data-action="navigate" data-page="withdrawals"><span class="quick-icon">' + icon("wallet") + '</span><strong>Process withdrawals</strong><small>' + pendingWithdrawals + ' pending</small></button>' +
+        '<button class="quick-action" data-action="open-upload"><span class="quick-icon">' + icon("plus") + '</span><strong>Publish a task</strong><small>Add a new reference video</small></button></div></section>';
+  }
+  const pending = state.submissions.filter(function (item) { return item.status === "pending"; }).length;
+  const completed = state.submissions.filter(function (item) { return item.status === "approved"; }).length;
+  return pageHeading("Welcome, " + esc(state.profile && state.profile.full_name || "creator") + "!", "Your next great recreation starts with a reference.") +
+    '<section class="hero-panel"><div><span class="eyebrow">YOUR CREATOR JOURNEY</span><h2>Make it yours.<br><em>Earn for your effort.</em></h2><p>Choose a task, study the reference, upload your recreation and follow its review progress.</p><button class="btn btn-light" data-action="navigate" data-page="videos">Explore video tasks <span>→</span></button></div>' +
+    '<div class="hero-art"><div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-play">' + icon("play") + '</div><span class="hero-caption">CREATE<br>REPEAT<br>GROW</span></div></section>' +
+    '<section class="stats-grid">' +
+      statCard("Available balance", money(balance()), "Ready to request", "wallet") +
+      statCard("My submissions", String(state.submissions.length), "All submitted tasks", "video") +
+      statCard("Awaiting review", String(pending), "In the review queue", "list") +
+      statCard("Approved tasks", String(completed), "Successfully completed", "grid") +
+    '</section><section class="section-block"><div class="section-heading"><div><h2>Latest reference tasks</h2><p>Fresh opportunities to create and earn.</p></div><button class="text-button" data-action="navigate" data-page="videos">View all tasks →</button></div>' +
+      (state.videos.length ? '<div class="video-grid compact-grid">' + state.videos.slice(0, 3).map(videoCard).join("") + '</div>' : emptyState("No tasks published yet", "Please check back soon.")) +
+    '</section>';
+}
+function renderVideosPage() {
+  const heading = pageHeading(state.isAdmin ? "Reference videos" : "Explore video tasks",
+    state.isAdmin ? "Upload references, add instructions and set rewards." : "Find a reference you love and turn it into your next submission.",
+    state.isAdmin ? '<button class="btn btn-primary" data-action="open-upload">' + icon("plus") + ' Add reference video</button>' : '');
+  return heading + '<section class="section-block"><div class="toolbar"><div class="search-box"><span>⌕</span><input id="video-search" type="search" placeholder="Search reference videos…" value="' + esc(state.search) + '"></div>' +
+    '<span class="muted-text">' + state.videos.length + ' ' + (state.videos.length === 1 ? "video" : "videos") + '</span></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
+}
+function renderUserSubmissions() {
+  if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video, watch the task and record or upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
+  return '<div class="submission-list">' + state.submissions.map(function (item) {
+    const video = state.videos.find(function (v) { return v.id === item.video_id; });
+    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(video ? video.title : "Reference video") + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + (video ? ' · Reward ' + esc(money(video.reward_amount)) : '') + '</span>' +
+      (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div><div class="submission-status">' + statusBadge(item.status) + '<button class="text-button" data-action="view-submission" data-id="' + esc(item.id) + '">View details</button></div></article>';
+  }).join("") + '</div>';
+}
+function renderAdminSubmissions() {
+  if (!state.submissions.length) return emptyState("No submissions to review", "Member recreations will appear here once they are submitted.");
+  const rows = state.submissions.map(function (item) {
+    const video = state.videos.find(function (v) { return v.id === item.video_id; });
+    const profile = state.profiles.find(function (p) { return p.id === item.user_id; });
+    return '<tr><td><strong>' + esc(video ? video.title : "Reference video") + '</strong><small>' + esc(shortId(item.id)) + '</small></td>' +
+      '<td>' + esc(profile && profile.full_name || "Creator") + '<small>' + esc(shortId(item.user_id)) + '</small></td>' +
+      '<td>' + esc(dateText(item.created_at)) + '</td><td>' + statusBadge(item.status) + '</td>' +
+      '<td><button class="btn btn-soft btn-small" data-action="review-submission" data-id="' + esc(item.id) + '">Review</button></td></tr>';
+  }).join("");
+  return '<div class="table-wrap"><table><thead><tr><th>Reference task</th><th>Creator</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function renderSubmissionsPage() {
+  return pageHeading(state.isAdmin ? "Submission review" : "My submissions",
+    state.isAdmin ? "Watch creator submissions and record a fair review." : "Track every submission and read feedback from the admin.") +
+    '<section class="section-block">' + (state.isAdmin ? renderAdminSubmissions() : renderUserSubmissions()) + '</section>';
+}
+function renderWalletPage() {
+  const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status); });
+  const earningRows = state.earnings.map(function (item) {
+    return '<tr><td><strong>' + esc(item.description || "Creator reward") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></td><td>' + money(item.amount) + '</td><td>' + statusBadge(item.status) + '</td></tr>';
+  }).join("");
+  const withdrawalRows = state.withdrawals.map(function (item) {
+    return '<tr><td><strong>' + esc(item.payment_method.toUpperCase()) + '</strong><small>' + esc(item.account_number) + '</small></td><td>' + money(item.amount) + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
+  }).join("");
+  return pageHeading("My wallet", "See your approved rewards and request a withdrawal.") +
+    '<section class="wallet-hero"><div><span class="eyebrow">AVAILABLE TO WITHDRAW</span><strong>' + money(balance()) + '</strong><p>Pending or processing requests: ' + money(pending) + '</p></div><div class="wallet-symbol">' + icon("wallet") + '</div></section>' +
+    '<section class="wallet-grid"><div class="panel"><div class="section-heading"><div><h2>Request a withdrawal</h2><p>Choose where you want to receive your payment.</p></div></div>' +
+      '<form id="withdrawal-form" class="form-stack">' +
+        '<label>Amount (BDT)<input name="amount" type="number" min="0.01" step="0.01" max="' + balance().toFixed(2) + '" placeholder="0.00" required></label>' +
+        '<label>Payment method<select name="payment_method" required><option value="">Select a method</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank transfer</option></select></label>' +
+        '<label>Account number / details<input name="account_number" type="text" minlength="5" maxlength="120" placeholder="Enter your payment account" required></label>' +
+        '<button class="btn btn-primary btn-full" type="submit" ' + (balance() <= 0 ? "disabled" : "") + '>Submit withdrawal request</button>' +
+        '<small class="form-hint">Requests are checked against your available balance. Payment is processed manually by the RichGo admin.</small>' +
+      '</form></div><div class="panel"><div class="section-heading"><div><h2>Withdrawal history</h2><p>Recent requests and their status.</p></div></div>' +
+      (withdrawalRows ? '<div class="table-wrap"><table><thead><tr><th>Method</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + withdrawalRows + '</tbody></table></div>' : '<p class="muted-text">No withdrawal requests yet.</p>') +
+    '</div></section><section class="section-block"><div class="section-heading"><div><h2>Reward history</h2><p>Rewards added after your recreations are approved.</p></div></div>' +
+      (earningRows ? '<div class="table-wrap"><table><thead><tr><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody>' + earningRows + '</tbody></table></div>' : '<p class="muted-text">No rewards yet. Your approved tasks will show here.</p>') + '</section>';
+}
+function renderAdminWithdrawals() {
+  if (!state.withdrawals.length) return emptyState("No withdrawal requests", "New member requests will appear here.");
+  const rows = state.withdrawals.map(function (item) {
+    const profile = state.profiles.find(function (p) { return p.id === item.user_id; });
+    const actions = item.status === "pending"
+      ? '<button class="btn btn-soft btn-small" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="processing">Process</button> <button class="btn btn-primary btn-small" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="paid">Mark paid</button> <button class="text-button danger-text" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="rejected">Reject</button>'
+      : item.status === "processing"
+        ? '<button class="btn btn-primary btn-small" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="paid">Mark paid</button> <button class="text-button danger-text" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="rejected">Reject</button>'
+        : '<span class="muted-text">Closed</span>';
+    return '<tr><td><strong>' + esc(profile && profile.full_name || "Member") + '</strong><small>' + esc(shortId(item.user_id)) + '</small></td>' +
+      '<td><strong>' + money(item.amount) + '</strong></td><td>' + esc(item.payment_method.toUpperCase()) + '<small>' + esc(item.account_number) + '</small></td>' +
+      '<td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td><td>' + actions + '</td></tr>';
+  }).join("");
+  return '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Amount</th><th>Payment details</th><th>Status</th><th>Requested</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function renderWithdrawalsPage() {
+  const pending = state.withdrawals.filter(function (item) { return item.status === "pending"; }).length;
+  return pageHeading("Withdrawals", "Review payment details and update each request after processing.") +
+    '<section class="stats-grid stats-grid-three">' +
+      statCard("Pending", String(pending), "New requests", "wallet") +
+      statCard("Processing", String(state.withdrawals.filter(function (item) { return item.status === "processing"; }).length), "Being handled", "list") +
+      statCard("Paid", String(state.withdrawals.filter(function (item) { return item.status === "paid"; }).length), "Completed requests", "grid") +
+    '</section><section class="section-block">' + renderAdminWithdrawals() + '</section>';
+}
+function renderEarningsPage() {
+  const rows = state.earnings.map(function (item) {
+    const profile = state.profiles.find(function (p) { return p.id === item.user_id; });
+    return '<tr><td><strong>' + esc(profile && profile.full_name || "Member") + '</strong><small>' + esc(shortId(item.user_id)) + '</small></td>' +
+      '<td>' + esc(item.description || "Creator reward") + '</td><td>' + money(item.amount) + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
+  }).join("");
+  return pageHeading("Earnings", "Rewards generated from approved creator submissions.") +
+    '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Description</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No rewards recorded", "Approved submissions with a reward will appear here.")) + '</section>';
+}
+function renderMembersPage() {
+  const rows = state.profiles.map(function (item) {
+    return '<tr><td><strong>' + esc(item.full_name || "RichGo member") + '</strong><small>' + esc(shortId(item.id)) + '</small></td>' +
+      '<td>' + (item.role === "admin" ? '<span class="status-badge status-approved">admin</span>' : '<span class="status-badge status-open">member</span>') + '</td>' +
+      '<td>' + esc(dateText(item.created_at)) + '</td></tr>';
+  }).join("");
+  return pageHeading("Members", "Registered RichGo accounts and access roles.") +
+    '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Joined</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No members yet", "New accounts will appear here.")) + '</section>';
+}
+function renderProfilePage() {
+  return pageHeading("Your profile", "Keep your account details up to date.") +
+    '<section class="profile-layout"><div class="profile-card"><div class="profile-avatar">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</div>' +
+      '<h2>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</h2><p>' + esc(state.user.email) + '</p><span class="status-badge status-open">' + (state.isAdmin ? "Administrator" : "Creator account") + '</span></div>' +
+      '<div class="panel"><h2>Account information</h2><p class="panel-intro">Your email address is used for sign-in and cannot be changed here.</p>' +
+      '<form id="profile-form" class="form-stack"><label>Full name<input name="full_name" type="text" maxlength="80" value="' + esc(state.profile && state.profile.full_name || "") + '" required></label>' +
+      '<label>Email address<input type="email" value="' + esc(state.user.email) + '" disabled></label>' +
+      '<button class="btn btn-primary" type="submit">Save profile</button></form></div></section>';
+}
+function renderPageContent() {
+  if (state.page === "overview") return renderOverview();
+  if (state.page === "videos") return renderVideosPage();
+  if (state.page === "submissions") return renderSubmissionsPage();
+  if (state.page === "wallet") return renderWalletPage();
+  if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
+  if (state.page === "earnings" && state.isAdmin) return renderEarningsPage();
+  if (state.page === "members" && state.isAdmin) return renderMembersPage();
+  if (state.page === "profile" && !state.isAdmin) return renderProfilePage();
+  state.page = state.isAdmin ? "overview" : "videos";
+  return renderPageContent();
+}
+function render() {
+  if (!state.user || state.authMode === "reset") {
+    root.innerHTML = authMarkup();
+    return;
+  }
+  root.innerHTML = shellMarkup();
+}
+function modal(content, wide) {
+  clearSubmissionPreview();
+  const holder = root.querySelector("#modal-root");
+  if (!holder) return;
+  holder.innerHTML = '<div class="modal-backdrop"><section class="modal ' + (wide ? "modal-wide" : "") + '" role="dialog" aria-modal="true">' +
+    '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">×</button>' + content + '</section></div>';
+}
+function closeModal() {
+  clearSubmissionPreview();
+  const holder = root.querySelector("#modal-root");
+  if (holder) holder.innerHTML = "";
+}
+function embedUrl(url) {
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes("youtu.be")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.replace("/", "");
+    if (parsed.hostname.includes("youtube.com")) {
+      const id = parsed.searchParams.get("v") || parsed.pathname.split("/").filter(Boolean).pop();
+      if (id) return "https://www.youtube-nocookie.com/embed/" + id;
+    }
+    if (parsed.hostname.includes("vimeo.com")) {
+      const id = parsed.pathname.split("/").filter(Boolean).pop();
+      if (id && /^\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
+    }
+  } catch (error) { return ""; }
+  return "";
+}
+function playerMarkup(video, signedUrl) {
+  if (signedUrl) return '<video class="video-player" src="' + esc(signedUrl) + '" controls playsinline preload="metadata"></video>';
+  if (video.external_video_url) {
+    const embed = embedUrl(video.external_video_url);
+    if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
+    return '<div class="external-video-note"><p>This reference is hosted externally.</p><a class="btn btn-soft" href="' + esc(video.external_video_url) + '" target="_blank" rel="noopener noreferrer">Open reference video ↗</a></div>';
+  }
+  return '<div class="video-placeholder player-placeholder"><span>Video preview is not available.</span></div>';
+}
+function formatFileSize(bytes) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + " " + units[index];
+}
+function getVideoMimeType(file) {
+  const type = String(file && file.type || "").toLowerCase().split(";")[0].trim();
+  const allowed = ["video/mp4", "video/webm", "video/quicktime"];
+  if (allowed.includes(type)) return type;
+  const extension = String(file && file.name || "").split(".").pop().toLowerCase();
+  const byExtension = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
+  return byExtension[extension] || "";
+}
+function clearSubmissionPreview(form) {
+  if (state.submissionPreviewUrl) {
+    URL.revokeObjectURL(state.submissionPreviewUrl);
+    state.submissionPreviewUrl = "";
+  }
+  if (!form) return;
+  const preview = form.querySelector('[data-role="submission-preview"]');
+  if (preview) {
+    preview.innerHTML = "";
+    preview.hidden = true;
+  }
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+}
+function handleSubmissionFileInput(input) {
+  const form = input.closest("#submission-form");
+  const file = input.files && input.files[0];
+  if (!form || !file) return;
+  if (!getVideoMimeType(file)) {
+    input.value = "";
+    toast("Choose an MP4, WebM or MOV video.", "error");
+    return;
+  }
+  if (file.size <= 0) {
+    input.value = "";
+    toast("The selected video is empty. Please choose another file.", "error");
+    return;
+  }
+  if (file.size > 1024 * 1024 * 1024) {
+    input.value = "";
+    toast("The selected video is larger than the 1 GB upload limit.", "error");
+    return;
+  }
+  const otherName = input.name === "camera_file" ? "upload_file" : "camera_file";
+  const otherInput = form.querySelector('[name="' + otherName + '"]');
+  if (otherInput) otherInput.value = "";
+  clearSubmissionPreview(form);
+  const preview = form.querySelector('[data-role="submission-preview"]');
+  if (!preview) return;
+  state.submissionPreviewUrl = URL.createObjectURL(file);
+  preview.innerHTML =
+    '<div class="selected-video-player"><video src="' + esc(state.submissionPreviewUrl) + '" controls playsinline preload="metadata"></video></div>' +
+    '<div class="selected-video-meta"><div><strong>' + esc(file.name) + '</strong><span>' + esc(formatFileSize(file.size)) + ' · Ready to submit</span></div>' +
+    '<button class="text-button selected-video-remove" type="button" data-action="remove-submission-video">Remove</button></div>';
+  preview.hidden = false;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = false;
+}
+
+async function openVideoModal(id) {
+  const video = state.videos.find(function (item) { return item.id === id; });
+  if (!video) return;
+  const existing = getVideoSubmission(id);
+  const userForm = !state.isAdmin && !existing
+    ? '<section class="submission-chooser">' +
+      '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>On a phone, record directly with your camera. You can also choose a saved video from any device.</p></div>' +
+      '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
+        '<div class="submission-methods">' +
+          '<button class="submission-method" type="button" data-action="choose-camera"><span class="method-icon">📷</span><strong>Record with camera</strong><small>Open your phone camera to record</small></button>' +
+          '<button class="submission-method" type="button" data-action="choose-upload"><span class="method-icon">📁</span><strong>Upload a video</strong><small>Choose MP4, WebM or MOV</small></button>' +
+        '</div>' +
+        '<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment" aria-label="Record a video with your camera">' +
+        '<input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" aria-label="Choose a video from your device">' +
+        '<div class="selected-video" data-role="submission-preview" hidden></div>' +
+        '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="2" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
+        '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
+        '<button class="btn btn-primary btn-full" type="submit" disabled>Submit video for review</button>' +
+        '<small class="form-hint">Accepted formats: MP4, WebM and MOV. Maximum file size: 1 GB. Your video is private and visible to you and the RichGo review team.</small>' +
+      '</form></section>'
+    : (!state.isAdmin && existing ? '<div class="existing-submission"><strong>Your submission</strong>' + statusBadge(existing.status) +
+      (existing.reviewer_note ? '<p>' + esc(existing.reviewer_note) + '</p>' : '<p>We will show reviewer feedback here when available.</p>') + '</div>' : '');
+  const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) +
+    '<button class="btn btn-soft btn-small" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive task" : "Publish task") + '</button></div>' : '';
+  modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
+    '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
+    '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + money(video.reward_amount) + '</strong></div>' +
+    '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
+    '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
+    adminTools + userForm, true);
+}
+async function openUploadModal() {
+  modal('<span class="eyebrow">ADMIN WORKSPACE</span><h2>Add a reference video</h2><p class="panel-intro">Upload a reference or add a supported external video link. Set the reward before publishing.</p>' +
+    '<form id="video-form" class="form-stack">' +
+      '<label>Video title<input name="title" maxlength="140" placeholder="e.g. Product showcase transition" required></label>' +
+      '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Briefly describe the task"></textarea></label>' +
+      '<label>Creator instructions<textarea name="instructions" rows="3" maxlength="2000" placeholder="Explain what the creator should recreate"></textarea></label>' +
+      '<div class="form-two"><label>Reward amount (BDT)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
+      '<label>Initial status<select name="status"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label></div>' +
+      '<label>Upload reference video <span class="optional">(MP4, WebM or MOV)</span><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime"></label>' +
+      '<label>Or external video URL <span class="optional">(YouTube / Vimeo / direct link)</span><input name="external_video_url" type="url" placeholder="https://…"></label>' +
+      '<label>Thumbnail image <span class="optional">(optional)</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
+      '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading reference video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
+      '<button class="btn btn-primary btn-full" type="submit">Save reference video</button>' +
+      '<small class="form-hint">A video file or external URL is required. Upload limits are also subject to your Supabase plan.</small>' +
+    '</form>', true);
+}
+async function openSubmissionModal(id) {
+  const item = state.submissions.find(function (row) { return row.id === id; });
+  if (!item) return;
+  const video = state.videos.find(function (row) { return row.id === item.video_id; });
+  const profile = state.profiles.find(function (row) { return row.id === item.user_id; });
+  const url = state.submissionUrls[id];
+  modal('<span class="eyebrow">SUBMISSION DETAILS</span><h2>' + esc(video ? video.title : "Creator submission") + '</h2>' +
+    '<div class="modal-player">' + (url ? '<video class="video-player" src="' + esc(url) + '" controls playsinline preload="metadata"></video>' : '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>') + '</div>' +
+    '<div class="task-detail-grid"><div><span class="detail-label">CREATOR</span><strong>' + esc(profile && profile.full_name || "You") + '</strong></div><div><span class="detail-label">SUBMITTED</span><strong>' + esc(dateText(item.created_at)) + '</strong></div></div>' +
+    '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p><h3>Review status</h3>' + statusBadge(item.status) +
+    (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div>', true);
+}
+function openReviewModal(id) {
+  const item = state.submissions.find(function (row) { return row.id === id; });
+  if (!item) return;
+  const video = state.videos.find(function (row) { return row.id === item.video_id; });
+  const profile = state.profiles.find(function (row) { return row.id === item.user_id; });
+  const url = state.submissionUrls[id];
+  modal('<span class="eyebrow">ADMIN REVIEW</span><h2>Review creator submission</h2>' +
+    '<div class="review-context"><strong>' + esc(video ? video.title : "Reference task") + '</strong><span>Submitted by ' + esc(profile && profile.full_name || shortId(item.user_id)) + ' · ' + esc(dateText(item.created_at)) + '</span></div>' +
+    '<div class="modal-player">' + (url ? '<video class="video-player" src="' + esc(url) + '" controls playsinline preload="metadata"></video>' : '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>') + '</div>' +
+    '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p></div>' +
+    '<form id="review-form" class="form-stack" data-submission-id="' + esc(id) + '">' +
+      '<label>Review feedback<textarea name="reviewer_note" rows="3" maxlength="2000" placeholder="Give the creator clear feedback"></textarea></label>' +
+      '<div class="review-actions"><button class="btn btn-primary" type="submit" name="status" value="approved">Approve & credit reward</button>' +
+      '<button class="btn btn-soft" type="submit" name="status" value="revision_requested">Request revision</button>' +
+      '<button class="btn btn-danger-soft" type="submit" name="status" value="rejected">Reject</button></div>' +
+    '</form>', true);
+}
+async function signedUrl(bucket, path) {
+  if (!path) return "";
+  const result = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+  if (result.error) return "";
+  return result.data.signedUrl;
+}
+function uploadProgress(form, percent, label) {
+  const box = form.querySelector(".upload-progress");
+  if (!box) return;
+  box.hidden = false;
+  const title = box.querySelector(".progress-meta span");
+  const value = box.querySelector(".progress-meta strong");
+  const bar = box.querySelector(".progress-track span");
+  if (title && label) title.textContent = label;
+  if (value) value.textContent = percent.toFixed(0) + "%";
+  if (bar) bar.style.width = percent + "%";
+}
+async function uploadVideoFile(bucket, path, file, form, label) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Your sign-in session has expired. Please sign in again.");
+  const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+  const endpoint = "https://" + projectRef + ".storage.supabase.co/storage/v1/upload/resumable";
+  await new Promise(function (resolve, reject) {
+    const upload = new tus.Upload(file, {
+      endpoint: endpoint,
+      retryDelays: [0, 3000, 5000, 10000, 20000],
+      headers: {
+        authorization: "Bearer " + session.access_token,
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        "x-upsert": "false"
+      },
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      metadata: {
+        bucketName: bucket,
+        objectName: path,
+        contentType: getVideoMimeType(file) || "video/mp4",
+        cacheControl: "3600"
+      },
+      chunkSize: 6 * 1024 * 1024,
+      onError: function (error) { reject(error); },
+      onProgress: function (bytesUploaded, bytesTotal) {
+        uploadProgress(form, bytesTotal ? (bytesUploaded / bytesTotal) * 100 : 0, label);
+      },
+      onSuccess: function () {
+        uploadProgress(form, 100, label);
+        resolve();
+      }
+    });
+    upload.findPreviousUploads().then(function (previousUploads) {
+      if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
+      upload.start();
+    }).catch(reject);
+  });
+}
+async function loadProfile() {
+  if (!state.user) return;
+  let result = await supabase.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
+  if (!result.data && !result.error) {
+    await new Promise(function (resolve) { window.setTimeout(resolve, 300); });
+    result = await supabase.from("profiles").select("*").eq("id", state.user.id).maybeSingle();
+  }
+  if (result.error) throw result.error;
+  if (!result.data) throw new Error("Your profile is still being created. Please sign out and sign in again.");
+  state.profile = result.data;
+  state.isAdmin = result.data.role === "admin";
+  state.page = state.isAdmin ? "overview" : "videos";
+}
+async function loadData() {
+  if (!state.user) return;
+  state.loading = true;
+  render();
+  const results = await Promise.all([
+    supabase.from("reference_videos").select("*").order("created_at", { ascending: false }),
+    supabase.from("submissions").select("*").order("created_at", { ascending: false }),
+    supabase.from("earnings").select("*").order("created_at", { ascending: false }),
+    supabase.from("withdrawal_requests").select("*").order("created_at", { ascending: false }),
+    state.isAdmin ? supabase.from("profiles").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null })
+  ]);
+  const names = ["reference videos", "submissions", "earnings", "withdrawals", "members"];
+  results.forEach(function (result, index) {
+    if (result.error) console.error("RichGo " + names[index] + " query:", result.error);
+  });
+  state.videos = results[0].data || [];
+  state.submissions = results[1].data || [];
+  state.earnings = results[2].data || [];
+  state.withdrawals = results[3].data || [];
+  state.profiles = results[4].data || [];
+  const videoSigned = await Promise.all(state.videos.map(async function (video) {
+    return [video.id, await signedUrl("reference-videos", video.storage_path)];
+  }));
+  const thumbnailSigned = await Promise.all(state.videos.map(async function (video) {
+    return [video.id, await signedUrl("thumbnails", video.thumbnail_path)];
+  }));
+  const submissionSigned = await Promise.all(state.submissions.map(async function (item) {
+    return [item.id, await signedUrl("submissions", item.submitted_path)];
+  }));
+  state.videoUrls = Object.fromEntries(videoSigned.filter(function (pair) { return pair[1]; }));
+  state.thumbnailUrls = Object.fromEntries(thumbnailSigned.filter(function (pair) { return pair[1]; }));
+  state.submissionUrls = Object.fromEntries(submissionSigned.filter(function (pair) { return pair[1]; }));
+  state.loading = false;
+  render();
+}
+async function acceptSession(session) {
+  if (!session) {
+    clearSubmissionPreview();
+    state.session = null;
+    state.user = null;
+    state.profile = null;
+    state.isAdmin = false;
+    state.videos = [];
+    state.submissions = [];
+    state.earnings = [];
+    state.withdrawals = [];
+    state.profiles = [];
+    render();
+    return;
+  }
+  state.session = session;
+  state.user = session.user;
+  try {
+    await loadProfile();
+    await loadData();
+  } catch (error) {
+    console.error(error);
+    render();
+    toast(error.message || "Could not load your account.", "error");
+  }
+}
+async function callAdmin(payload) {
+  const response = await fetch(SUPABASE_URL + "/functions/v1/richgo-admin", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + state.session.access_token
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(function () { return {}; });
+  if (!response.ok) throw new Error(data.error || "Admin action failed.");
+  return data;
+}
+function authRedirectUrl(flow) {
+  const url = new URL(window.location.origin + "/");
+  if (flow) url.searchParams.set("auth", flow);
+  return url.toString();
+}
+async function submitAuth(form) {
+  const data = new FormData(form);
+  const mode = state.authMode;
+  const email = String(data.get("email") || "").trim().toLowerCase();
+  const password = String(data.get("password") || "");
+  if (!email) throw new Error("Enter your email address.");
+
+  if (mode === "signup" && password !== String(data.get("confirm_password") || "")) {
+    throw new Error("Your passwords do not match.");
+  }
+  if (mode === "signup" && password.length < 8) throw new Error("Use a password with at least 8 characters.");
+
+  setBusy(form, true, mode === "signup" ? "Creating account…" : (mode === "forgot" ? "Sending reset link…" : "Signing in…"));
+  state.authEmail = email;
+  state.authNotice = "";
+  try {
+    if (mode === "signup") {
+      const fullName = String(data.get("full_name") || "").trim();
+      if (!fullName) throw new Error("Enter your full name.");
+      const result = await supabase.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: authRedirectUrl("confirmed")
+        }
+      });
+      if (result.error) throw result.error;
+
+      if (result.data.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {
+        state.authMode = "signin";
+        state.authNotice = "This email may already be registered. Try signing in or reset your password.";
+        state.authNoticeKind = "info";
+        render();
+      } else if (result.data.session) {
+        await acceptSession(result.data.session);
+        toast("Welcome to RichGo!", "success");
+      } else {
+        state.authMode = "verify";
+        state.authNotice = "";
+        state.authNoticeKind = "success";
+        render();
+      }
+    } else if (mode === "forgot") {
+      const result = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: authRedirectUrl("reset")
+      });
+      if (result.error) throw result.error;
+      state.authMode = "reset-sent";
+      state.authNotice = "";
+      state.authNoticeKind = "success";
+      render();
+    } else {
+      const result = await supabase.auth.signInWithPassword({ email: email, password: password });
+      if (result.error) throw result.error;
+      await acceptSession(result.data.session);
+      toast("Signed in successfully.", "success");
+    }
+  } catch (error) {
+    if (mode === "signin" && /email not confirmed|email_not_confirmed/i.test(error.message || "")) {
+      state.authMode = "verify";
+      state.authNotice = "Please confirm your email address before signing in. You can resend the confirmation link below.";
+      state.authNoticeKind = "info";
+    } else {
+      state.authNotice = error.message || "Authentication could not be completed. Please try again.";
+      state.authNoticeKind = "error";
+    }
+    render();
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function submitResetPassword(form) {
+  const data = new FormData(form);
+  const password = String(data.get("new_password") || "");
+  const confirmation = String(data.get("confirm_password") || "");
+  if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+  if (password !== confirmation) throw new Error("Your passwords do not match.");
+
+  setBusy(form, true, "Updating password…");
+  try {
+    const result = await supabase.auth.updateUser({ password: password });
+    if (result.error) throw result.error;
+    state.authMode = "signin";
+    state.authEmail = state.user && state.user.email ? state.user.email : state.authEmail;
+    state.authNotice = "Your password has been updated. Sign in with your new password.";
+    state.authNoticeKind = "success";
+    await supabase.auth.signOut();
+    state.session = null;
+    state.user = null;
+    state.profile = null;
+    render();
+  } catch (error) {
+    state.authNotice = error.message || "Password could not be updated. Request a new reset link.";
+    state.authNoticeKind = "error";
+    render();
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function resendAuthEmail(type) {
+  if (!state.authEmail) {
+    state.authMode = "signin";
+    state.authNotice = "Enter your email address to continue.";
+    state.authNoticeKind = "info";
+    render();
+    return;
+  }
+  try {
+    let result;
+    if (type === "signup") {
+      result = await supabase.auth.resend({
+        type: "signup",
+        email: state.authEmail,
+        options: { emailRedirectTo: authRedirectUrl("confirmed") }
+      });
+    } else {
+      result = await supabase.auth.resetPasswordForEmail(state.authEmail, {
+        redirectTo: authRedirectUrl("reset")
+      });
+    }
+    if (result.error) throw result.error;
+    state.authNotice = type === "signup"
+      ? "A new confirmation email has been requested. Check your inbox."
+      : "If an account exists for this address, a new reset email is on its way.";
+    state.authNoticeKind = "success";
+  } catch (error) {
+    state.authNotice = error.message || "The email could not be sent. Please try again later.";
+    state.authNoticeKind = "error";
+  }
+  render();
+}
+async function createVideo(form) {
+  const data = new FormData(form);
+  const file = data.get("video_file");
+  const thumb = data.get("thumbnail_file");
+  const externalUrl = String(data.get("external_video_url") || "").trim();
+  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Upload a reference video or provide an external video URL.");
+  if (file instanceof File && file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the bucket's 1 GB limit.");
+  if (externalUrl) {
+    try {
+      const parsedUrl = new URL(externalUrl);
+      if (!["https:", "http:"].includes(parsedUrl.protocol)) throw new Error("Unsupported URL protocol");
+    } catch (error) { throw new Error("Enter a valid http or https video URL."); }
+  }
+  const reward = Number(data.get("reward_amount") || 0);
+  if (!Number.isFinite(reward) || reward < 0) throw new Error("Enter a valid reward amount.");
+  setBusy(form, true, "Uploading reference…");
+  let videoId = "";
+  let uploadedVideoPath = "";
+  let uploadedThumbPath = "";
+  try {
+    const inserted = await supabase.from("reference_videos").insert({
+      title: String(data.get("title") || "").trim(),
+      description: String(data.get("description") || "").trim(),
+      instructions: String(data.get("instructions") || "").trim(),
+      reward_amount: reward,
+      currency: "BDT",
+      status: "draft",
+      created_by: state.user.id
+    }).select("*").single();
+    if (inserted.error) throw inserted.error;
+    videoId = inserted.data.id;
+
+    if (file instanceof File && file.size > 0) {
+      const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+      uploadedVideoPath = videoId + "/" + crypto.randomUUID() + "." + ext;
+      await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading reference video");
+    }
+    if (thumb instanceof File && thumb.size > 0) {
+      const ext = (thumb.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      uploadedThumbPath = videoId + "/" + crypto.randomUUID() + "." + ext;
+      const uploadThumb = await supabase.storage.from("thumbnails").upload(uploadedThumbPath, thumb, {
+        cacheControl: "3600", upsert: false, contentType: thumb.type || "image/jpeg"
+      });
+      if (uploadThumb.error) throw uploadThumb.error;
+    }
+    const update = await supabase.from("reference_videos").update({
+      storage_path: uploadedVideoPath || null,
+      thumbnail_path: uploadedThumbPath || null,
+      external_video_url: externalUrl || null,
+      status: String(data.get("status") || "draft")
+    }).eq("id", videoId);
+    if (update.error) throw update.error;
+    closeModal();
+    await loadData();
+    toast("Reference video saved.", "success");
+  } catch (error) {
+    if (uploadedVideoPath) await supabase.storage.from("reference-videos").remove([uploadedVideoPath]);
+    if (uploadedThumbPath) await supabase.storage.from("thumbnails").remove([uploadedThumbPath]);
+    if (videoId) await supabase.from("reference_videos").delete().eq("id", videoId);
+    throw error;
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function createSubmission(form) {
+  const data = new FormData(form);
+  const cameraFile = data.get("camera_file");
+  const uploadFile = data.get("upload_file");
+  const file = cameraFile instanceof File && cameraFile.size > 0 ? cameraFile : uploadFile;
+  const videoId = form.dataset.videoId;
+  const video = state.videos.find(function (item) { return item.id === videoId && item.status === "published"; });
+  if (!video) throw new Error("This task is no longer available.");
+  if (getVideoSubmission(videoId)) throw new Error("You have already submitted a video for this task.");
+  if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
+  if (!getVideoMimeType(file)) throw new Error("Use an MP4, WebM or MOV video.");
+  if (file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the 1 GB upload limit.");
+  setBusy(form, true, "Uploading submission…");
+  const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+  const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
+  try {
+    await uploadVideoFile("submissions", path, file, form, "Uploading your recreation");
+    const insert = await supabase.from("submissions").insert({
+      user_id: state.user.id,
+      video_id: videoId,
+      submitted_path: path,
+      note: String(data.get("note") || "").trim()
+    });
+    if (insert.error) {
+      await supabase.storage.from("submissions").remove([path]);
+      throw insert.error;
+    }
+    closeModal();
+    await loadData();
+    toast("Your recreation was submitted for review.", "success");
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function reviewSubmission(form, submitter) {
+  const status = submitter && submitter.value || "approved";
+  const data = new FormData(form);
+  setBusy(form, true, "Saving review…");
+  try {
+    await callAdmin({
+      action: "review_submission",
+      submission_id: form.dataset.submissionId,
+      status: status,
+      reviewer_note: String(data.get("reviewer_note") || "").trim()
+    });
+    closeModal();
+    await loadData();
+    toast(status === "approved" ? "Submission approved and reward credited." : "Review saved.", "success");
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function requestWithdrawal(form) {
+  const data = new FormData(form);
+  const amount = Number(data.get("amount"));
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter a valid amount.");
+  if (amount > balance()) throw new Error("The amount is higher than your available balance.");
+  setBusy(form, true, "Sending request…");
+  try {
+    const result = await supabase.rpc("request_withdrawal", {
+      p_amount: amount,
+      p_payment_method: String(data.get("payment_method") || ""),
+      p_account_number: String(data.get("account_number") || "").trim()
+    });
+    if (result.error) throw result.error;
+    await loadData();
+    toast("Withdrawal request submitted.", "success");
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function updateWithdrawal(button) {
+  const id = button.dataset.id;
+  const status = button.dataset.status;
+  const actionLabel = status === "paid" ? "mark this request as paid" : (status === "rejected" ? "reject this request" : "move this request to processing");
+  if (!window.confirm("Are you sure you want to " + actionLabel + "?")) return;
+  button.disabled = true;
+  try {
+    await callAdmin({ action: "update_withdrawal", withdrawal_id: id, status: status });
+    await loadData();
+    toast("Withdrawal status updated.", "success");
+  } catch (error) {
+    toast(error.message || "Could not update withdrawal.", "error");
+    button.disabled = false;
+  }
+}
+async function toggleVideoStatus(button) {
+  const video = state.videos.find(function (item) { return item.id === button.dataset.id; });
+  if (!video) return;
+  const next = video.status === "published" ? "archived" : "published";
+  if (next === "published" && !video.storage_path && !video.external_video_url) {
+    toast("Add a video file or external URL before publishing.", "error");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await supabase.from("reference_videos").update({ status: next }).eq("id", video.id);
+    if (result.error) throw result.error;
+    closeModal();
+    await loadData();
+    toast(next === "published" ? "Task published." : "Task archived.", "success");
+  } catch (error) {
+    toast(error.message || "Could not update task.", "error");
+    button.disabled = false;
+  }
+}
+async function saveProfile(form) {
+  const data = new FormData(form);
+  const fullName = String(data.get("full_name") || "").trim();
+  if (!fullName) throw new Error("Enter your full name.");
+  setBusy(form, true, "Saving…");
+  try {
+    const result = await supabase.from("profiles").update({ full_name: fullName }).eq("id", state.user.id);
+    if (result.error) throw result.error;
+    state.profile.full_name = fullName;
+    render();
+    toast("Profile updated.", "success");
+  } finally {
+    setBusy(form, false);
+  }
+}
+async function dispatchForm(form, event) {
+  try {
+    if (form.id === "auth-form") return await submitAuth(form);
+    if (form.id === "reset-form") return await submitResetPassword(form);
+    if (form.id === "video-form") return await createVideo(form);
+    if (form.id === "submission-form") return await createSubmission(form);
+    if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
+    if (form.id === "withdrawal-form") return await requestWithdrawal(form);
+    if (form.id === "profile-form") return await saveProfile(form);
+  } catch (error) {
+    console.error(error);
+    toast(error.message || "Something went wrong. Please try again.", "error");
+    setBusy(form, false);
+  }
+}
+async function dispatchAction(button) {
+  const action = button.dataset.action;
+  if (action === "toggle-auth") {
+    state.authMode = state.authMode === "signin" ? "signup" : "signin";
+    state.authNotice = "";
+    render();
+  } else if (action === "set-auth-mode") {
+    state.authMode = button.dataset.mode === "signup" ? "signup" : "signin";
+    state.authNotice = "";
+    render();
+  } else if (action === "forgot-password") {
+    const input = root.querySelector('[name="email"]');
+    state.authEmail = input ? input.value.trim().toLowerCase() : state.authEmail;
+    state.authMode = "forgot";
+    state.authNotice = "";
+    render();
+  } else if (action === "back-to-signin") {
+    state.authMode = "signin";
+    state.authNotice = "";
+    if (state.session) {
+      await supabase.auth.signOut();
+      state.session = null;
+      state.user = null;
+      state.profile = null;
+    }
+    render();
+  } else if (action === "resend-confirmation") {
+    await resendAuthEmail("signup");
+  } else if (action === "resend-reset") {
+    await resendAuthEmail("recovery");
+  } else if (action === "toggle-password") {
+    const input = root.querySelector("#" + button.dataset.target);
+    if (input) {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = show ? "Hide" : "Show";
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    }
+  } else if (action === "choose-camera" || action === "choose-upload") {
+    const form = button.closest("#submission-form");
+    if (form) {
+      const input = form.querySelector(action === "choose-camera" ? "#submission-camera-input" : "#submission-upload-input");
+      if (input) input.click();
+    }
+  } else if (action === "remove-submission-video") {
+    const form = button.closest("#submission-form");
+    if (form) {
+      const cameraInput = form.querySelector("#submission-camera-input");
+      const uploadInput = form.querySelector("#submission-upload-input");
+      if (cameraInput) cameraInput.value = "";
+      if (uploadInput) uploadInput.value = "";
+      clearSubmissionPreview(form);
+    }
+  } else if (action === "navigate") {
+    state.page = button.dataset.page;
+    state.search = "";
+    render();
+  } else if (action === "logout") {
+    await supabase.auth.signOut();
+  } else if (action === "open-upload") {
+    await openUploadModal();
+  } else if (action === "open-video") {
+    await openVideoModal(button.dataset.id);
+  } else if (action === "close-modal") {
+    closeModal();
+  } else if (action === "review-submission") {
+    openReviewModal(button.dataset.id);
+  } else if (action === "view-submission") {
+    await openSubmissionModal(button.dataset.id);
+  } else if (action === "toggle-video-status") {
+    await toggleVideoStatus(button);
+  } else if (action === "withdrawal-status") {
+    await updateWithdrawal(button);
+  } else if (action === "refresh") {
+    await loadData();
+  }
+}
+
+root.addEventListener("click", function (event) {
+  if (event.target.classList && event.target.classList.contains("modal-backdrop")) {
+    closeModal();
+    return;
+  }
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  event.preventDefault();
+  dispatchAction(button);
+});
+root.addEventListener("submit", function (event) {
+  const form = event.target.closest("form");
+  if (!form) return;
+  event.preventDefault();
+  dispatchForm(form, event);
+});
+root.addEventListener("change", function (event) {
+  if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
+    handleSubmissionFileInput(event.target);
+  }
+});
+root.addEventListener("input", function (event) {
+  if (event.target.id !== "video-search") return;
+  state.search = event.target.value;
+  const grid = root.querySelector("#video-grid");
+  if (grid) grid.innerHTML = renderVideoGrid();
+});
+
+supabase.auth.onAuthStateChange(function (event, session) {
+  if (event === "SIGNED_OUT") {
+    acceptSession(null);
+    return;
+  }
+  if (event === "PASSWORD_RECOVERY") {
+    state.session = session;
+    state.user = session ? session.user : null;
+    state.authMode = "reset";
+    state.authNotice = "Choose a new password for your RichGo account.";
+    state.authNoticeKind = "info";
+    render();
+    return;
+  }
+  if (session && state.authMode === "reset") {
+    state.session = session;
+    state.user = session.user;
+    return;
+  }
+  if (session && state.user && state.user.id === session.user.id) {
+    state.session = session;
+    state.user = session.user;
+    return;
+  }
+  if (session) {
+    window.setTimeout(function () { acceptSession(session); }, 0);
+  }
+});
+
+async function boot() {
+  try {
+    const result = await supabase.auth.getSession();
+    if (result.error) throw result.error;
+    const session = result.data.session;
+    const authFlow = new URLSearchParams(window.location.search).get("auth");
+
+    if (authFlow === "reset") {
+      if (session) {
+        state.session = session;
+        state.user = session.user;
+        state.authMode = "reset";
+        state.authNotice = "Choose a new password for your RichGo account.";
+        state.authNoticeKind = "info";
+        render();
+      } else {
+        state.authMode = "signin";
+        state.authNotice = "This reset link is invalid or expired. Request a new password reset email.";
+        state.authNoticeKind = "error";
+        render();
+      }
+    } else if (authFlow === "confirmed" && !session) {
+      state.authMode = "signin";
+      state.authNotice = "Your email confirmation was received. You can now sign in.";
+      state.authNoticeKind = "success";
+      render();
+    } else {
+      await acceptSession(session);
+    }
+
+    if (authFlow) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("auth");
+      cleanUrl.hash = "";
+      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
+    }
+  } catch (error) {
+    console.error(error);
+    render();
+    toast(error.message || "Could not connect to RichGo.", "error");
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(function (error) {
+      console.warn("RichGo offline shell could not be installed:", error);
+    });
+  }
+}
+boot();

@@ -1,0 +1,4 @@
+project_id = "rsiadqcdewqmagexlffa"
+
+[functions.richgo-admin]
+verify_jwt = true

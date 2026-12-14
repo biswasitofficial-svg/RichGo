@@ -16,8 +16,8 @@ Supabase is the backend platform; it does not serve a static website frontend. D
 ### Member
 1. Sign up or sign in with email and password.
 2. Browse published reference videos and read the instructions and reward.
-3. Recreate the video and upload one submission for that reference.
-4. Track review status and reviewer feedback.
+3. Watch the reference, then record a recreation with the device camera or upload an MP4, WebM or MOV video. Preview the selected video and submit one entry for that reference.
+4. Track the submission status (pending, approved, rejected or revision requested) and read reviewer feedback.
 5. See approved rewards in the wallet and request a withdrawal to bKash, Nagad or bank.
 
 ### Admin
@@ -31,8 +31,9 @@ Supabase is the backend platform; it does not serve a static website frontend. D
 1. Serve the repository root over localhost or deploy it as a static site.
 2. The frontend reads the public Supabase URL and publishable key from `config.js`. The publishable key is intentionally public; never put a Supabase service-role or secret key in frontend code.
 3. Add the deployed site URL to Supabase Authentication URL Configuration (Site URL and Redirect URLs).
-4. Create the first account using the app's sign-up screen.
-5. Promote that account to admin using the SQL in [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
+4. Enable email confirmations and configure Custom SMTP using [the Auth email setup guide](docs/AUTH_EMAIL_SETUP.md). The branded confirmation and password-recovery templates are in `supabase/templates/`.
+5. Create the first account using the app's sign-up screen.
+6. Promote that account to admin using the SQL in [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
 6. Sign out and sign in again so the app loads the updated profile role.
 
 For local testing, run `python3 -m http.server 4173` from the repository root and open `http://localhost:4173`.
@@ -50,8 +51,8 @@ For local testing, run `python3 -m http.server 4173` from the repository root an
 - A reward is credited only after admin approval.
 - Withdrawal requests are checked against the member's available balance in a transaction-safe database function.
 - The app does not process bKash/Nagad/bank payments automatically. An admin records the actual off-platform payment result.
-- Video upload limits also depend on the Supabase plan's storage quota and maximum upload size.
+- Video uploads use resumable TUS transfers for better retry behavior. Upload limits still depend on the Supabase plan's storage quota and maximum file size.
 
 ## Project status
 
-Initial application foundation and backend integration are being added. Check the repository commits and deployment status for the latest verified state.
+The initial PWA and backend integration are committed to `feat/richgo-pwa-foundation` and available for review in [PR #1](https://github.com/biswasitofficial-svg/RichGo/pull/1). The production `main` branch remains unchanged until the PR is merged.
