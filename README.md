@@ -16,8 +16,8 @@ Supabase is the backend platform; it does not serve a static website frontend. D
 ### Member
 1. Sign up or sign in with email and password.
 2. Browse published reference videos and read the instructions and reward.
-3. Recreate the video and upload one submission for that reference.
-4. Track review status and reviewer feedback.
+3. Watch the reference, then record a recreation with the device camera or upload an MP4, WebM or MOV video. Preview the selected video and submit one entry for that reference.
+4. Track the submission status (pending, approved, rejected or revision requested) and read reviewer feedback.
 5. See approved rewards in the wallet and request a withdrawal to bKash, Nagad or bank.
 
 ### Admin
