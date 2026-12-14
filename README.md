@@ -50,8 +50,8 @@ For local testing, run `python3 -m http.server 4173` from the repository root an
 - A reward is credited only after admin approval.
 - Withdrawal requests are checked against the member's available balance in a transaction-safe database function.
 - The app does not process bKash/Nagad/bank payments automatically. An admin records the actual off-platform payment result.
-- Video upload limits also depend on the Supabase plan's storage quota and maximum upload size.
+- Video uploads use resumable TUS transfers for better retry behavior. Upload limits still depend on the Supabase plan's storage quota and maximum file size.
 
 ## Project status
 
-Initial application foundation and backend integration are being added. Check the repository commits and deployment status for the latest verified state.
+The initial PWA and backend integration are committed to `feat/richgo-pwa-foundation` and available for review in [PR #1](https://github.com/biswasitofficial-svg/RichGo/pull/1). The production `main` branch remains unchanged until the PR is merged.
