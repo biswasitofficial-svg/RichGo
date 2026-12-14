@@ -721,6 +721,7 @@ async function loadData() {
 }
 async function acceptSession(session) {
   if (!session) {
+    clearSubmissionPreview();
     state.session = null;
     state.user = null;
     state.profile = null;
