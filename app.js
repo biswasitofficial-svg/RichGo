@@ -355,7 +355,7 @@ function render() {
 function modal(content, wide) {
   const holder = root.querySelector("#modal-root");
   if (!holder) return;
-  holder.innerHTML = '<div class="modal-backdrop" data-action="close-modal"><section class="modal ' + (wide ? "modal-wide" : "") + '" role="dialog" aria-modal="true" onclick="event.stopPropagation()">' +
+  holder.innerHTML = '<div class="modal-backdrop"><section class="modal ' + (wide ? "modal-wide" : "") + '" role="dialog" aria-modal="true">' +
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">×</button>' + content + '</section></div>';
 }
 function closeModal() {
@@ -379,12 +379,12 @@ function embedUrl(url) {
   return "";
 }
 function playerMarkup(video, signedUrl) {
+  if (signedUrl) return '<video class="video-player" src="' + esc(signedUrl) + '" controls playsinline preload="metadata"></video>';
   if (video.external_video_url) {
     const embed = embedUrl(video.external_video_url);
     if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
     return '<div class="external-video-note"><p>This reference is hosted externally.</p><a class="btn btn-soft" href="' + esc(video.external_video_url) + '" target="_blank" rel="noopener noreferrer">Open reference video ↗</a></div>';
   }
-  if (signedUrl) return '<video class="video-player" src="' + esc(signedUrl) + '" controls playsinline preload="metadata"></video>';
   return '<div class="video-placeholder player-placeholder"><span>Video preview is not available.</span></div>';
 }
 async function openVideoModal(id) {
@@ -812,6 +812,10 @@ async function dispatchAction(button) {
 }
 
 root.addEventListener("click", function (event) {
+  if (event.target.classList && event.target.classList.contains("modal-backdrop")) {
+    closeModal();
+    return;
+  }
   const button = event.target.closest("[data-action]");
   if (!button) return;
   event.preventDefault();
@@ -835,7 +839,12 @@ supabase.auth.onAuthStateChange(function (event, session) {
     acceptSession(null);
     return;
   }
-  if (session && (!state.user || state.user.id !== session.user.id)) {
+  if (session && state.user && state.user.id === session.user.id) {
+    state.session = session;
+    state.user = session.user;
+    return;
+  }
+  if (session) {
     window.setTimeout(function () { acceptSession(session); }, 0);
   }
 });
