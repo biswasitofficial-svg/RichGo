@@ -29,6 +29,7 @@ const state = {
   videoUrls: {},
   thumbnailUrls: {},
   submissionUrls: {},
+  submissionPreviewUrl: "",
   search: "",
   loading: false
 };
@@ -264,10 +265,11 @@ function videoCard(video) {
   const cover = imageUrl
     ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">'
     : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>';
-  return '<article class="video-card"><button class="video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="View ' + esc(video.title) + '">' + cover + '</button>' +
-    '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label">' + money(video.reward_amount) + '</span></div>' +
+  const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : "Watch video");
+  return '<article class="video-card"><button class="video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '</button>' +
+    '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount) + '</span></div>' +
       '<h3>' + esc(video.title) + '</h3><p>' + esc(video.description || "Watch the reference and follow the task instructions.") + '</p>' +
-      '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="open-video" data-id="' + esc(video.id) + '">' + (state.isAdmin ? "Preview" : (submitted ? "View status" : "View task")) + '</button></div>' +
+      '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="open-video" data-id="' + esc(video.id) + '">' + actionLabel + '</button></div>' +
       (state.isAdmin ? '<div class="admin-card-actions"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</div></article>';
 }
@@ -318,10 +320,10 @@ function renderVideosPage() {
     '<span class="muted-text">' + state.videos.length + ' ' + (state.videos.length === 1 ? "video" : "videos") + '</span></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
 function renderUserSubmissions() {
-  if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video and upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
+  if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video, watch the task and record or upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
   return '<div class="submission-list">' + state.submissions.map(function (item) {
     const video = state.videos.find(function (v) { return v.id === item.video_id; });
-    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(video ? video.title : "Reference video") + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + '</span>' +
+    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(video ? video.title : "Reference video") + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + (video ? ' · Reward ' + esc(money(video.reward_amount)) : '') + '</span>' +
       (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div><div class="submission-status">' + statusBadge(item.status) + '<button class="text-button" data-action="view-submission" data-id="' + esc(item.id) + '">View details</button></div></article>';
   }).join("") + '</div>';
 }
@@ -441,6 +443,7 @@ function modal(content, wide) {
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">×</button>' + content + '</section></div>';
 }
 function closeModal() {
+  clearSubmissionPreview();
   const holder = root.querySelector("#modal-root");
   if (holder) holder.innerHTML = "";
 }
@@ -469,17 +472,89 @@ function playerMarkup(video, signedUrl) {
   }
   return '<div class="video-placeholder player-placeholder"><span>Video preview is not available.</span></div>';
 }
+function formatFileSize(bytes) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + " " + units[index];
+}
+function getVideoMimeType(file) {
+  const type = String(file && file.type || "").toLowerCase().split(";")[0].trim();
+  const allowed = ["video/mp4", "video/webm", "video/quicktime"];
+  if (allowed.includes(type)) return type;
+  const extension = String(file && file.name || "").split(".").pop().toLowerCase();
+  const byExtension = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
+  return byExtension[extension] || "";
+}
+function clearSubmissionPreview(form) {
+  if (state.submissionPreviewUrl) {
+    URL.revokeObjectURL(state.submissionPreviewUrl);
+    state.submissionPreviewUrl = "";
+  }
+  if (!form) return;
+  const preview = form.querySelector('[data-role="submission-preview"]');
+  if (preview) {
+    preview.innerHTML = "";
+    preview.hidden = true;
+  }
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+}
+function handleSubmissionFileInput(input) {
+  const form = input.closest("#submission-form");
+  const file = input.files && input.files[0];
+  if (!form || !file) return;
+  if (!getVideoMimeType(file)) {
+    input.value = "";
+    toast("Choose an MP4, WebM or MOV video.", "error");
+    return;
+  }
+  if (file.size <= 0) {
+    input.value = "";
+    toast("The selected video is empty. Please choose another file.", "error");
+    return;
+  }
+  if (file.size > 1024 * 1024 * 1024) {
+    input.value = "";
+    toast("The selected video is larger than the 1 GB upload limit.", "error");
+    return;
+  }
+  const otherName = input.name === "camera_file" ? "upload_file" : "camera_file";
+  const otherInput = form.querySelector('[name="' + otherName + '"]');
+  if (otherInput) otherInput.value = "";
+  clearSubmissionPreview(form);
+  const preview = form.querySelector('[data-role="submission-preview"]');
+  if (!preview) return;
+  state.submissionPreviewUrl = URL.createObjectURL(file);
+  preview.innerHTML =
+    '<div class="selected-video-player"><video src="' + esc(state.submissionPreviewUrl) + '" controls playsinline preload="metadata"></video></div>' +
+    '<div class="selected-video-meta"><div><strong>' + esc(file.name) + '</strong><span>' + esc(formatFileSize(file.size)) + ' · Ready to submit</span></div>' +
+    '<button class="text-button selected-video-remove" type="button" data-action="remove-submission-video">Remove</button></div>';
+  preview.hidden = false;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = false;
+}
+
 async function openVideoModal(id) {
   const video = state.videos.find(function (item) { return item.id === id; });
   if (!video) return;
   const existing = getVideoSubmission(id);
   const userForm = !state.isAdmin && !existing
-    ? '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
-      '<label>Upload your recreation<input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>' +
-      '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="3" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
-      '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
-      '<button class="btn btn-primary btn-full" type="submit">Submit recreation</button>' +
-      '<small class="form-hint">Upload a video you own or have permission to share. One submission is allowed per task.</small></form>'
+    ? '<section class="submission-chooser">' +
+      '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>Record your recreation now or choose a video already saved on your device.</p></div>' +
+      '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
+        '<div class="submission-methods">' +
+          '<button class="submission-method" type="button" data-action="choose-camera"><span class="method-icon">📷</span><strong>Record with camera</strong><small>Open your phone camera to record</small></button>' +
+          '<button class="submission-method" type="button" data-action="choose-upload"><span class="method-icon">📁</span><strong>Upload a video</strong><small>Choose MP4, WebM or MOV</small></button>' +
+        '</div>' +
+        '<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment" aria-label="Record a video with your camera">' +
+        '<input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" aria-label="Choose a video from your device">' +
+        '<div class="selected-video" data-role="submission-preview" hidden></div>' +
+        '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="2" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
+        '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
+        '<button class="btn btn-primary btn-full" type="submit" disabled>Submit video for review</button>' +
+        '<small class="form-hint">Accepted formats: MP4, WebM and MOV. Maximum file size: 1 GB. Your video is private and visible to you and the RichGo review team.</small>' +
+      '</form></section>'
     : (!state.isAdmin && existing ? '<div class="existing-submission"><strong>Your submission</strong>' + statusBadge(existing.status) +
       (existing.reviewer_note ? '<p>' + esc(existing.reviewer_note) + '</p>' : '<p>We will show reviewer feedback here when available.</p>') + '</div>' : '');
   const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) +
@@ -572,7 +647,7 @@ async function uploadVideoFile(bucket, path, file, form, label) {
       metadata: {
         bucketName: bucket,
         objectName: path,
-        contentType: file.type || "video/mp4",
+        contentType: getVideoMimeType(file) || "video/mp4",
         cacheControl: "3600"
       },
       chunkSize: 6 * 1024 * 1024,
@@ -881,28 +956,36 @@ async function createVideo(form) {
 }
 async function createSubmission(form) {
   const data = new FormData(form);
-  const file = data.get("video_file");
+  const cameraFile = data.get("camera_file");
+  const uploadFile = data.get("upload_file");
+  const file = cameraFile instanceof File && cameraFile.size > 0 ? cameraFile : uploadFile;
   const videoId = form.dataset.videoId;
-  if (!(file instanceof File) || file.size <= 0) throw new Error("Choose a video file to submit.");
-  if (file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the bucket's 1 GB limit.");
+  const video = state.videos.find(function (item) { return item.id === videoId && item.status === "published"; });
+  if (!video) throw new Error("This task is no longer available.");
+  if (getVideoSubmission(videoId)) throw new Error("You have already submitted a video for this task.");
+  if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
+  if (!getVideoMimeType(file)) throw new Error("Use an MP4, WebM or MOV video.");
+  if (file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the 1 GB upload limit.");
   setBusy(form, true, "Uploading submission…");
   const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
   const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
+  let uploaded = false;
   try {
     await uploadVideoFile("submissions", path, file, form, "Uploading your recreation");
+    uploaded = true;
     const insert = await supabase.from("submissions").insert({
       user_id: state.user.id,
       video_id: videoId,
       submitted_path: path,
       note: String(data.get("note") || "").trim()
     });
-    if (insert.error) {
-      await supabase.storage.from("submissions").remove([path]);
-      throw insert.error;
-    }
+    if (insert.error) throw insert.error;
     closeModal();
     await loadData();
     toast("Your recreation was submitted for review.", "success");
+  } catch (error) {
+    if (uploaded) await supabase.storage.from("submissions").remove([path]);
+    throw error;
   } finally {
     setBusy(form, false);
   }
@@ -1047,6 +1130,21 @@ async function dispatchAction(button) {
       button.textContent = show ? "Hide" : "Show";
       button.setAttribute("aria-label", show ? "Hide password" : "Show password");
     }
+  } else if (action === "choose-camera" || action === "choose-upload") {
+    const form = button.closest("#submission-form");
+    if (form) {
+      const input = form.querySelector(action === "choose-camera" ? "#submission-camera-input" : "#submission-upload-input");
+      if (input) input.click();
+    }
+  } else if (action === "remove-submission-video") {
+    const form = button.closest("#submission-form");
+    if (form) {
+      const cameraInput = form.querySelector("#submission-camera-input");
+      const uploadInput = form.querySelector("#submission-upload-input");
+      if (cameraInput) cameraInput.value = "";
+      if (uploadInput) uploadInput.value = "";
+      clearSubmissionPreview(form);
+    }
   } else if (action === "navigate") {
     state.page = button.dataset.page;
     state.search = "";
@@ -1087,6 +1185,11 @@ root.addEventListener("submit", function (event) {
   if (!form) return;
   event.preventDefault();
   dispatchForm(form, event);
+});
+root.addEventListener("change", function (event) {
+  if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
+    handleSubmissionFileInput(event.target);
+  }
 });
 root.addEventListener("input", function (event) {
   if (event.target.id !== "video-search") return;
