@@ -35,7 +35,7 @@ Private buckets:
 
 ## User journey
 
-Sign up → browse published references → recreate → upload one submission → admin review → approved reward → withdrawal request → manual payment by admin.
+Sign up → browse published references and BDT rewards → watch task and instructions → record with camera or upload a recreation → preview and submit → track review status → admin approval credits reward → withdrawal request → manual payment by admin.
 
 ## Deployment
 
