@@ -5,22 +5,24 @@ RichGo is a mobile-first creator-rewards platform. Admins publish reference vide
 ## Current architecture
 
 - Frontend: installable static PWA (HTML, CSS, JavaScript).
-- Authentication, database and private video storage: Supabase project `rsiadqcdewqmagexlffa` in the separate RichGo organization.
+- Authentication, database and private video storage: Supabase project `rsiadqcdewqmagexlffa` in the RichGo organization.
 - Admin review and moderation: Supabase Edge Function `richgo-admin`.
 - Source of truth: this GitHub repository.
 
-Supabase is the backend platform; it does not serve a static website frontend. Deploy the PWA from this repository to a static host such as Vercel or Cloudflare Pages.
+Supabase provides the backend; it does not host the static website frontend. Deploy the repository root to a static host such as Vercel or Cloudflare Pages.
 
 ## Core workflows
 
 ### Member
+
 1. Sign up or sign in with email and password.
 2. Browse published reference videos and read the instructions and reward.
-3. Watch the reference, then record a recreation with the device camera or upload an MP4, WebM or MOV video. Preview the selected video and submit one entry for that reference.
+3. Record a recreation with the device camera or upload an MP4, WebM or MOV video. Preview the selected video and submit one entry for that reference.
 4. Track the submission status (pending, approved, rejected or revision requested) and read reviewer feedback.
 5. See approved rewards in the wallet and request a withdrawal to bKash, Nagad or bank.
 
 ### Admin
+
 1. Sign in with an account promoted to the admin role in Supabase.
 2. Upload reference videos, add instructions and set the reward amount in BDT.
 3. Review submitted videos and approve, reject or request a revision.
@@ -29,12 +31,13 @@ Supabase is the backend platform; it does not serve a static website frontend. D
 ## Setup
 
 1. Serve the repository root over localhost or deploy it as a static site.
-2. The frontend reads the public Supabase URL and publishable key from `config.js`. The publishable key is intentionally public; never put a Supabase service-role or secret key in frontend code.
+2. The frontend reads the public Supabase URL and publishable key from `config.js`. The publishable key is intended for browser use; never put a Supabase service-role or secret key in frontend code.
 3. Add the deployed site URL to Supabase Authentication URL Configuration (Site URL and Redirect URLs).
-4. Enable email confirmations and configure Custom SMTP using [the Auth email setup guide](docs/AUTH_EMAIL_SETUP.md). The branded confirmation and password-recovery templates are in `supabase/templates/`.
+4. Enable email confirmations and configure Custom SMTP using [the Auth email setup guide](docs/AUTH_EMAIL_SETUP.md).
 5. Create the first account using the app's sign-up screen.
 6. Promote that account to admin using the SQL in [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md).
-6. Sign out and sign in again so the app loads the updated profile role.
+7. Sign out and sign in again so the app loads the updated profile role.
+8. Follow the [production launch checklist](docs/LAUNCH_CHECKLIST.md) before inviting members.
 
 For local testing, run `python3 -m http.server 4173` from the repository root and open `http://localhost:4173`.
 
@@ -55,4 +58,10 @@ For local testing, run `python3 -m http.server 4173` from the repository root an
 
 ## Project status
 
-The initial PWA and backend integration are committed to `feat/richgo-pwa-foundation` and available for review in [PR #1](https://github.com/biswasitofficial-svg/RichGo/pull/1). The production `main` branch remains unchanged until the PR is merged.
+- The PWA and backend integration are merged into `main`.
+- GitHub Actions validation passed on the current `main` commit.
+- The Supabase project is active; the six repository migrations are applied, the `richgo-admin` Edge Function is active, and all three private storage buckets exist.
+- The database currently has no member profiles, tasks, submissions, earnings or withdrawals. Create and promote the first administrator, then complete the end-to-end launch checks before opening registration to the public.
+- A Vercel preview deployment was reported ready by the Vercel GitHub integration. The production domain and a fresh production deployment still need to be verified.
+
+See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) for the remaining operational steps.
