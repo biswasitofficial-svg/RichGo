@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-shell-v3-video-submit";
+const CACHE_NAME = "richgo-blue-brand-v3-video-submit";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -6,7 +6,8 @@ const APP_SHELL = [
   "/app.js",
   "/config.js",
   "/manifest.webmanifest",
-  "/assets/icon.svg"
+  "/assets/icon.svg",
+  "/assets/mark.svg"
 ];
 
 self.addEventListener("install", function (event) {

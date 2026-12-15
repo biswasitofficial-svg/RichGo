@@ -198,7 +198,7 @@ function authMarkup() {
 
   return '<div class="auth-shell">' +
     '<section class="auth-story">' +
-      '<a class="brand brand-large" href="/"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      '<a class="brand brand-large" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       '<div class="story-copy"><span class="eyebrow">THE CREATOR REWARD PLATFORM</span>' +
         '<h1>Make your creativity <em>count.</em></h1>' +
         '<p>Watch a reference. Recreate it your way. Submit your work and earn when it gets approved.</p>' +
@@ -209,7 +209,7 @@ function authMarkup() {
       '<div class="story-foot">Create with purpose. Grow with RichGo.</div>' +
     '</section>' +
     '<section class="auth-panel"><div class="auth-card">' +
-      '<a class="brand auth-card-brand" href="/"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      '<a class="brand auth-card-brand" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       content +
       '<div class="auth-note">Protected by secure email authentication.</div>' +
     '</div><div class="auth-copyright">© ' + new Date().getFullYear() + ' RichGo</div></section>' +
@@ -237,7 +237,7 @@ function shellMarkup() {
       navItem("profile", "Profile", "user");
   return '<div class="app-frame">' +
     '<header class="topbar"><div class="topbar-inner">' +
-      '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><span class="brand-mark">R</span><span>RichGo</span></a>' +
+      '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       '<nav class="main-nav" aria-label="Main navigation">' + nav + '</nav>' +
       '<div class="topbar-user"><div class="avatar">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</div>' +
         '<div class="user-meta"><strong>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</strong><span>' + (state.isAdmin ? "Administrator" : "Creator account") + '</span></div>' +
