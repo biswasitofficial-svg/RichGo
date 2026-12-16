@@ -57,6 +57,45 @@ const state = {
   preferences: { showWalletBalance: true, reduceMotion: false, compactFeed: false }
 };
 
+const RICHGO_ROUTE_KEY = "richgo-current-route-v1";
+function getAppRoute() {
+  return {page:state.page||(state.isAdmin?"overview":"videos"),detailVideoId:state.detailVideoId||"",profileTab:state.profileTab||"videos",publicCreatorId:state.publicCreatorId||"",activeThreadId:state.activeThreadId||"",inboxListOnly:!!state.inboxListOnly};
+}
+function saveAppRoute() {
+  if(!state.user||state.authMode==="reset")return;
+  const route=getAppRoute();
+  try{sessionStorage.setItem(RICHGO_ROUTE_KEY,JSON.stringify(route));}catch(error){}
+  try{history.replaceState(Object.assign({},history.state||{},{richgoRoute:route}),"",location.href);}catch(error){}
+}
+function pushAppRoute(route) {
+  try{history.replaceState(Object.assign({},history.state||{},{richgoRoute:getAppRoute()}),"",location.href);history.pushState({richgoRoute:route,richgoNavigation:true},"",location.href);}catch(error){}
+  try{sessionStorage.setItem(RICHGO_ROUTE_KEY,JSON.stringify(route));}catch(error){}
+}
+function restoreAppRoute(route) {
+  if(!route||typeof route!=="object")return;
+  const allowed=["videos","leaderboard","inbox","profile","wallet","notifications","settings","overview","submissions","withdrawals","public-creator","creator-studio"];
+  if(allowed.includes(route.page))state.page=route.page;
+  state.profileTab=route.profileTab||state.profileTab;
+  state.publicCreatorId=route.publicCreatorId||"";
+  state.activeThreadId=route.activeThreadId||"";
+  state.inboxListOnly=!!route.inboxListOnly;
+  state.detailVideoId=route.detailVideoId&&state.videos.some(function(v){return v.id===route.detailVideoId;})?route.detailVideoId:"";
+}
+function restoreSavedAppRoute() {
+  let route=history.state&&history.state.richgoRoute;
+  if(!route){try{route=JSON.parse(sessionStorage.getItem(RICHGO_ROUTE_KEY)||"null");}catch(error){}}
+  if(route)restoreAppRoute(route);
+}
+window.addEventListener("popstate",function(event){
+  if(!state.user)return;
+  let route=event.state&&event.state.richgoRoute;
+  if(!route){try{route=JSON.parse(sessionStorage.getItem(RICHGO_ROUTE_KEY)||"null");}catch(error){}}
+  if(route){restoreAppRoute(route);render();}
+  else{state.detailVideoId="";state.page=state.isAdmin?"overview":"videos";render();}
+  if(event.state&&event.state.richgoBackGuard){try{history.pushState({richgoRoute:getAppRoute(),richgoBackGuard:true},"",location.href);}catch(error){}}
+});
+
+
 const esc = function (value) {
   return String(value === null || value === undefined ? "" : value)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -653,6 +692,7 @@ function savePreferences() {
 function render() {
   applyPreferences();
   if (!state.user || state.authMode === "reset") { root.innerHTML = authMarkup(); return; }
+  saveAppRoute();
   if (state.detailVideoId) { root.innerHTML = renderCreatorDetailPage(); return; }
   root.innerHTML = shellMarkup();
 }
@@ -781,7 +821,10 @@ async function openVideoModal(id) {
   if(!video)return;
   if(!state.isAdmin){
     if(state.user){const h=await supabase.from("video_history").upsert({user_id:state.user.id,video_id:id,last_viewed_at:new Date().toISOString()},{onConflict:"user_id,video_id"});if(h.error)console.warn("RichGo watch history:",h.error);}
-    state.detailReturnPage=state.page;state.detailVideoId=id;render();return;
+    state.detailReturnPage=state.page;
+    const detailRoute=Object.assign(getAppRoute(),{detailVideoId:id});
+    pushAppRoute(detailRoute);
+    state.detailVideoId=id;render();return;
   }
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
@@ -1116,6 +1159,9 @@ async function acceptSession(session) {
   try {
     await loadProfile();
     await loadData();
+    restoreSavedAppRoute();
+    try{history.replaceState({richgoRoute:getAppRoute()},"",location.href);history.pushState({richgoRoute:getAppRoute(),richgoBackGuard:true},"",location.href);}catch(error){}
+    render();
   } catch (error) {
     console.error(error);
     render();
@@ -1674,6 +1720,10 @@ async function dispatchAction(button) {
     closeModal();state.page="inbox";render();
   } else if (action === "navigate") {
     closeModal();
+    const nextRoute=Object.assign(getAppRoute(),{page:button.dataset.page,detailVideoId:""});
+    if(button.dataset.profileTab)nextRoute.profileTab=button.dataset.profileTab;
+    pushAppRoute(nextRoute);
+    state.detailVideoId="";
     state.page = button.dataset.page;
     if (state.page === "inbox") { state.inboxListOnly=false; if (!state.activeThreadId && state.inboxThreads.length) state.activeThreadId=state.inboxThreads[0].id; if (state.activeThreadId) supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null).then(function(){}); }
     if (state.page === "notifications") { supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("user_id",state.user.id).is("read_at",null).then(function(){}); state.notifications=state.notifications.map(function(n){return Object.assign({},n,{read_at:n.read_at||new Date().toISOString()});}); }
@@ -1755,8 +1805,12 @@ async function dispatchAction(button) {
     else {const p=root.querySelector(".modal-player video");if(p&&p.readyState>=2){const cv=document.createElement("canvas");cv.width=p.videoWidth;cv.height=p.videoHeight;cv.getContext("2d").drawImage(p,0,0);const a=document.createElement("a");a.download="richgo-video-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}else toast("Play the video first, then capture a frame.","info");}
   } else if (action === "choose-image") {
     const form=button.closest("#submission-form"); const input=form&&form.querySelector("#submission-image-input"); if(input) input.click();
-  } else if (action === "detail-back" || action === "detail-close") {
-    state.detailVideoId=""; if(action==="detail-close") state.page="videos"; render();
+  } else if (action === "detail-back") {
+    if(history.state&&history.state.richgoRoute)history.back();
+    else{state.detailVideoId="";state.page=state.detailReturnPage||"videos";render();}
+  } else if (action === "detail-close") {
+    const route=Object.assign(getAppRoute(),{page:"videos",detailVideoId:""});
+    pushAppRoute(route);state.detailVideoId="";state.page="videos";render();
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
   } else if (action === "close-modal") {
