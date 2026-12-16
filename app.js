@@ -1117,10 +1117,13 @@ async function resendAuthEmail(type) {
 async function createVideo(form) {
   const data = new FormData(form);
   const file = data.get("video_file");
+  const isImage = file instanceof File && ["image/png","image/jpeg","image/webp"].includes(file.type);
   const thumb = data.get("thumbnail_file");
   const externalUrl = String(data.get("external_video_url") || "").trim();
-  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Upload a reference video or provide an external video URL.");
-  if (file instanceof File && file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the bucket's 1 GB limit.");
+  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video or photo first.");
+  if (file instanceof File && !isImage && !getVideoMimeType(file)) throw new Error("Choose MP4, WebM, MOV, PNG, JPG or WebP.");
+  if (isImage && externalUrl) throw new Error("External URLs are only supported for videos.");
+  if (file instanceof File && file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   if (externalUrl) {
     try {
       const parsedUrl = new URL(externalUrl);
@@ -1141,7 +1144,8 @@ async function createVideo(form) {
       reward_amount: reward,
       currency: "USD",
       status: "draft",
-      created_by: state.user.id
+      created_by: state.user.id,
+      media_type: isImage ? "image" : "video"
     }).select("*").single();
     if (inserted.error) throw inserted.error;
     videoId = inserted.data.id;
@@ -1149,7 +1153,12 @@ async function createVideo(form) {
     if (file instanceof File && file.size > 0) {
       const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
       uploadedVideoPath = videoId + "/" + crypto.randomUUID() + "." + ext;
-      await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading reference video");
+      if (isImage) {
+        const up = await supabase.storage.from("reference-videos").upload(uploadedVideoPath, file, {cacheControl:"3600",upsert:false,contentType:file.type});
+        if (up.error) throw up.error;
+      } else {
+        await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading video");
+      }
     }
     if (thumb instanceof File && thumb.size > 0) {
       const ext = (thumb.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -1163,12 +1172,13 @@ async function createVideo(form) {
       storage_path: uploadedVideoPath || null,
       thumbnail_path: uploadedThumbPath || null,
       external_video_url: externalUrl || null,
+      media_type: isImage ? "image" : "video",
       status: String(data.get("status") || "draft")
     }).eq("id", videoId);
     if (update.error) throw update.error;
     closeModal();
     await loadData();
-    toast("Reference video saved.", "success");
+    toast(isImage ? "Photo uploaded." : "Video uploaded.", "success");
   } catch (error) {
     if (uploadedVideoPath) await supabase.storage.from("reference-videos").remove([uploadedVideoPath]);
     if (uploadedThumbPath) await supabase.storage.from("thumbnails").remove([uploadedThumbPath]);
