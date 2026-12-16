@@ -533,7 +533,7 @@ function renderLeaderboardPage() {
     (members.length?'<section class="leaderboard-podium" aria-label="Top three creators">'+podiumMarkup+'</section>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>Creators will appear here</strong></div>')+
     '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><h2>Creator history</h2><span>'+members.length+' creators</span></div>' +
     (members.length?'<div class="leaderboard-list">'+historyMarkup+'</div>':'')+
-    '</section><section class="leaderboard-motivation"><span class="eyebrow">YOUR TURN</span><blockquote>“Your next video could be the one that inspires everyone.”</blockquote><p>Start creating. Your name could be on this leaderboard.</p><button class="btn btn-primary" data-action="navigate" data-page="create">Try it yourself '+icon("arrow-right")+'</button></section></section>';
+    '</section><section class="leaderboard-motivation"><span class="eyebrow">YOUR TURN</span><blockquote>“Your next video could be the one that inspires everyone.”</blockquote><p>Start creating. Your name could be on this leaderboard.</p><button class="btn btn-primary" data-action="navigate" data-page="create">Try it yourself →</button></section></section>';
 }
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
