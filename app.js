@@ -35,7 +35,7 @@ const state = {
   history: [],
   followingIds: [],
   socialStats: { followers: 0, following: 0 },
-  profileTab: "home",
+  profileTab: "videos",
   videoUrls: {},
   thumbnailUrls: {},
   submissionUrls: {},
