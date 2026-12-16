@@ -1,5 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-import * as tus from "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -1021,6 +1020,7 @@ async function uploadVideoFile(bucket, path, file, form, label, allowDirectFallb
   const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
   const endpoint = "https://" + projectRef + ".storage.supabase.co/storage/v1/upload/resumable";
   try {
+    const tus = await import("https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm");
     await new Promise(function (resolve, reject) {
       const upload = new tus.Upload(file, {
         endpoint: endpoint,
