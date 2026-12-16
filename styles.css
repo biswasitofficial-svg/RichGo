@@ -3984,3 +3984,34 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 @media(prefers-reduced-motion:reduce){
   .home-video-card,.video-card,.home-video-cover>img,.video-cover>img{transition:none!important}
 }
+
+
+/* Compact feed cards: reduce vertical footprint without shrinking thumbnails */
+.home-video-info{padding:8px 10px 9px!important;gap:7px!important}
+.home-channel-avatar{width:28px!important;height:28px!important;flex-basis:28px!important}
+.home-video-copy{gap:3px!important}
+.home-video-title{font-size:11.5px!important;line-height:1.3!important;-webkit-line-clamp:2!important}
+.home-video-description{font-size:9px!important;line-height:1.35!important;-webkit-line-clamp:1!important}
+.home-video-meta{font-size:8px!important;line-height:1.2!important}
+.home-video-cta-row{margin-top:5px!important;padding-top:6px!important}
+.home-video-cta-row .home-reward{font-size:12px!important;line-height:1.2!important}
+.home-earn-button{min-height:28px!important;padding:0 9px!important;font-size:9px!important}
+.home-video-admin,.admin-card-actions{padding:0 10px 7px!important}
+.video-card-body{padding:8px 10px 9px!important}
+.video-card .card-meta{margin-bottom:5px!important}
+.video-card h3{font-size:12px!important;line-height:1.3!important;margin-bottom:3px!important}
+.video-card p{font-size:9px!important;line-height:1.35!important;-webkit-line-clamp:1!important;margin-bottom:6px!important}
+.video-card-footer{padding-top:6px!important;font-size:8px!important}
+.video-card-footer .btn{min-height:28px!important;padding:0 9px!important;font-size:9px!important}
+.video-card .reward-label{font-size:10px!important}
+.home-media-kind,.card-media-kind{min-height:19px!important;font-size:7px!important}
+@media(max-width:760px){
+ .home-video-info{padding:7px 8px 8px!important;gap:6px!important}
+ .home-channel-avatar{width:26px!important;height:26px!important;flex-basis:26px!important}
+ .home-video-title{font-size:11px!important;line-height:1.28!important}
+ .home-video-description{font-size:8px!important}
+ .home-video-cta-row{margin-top:4px!important;padding-top:5px!important}
+ .home-video-cta-row .home-reward{font-size:11px!important}
+ .home-earn-button{min-height:27px!important;padding:0 8px!important}
+ .video-card-body{padding:7px 8px 8px!important}
+}
