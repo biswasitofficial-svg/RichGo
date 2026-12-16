@@ -719,12 +719,37 @@ function openCreateMenu() {
   if (state.isAdmin) {
     modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Official tools for managing the creator feed.</p>' +
       '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload official video</strong><small>Add a reference video and set its reward</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="open-image-upload"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload official image</strong><small>Publish an image recreation task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="navigate" data-page="inbox"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve recreations and confirm rewards</small></span><span>›</span></button></div>', false);
   } else {
     const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);});
-    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to create?</h2><p class="panel-intro">Choose a published video to recreate. Set your proposed reward when you submit.</p>' +
+    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to create?</h2><p class="panel-intro">Choose a published video or image to recreate. Set your proposed reward when you submit.</p>' +
       (available.length ? '<div class="create-menu-list">' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Proposed reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "Explore the home feed and come back when new videos are published.")), false);
   }
+}
+function openImageUploadModal() {
+  modal('<span class="eyebrow">OFFICIAL ADMIN · IMAGE STUDIO</span><h2>Publish a reference image</h2><p class="panel-intro">Creators will recreate this image and submit their own version for review.</p>' +
+    '<form id="image-task-form" class="form-stack"><label>Image title<input name="title" maxlength="140" required placeholder="Image task title"></label>' +
+    '<label>Description<textarea name="description" rows="2" maxlength="1000"></textarea></label>' +
+    '<label>Instructions<textarea name="instructions" rows="3" maxlength="2000"></textarea></label>' +
+    '<div class="form-two"><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label><label>Publish setting<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
+    '<label>Reference image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' +
+    '<button class="btn btn-primary btn-full" type="submit">Publish image task</button></form>', true);
+}
+async function createImageTask(form) {
+  const data = new FormData(form), file = data.get("image_file");
+  if (!(file instanceof File) || !["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPG or WebP image.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Image must be 10 MB or smaller.");
+  setBusy(form,true,"Uploading image…");
+  const id=crypto.randomUUID(), ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const path=id+"/"+crypto.randomUUID()+"."+ext;
+  try {
+    const uploaded=await supabase.storage.from("reference-videos").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(uploaded.error) throw uploaded.error;
+    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:Number(data.get("reward_amount")||0),currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path}).select("*").single();
+    if(inserted.error){await supabase.storage.from("reference-videos").remove([path]);throw inserted.error;}
+    closeModal(); await loadData(); toast("Image task published.","success");
+  } finally { setBusy(form,false); }
 }
 async function openUploadModal() {
   modal('<span class="eyebrow">OFFICIAL ADMIN · VIDEO STUDIO</span><h2>Upload a RichGo video</h2><p class="panel-intro">Choose a video from your phone, add its details, then publish it to the RichGo feed.</p>' +
@@ -1140,26 +1165,30 @@ async function createSubmission(form) {
   const data = new FormData(form);
   const cameraFile = data.get("camera_file");
   const uploadFile = data.get("upload_file");
-  const file = cameraFile instanceof File && cameraFile.size > 0 ? cameraFile : uploadFile;
+  const imageFile = data.get("image_file");
+  const isImage = imageFile instanceof File && imageFile.size > 0;
+  const file = isImage ? imageFile : (cameraFile instanceof File && cameraFile.size > 0 ? cameraFile : uploadFile);
   const videoId = form.dataset.videoId;
   const video = state.videos.find(function (item) { return item.id === videoId && item.status === "published"; });
   if (!video) throw new Error("This task is no longer available.");
   if (getVideoSubmission(videoId)) throw new Error("You have already submitted a video for this task.");
   if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
-  if (!getVideoMimeType(file)) throw new Error("Use an MP4, WebM or MOV video.");
-  if (file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the 1 GB upload limit.");
+  if (isImage ? !["image/png","image/jpeg","image/webp"].includes(file.type) : !getVideoMimeType(file)) throw new Error(isImage ? "Use a PNG, JPG or WebP image." : "Use an MP4, WebM or MOV video.");
+  if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Image must be 10 MB or smaller." : "The selected video is larger than the 1 GB upload limit.");
   const proposedReward = Number(data.get("requested_reward_amount"));
   if (!Number.isFinite(proposedReward) || proposedReward < 0 || proposedReward > 1000) throw new Error("Choose a proposed reward between 0 and 1000 USD.");
   setBusy(form, true, "Uploading submission…");
   const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
   const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
   try {
-    await uploadVideoFile("submissions", path, file, form, "Uploading your recreation");
+    if (isImage) { const up=await supabase.storage.from("submissions").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type}); if(up.error) throw up.error; }
+    else await uploadVideoFile("submissions", path, file, form, "Uploading your recreation");
     const insert = await supabase.from("submissions").insert({
       user_id: state.user.id,
       video_id: videoId,
       submitted_path: path,
       requested_reward_amount: Number(data.get("requested_reward_amount") || 0),
+      media_type: isImage ? "image" : "video",
       note: String(data.get("note") || "").trim()
     });
     if (insert.error) {
@@ -1267,6 +1296,7 @@ async function dispatchForm(form, event) {
     if (form.id === "auth-form") return await submitAuth(form);
     if (form.id === "reset-form") return await submitResetPassword(form);
     if (form.id === "video-form") return await createVideo(form);
+    if (form.id === "image-task-form") return await createImageTask(form);
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
     if (form.id === "withdrawal-form") return await requestWithdrawal(form);
@@ -1361,6 +1391,9 @@ async function dispatchAction(button) {
   } else if (action === "open-upload") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     await openUploadModal();
+  } else if (action === "open-image-upload") {
+    if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
+    openImageUploadModal();
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
   } else if (action === "close-modal") {
@@ -1397,6 +1430,7 @@ root.addEventListener("submit", function (event) {
   dispatchForm(form, event);
 });
 root.addEventListener("change", function (event) {
+  if (event.target.matches("#submission-image-input")) { const form=event.target.closest("#submission-form"); const submit=form&&form.querySelector('button[type="submit"]'); if(submit) submit.disabled=!(event.target.files&&event.target.files[0]); }
   if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
     handleSubmissionFileInput(event.target);
   }
