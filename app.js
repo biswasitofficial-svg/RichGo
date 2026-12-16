@@ -738,32 +738,39 @@ function openCreateMenu() {
   }
 }
 function openOwnUploadModal() {
-  modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Upload your original video</h2><p class="panel-intro">Share your own video with the RichGo community. This is not a recreation task.</p>' +
+  modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Upload your content</h2><p class="panel-intro">Post an original video or photo. No recreation required.</p>' +
     '<form id="own-video-form" class="form-stack simple-upload-form">' +
-    '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("upload-cloud") + '</span><strong>Choose your video</strong><small>MP4, WebM or MOV · maximum 1 GB</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required></label>' +
-    '<div class="upload-selected-preview" hidden></div><label>Video title<input name="title" maxlength="140" required placeholder="Give your video a title"></label>' +
-    '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Tell the community about your video"></textarea></label>' +
-    '<button class="btn btn-primary btn-full" type="submit">Publish my video</button></form>', true, true);
+    '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("upload-cloud") + '</span><strong>Choose video or photo</strong><small>MP4, WebM, MOV · JPG, PNG, WebP</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp,.mp4,.webm,.mov,.jpg,.jpeg,.png,.webp" required></label>' +
+    '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" required placeholder="Give your post a title"></label>' +
+    '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Add a short description (optional)"></textarea></label>' +
+    '<button class="btn btn-primary btn-full" type="submit">Publish</button></form>', true, true);
 }
 async function createOwnVideo(form) {
   const data = new FormData(form), file = data.get("video_file");
-  if (!(file instanceof File) || !getVideoMimeType(file)) throw new Error("Choose an MP4, WebM or MOV video.");
-  if (file.size > 1024 * 1024 * 1024) throw new Error("Video must be 1 GB or smaller.");
+  const isImage = file instanceof File && ["image/jpeg","image/png","image/webp"].includes(file.type);
+  const videoType = file instanceof File ? getVideoMimeType(file) : "";
+  if (!(file instanceof File) || file.size < 1 || (!isImage && !videoType)) throw new Error("Choose an MP4, WebM, MOV, JPG, PNG or WebP file.");
+  if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   const title = String(data.get("title") || "").trim();
-  if (!title) throw new Error("Add a title for your video.");
-  setBusy(form, true, "Publishing video…");
-  const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+  if (!title) throw new Error("Add a title for your post.");
+  setBusy(form, true, "Publishing…");
+  const ext = (file.name.split(".").pop() || (isImage ? "jpg" : "mp4")).toLowerCase().replace(/[^a-z0-9]/g, "") || (isImage ? "jpg" : "mp4");
   const path = state.user.id + "/" + crypto.randomUUID() + "." + ext;
   try {
-    await uploadVideoFile("reference-videos", path, file, form, "Uploading your video");
+    if (isImage) {
+      const upload = await supabase.storage.from("reference-videos").upload(path, file, {cacheControl:"3600",upsert:false,contentType:file.type});
+      if (upload.error) throw upload.error;
+    } else {
+      await uploadVideoFile("reference-videos", path, file, form, "Uploading your video");
+    }
     const inserted = await supabase.from("reference_videos").insert({
       title: title, description: String(data.get("description") || "").trim(),
       instructions: "", storage_path: path, reward_amount: 0, currency: "USD",
-      status: "published", created_by: state.user.id, media_type: "video"
+      status: "published", created_by: state.user.id, media_type: isImage ? "image" : "video"
     }).select("*").single();
     if (inserted.error) { await supabase.storage.from("reference-videos").remove([path]); throw inserted.error; }
     closeModal(); await loadData(); state.page = "videos"; state.feedFilter = "all"; state.feedMedia = "all"; render();
-    toast("Your original video is now in the RichGo feed.", "success");
+    toast(isImage ? "Your photo is now in the RichGo feed." : "Your original video is now in the RichGo feed.", "success");
   } finally { setBusy(form, false); }
 }
 function openImageUploadModal() {
@@ -1567,7 +1574,7 @@ root.addEventListener("submit", function (event) {
 });
 root.addEventListener("change", function (event) {
   if (event.target.matches('#video-form [name="video_file"], #own-video-form [name="video_file"]')) {
-    const input = event.target, form = input.closest("#video-form"), file = input.files && input.files[0];
+    const input = event.target, form = input.closest("#video-form, #own-video-form"), file = input.files && input.files[0];
     const preview = form && form.querySelector(".upload-selected-preview");
     if (preview) {
       if (input.dataset.previewUrl) URL.revokeObjectURL(input.dataset.previewUrl);
