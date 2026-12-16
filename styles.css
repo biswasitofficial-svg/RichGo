@@ -3572,3 +3572,69 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
     transform:scale(.92)!important;
   }
 }
+
+
+/* True symmetric five-column dock; keep Inbox visible in its own slot */
+@media(max-width:820px){
+  .bottom-nav{
+    display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    align-items:center!important;
+    justify-items:stretch!important;
+    justify-content:initial!important;
+    gap:0!important;
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+  .bottom-nav>.nav-item,
+  .bottom-nav>.nav-item:not(.nav-plus-item){
+    position:relative!important;
+    inset:auto!important;
+    transform:none!important;
+    display:flex!important;
+    grid-column:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    height:58px!important;
+    min-height:58px!important;
+    flex:none!important;
+    margin:0!important;
+    justify-self:stretch!important;
+    align-self:center!important;
+  }
+  .bottom-nav>.nav-plus-item{
+    position:relative!important;
+    left:auto!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    transform:none!important;
+    grid-column:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    height:58px!important;
+    min-height:58px!important;
+    flex:none!important;
+    margin:0!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    justify-self:stretch!important;
+    align-self:center!important;
+  }
+  .bottom-nav>.nav-plus-item:active{
+    transform:scale(.92)!important;
+  }
+  .bottom-nav>.nav-plus-item .icon{
+    width:32px!important;height:32px!important;
+    padding:0!important;background:transparent!important;
+    border:0!important;border-radius:0!important;
+    box-shadow:none!important;filter:none!important;
+    transform:none!important;
+  }
+  .bottom-nav>.nav-item:nth-child(4) .icon{
+    display:block!important;visibility:visible!important;opacity:1!important;
+  }
+}
