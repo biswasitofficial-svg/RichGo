@@ -4398,3 +4398,30 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
 .inbox-fullscreen .inbox-reply-form textarea{background:transparent!important;color:#fff!important}
 .inbox-fullscreen .inbox-send-button{display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;background:#3979ed!important;color:#fff!important;box-shadow:none!important}
 .inbox-fullscreen .inbox-send-button .icon{width:18px!important;height:18px!important;color:#fff!important;stroke:currentColor!important}
+
+
+/* Inbox composer visibility fix: keep the chat box clearly visible above bottom navigation */
+.inbox-fullscreen .inbox-conversation{position:relative!important;display:flex!important;flex-direction:column!important;min-height:0!important}
+.inbox-fullscreen .inbox-message-list{flex:1 1 auto!important;padding-bottom:88px!important}
+.inbox-fullscreen .inbox-reply-form{
+  position:absolute!important;z-index:125!important;left:12px!important;right:12px!important;bottom:10px!important;
+  display:flex!important;align-items:center!important;gap:10px!important;
+  min-height:54px!important;margin:0!important;padding:7px 8px 7px 15px!important;
+  border:1px solid rgba(255,255,255,.2)!important;border-radius:18px!important;
+  background:#171a20!important;box-shadow:0 5px 22px rgba(0,0,0,.42)!important;
+  opacity:1!important;visibility:visible!important;transform:none!important;
+}
+.inbox-fullscreen .inbox-reply-form textarea{
+  display:block!important;flex:1 1 auto!important;width:100%!important;min-height:38px!important;max-height:100px!important;
+  color:#fff!important;background:transparent!important;border:0!important;outline:0!important;
+}
+.inbox-fullscreen .inbox-reply-form textarea::placeholder{color:#9aa4b2!important;opacity:1!important}
+.inbox-fullscreen .inbox-send-button{
+  display:grid!important;visibility:visible!important;opacity:1!important;place-items:center!important;flex:0 0 40px!important;
+  width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;
+  background:#3979ed!important;color:#fff!important;
+}
+@media(max-width:700px){
+  .inbox-fullscreen .inbox-reply-form{left:10px!important;right:10px!important;bottom:8px!important}
+  .inbox-fullscreen .inbox-message-list{padding-bottom:82px!important}
+}
