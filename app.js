@@ -323,7 +323,9 @@ function homeFeedCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
   const isImage = video.media_type === "image";
   const imageUrl = state.thumbnailUrls[video.id];
-  const cover = isImage && state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
+  const cover = isImage
+    ? (state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder image-placeholder"><span>IMAGE PREVIEW</span></div>'))
+    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   return '<article class="home-video-card">' +
     '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '' : '<span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
