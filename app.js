@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-import * as tus from "https://esm.sh/tus-js-client@4.3.1";
+import * as tus from "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
