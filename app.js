@@ -271,7 +271,7 @@ function pageHeading(title, subtitle, action) {
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
-    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "mail") + navItem("profile", "Profile", "user-round") + navItem("notifications", "Alerts", "bell");
+    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "mail") + navItem("profile", "Profile", "user-round");
   const desktopNav = nav;
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
@@ -1536,6 +1536,7 @@ async function dispatchAction(button) {
   } else if (action === "navigate") {
     closeModal();
     state.page = button.dataset.page;
+    if (state.page === "notifications") { supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("user_id",state.user.id).is("read_at",null).then(function(){}); state.notifications=state.notifications.map(function(n){return Object.assign({},n,{read_at:n.read_at||new Date().toISOString()});}); }
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
     render();
