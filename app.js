@@ -22,6 +22,8 @@ const state = {
   adminAllEarnings: null,
   adminAllWithdrawals: null,
   page: "videos",
+  detailVideoId: "",
+  detailReturnPage: "videos",
   authMode: "signin",
   authEmail: "",
   authNotice: "",
@@ -650,11 +652,28 @@ function savePreferences() {
 }
 function render() {
   applyPreferences();
-  if (!state.user || state.authMode === "reset") {
-    root.innerHTML = authMarkup();
-    return;
-  }
+  if (!state.user || state.authMode === "reset") { root.innerHTML = authMarkup(); return; }
+  if (state.detailVideoId) { root.innerHTML = renderCreatorDetailPage(); return; }
   root.innerHTML = shellMarkup();
+}
+function renderCreatorDetailPage() {
+  const video=state.videos.find(function(item){return item.id===state.detailVideoId;});
+  if(!video){state.detailVideoId="";return shellMarkup();}
+  const existing=getVideoSubmission(video.id), isImage=video.media_type==="image";
+  const creatorName=state.profile&&(state.profile.full_name||state.profile.username)||"Creator";
+  const generatedTitle=video.title+" — Version 2 · "+creatorName;
+  const generatedDescription=(video.description||video.instructions||"Recreated from the original RichGo reference.")+" Recreated by "+creatorName+".";
+  const form=existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+'<p>' + esc(existing.reviewer_note||"Your recreation has been submitted for review.")+'</p></section>':
+  '<form id="submission-form" class="creator-detail-form" data-video-id="'+esc(video.id)+'">'+
+  '<div class="creator-detail-instructions"><strong>How to submit</strong><p>'+esc(video.instructions||(isImage?"Recreate the reference image in your own style.":"Recreate the reference in your own style and follow the task rules."))+'</p><small>Submit original work only. Your upload will be reviewed before the reward is approved.</small></div>'+
+  '<div class="creator-detail-reward"><span>Reward after approval</span><strong>'+money(video.reward_amount,video.currency||"USD")+'</strong></div>'+
+  '<div class="creator-detail-generated"><label>Title<input name="submission_title" maxlength="180" value="'+esc(generatedTitle)+'"></label><label>Description<textarea name="submission_description" rows="2" maxlength="1000">'+esc(generatedDescription)+'</textarea></label></div>'+
+  (isImage?'<label class="creator-detail-file"><span>Choose your recreated image</span><small>JPG, PNG or WebP · maximum 10 MB</small><input id="submission-image-input" name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>':
+  '<div class="creator-detail-upload-actions"><button class="creator-detail-action" type="button" data-action="choose-camera">▣ &nbsp;Camera</button><button class="creator-detail-action" type="button" data-action="choose-upload">↑ &nbsp;Upload video</button></div><input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">')+
+  '<div class="selected-video" data-role="submission-preview" hidden></div><label class="creator-detail-note">Note <span>(optional)</span><textarea name="note" rows="2" maxlength="1000" placeholder="Add a note for the reviewer"></textarea></label><div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="creator-detail-submit" type="submit" disabled>Submit '+(isImage?"image":"video")+'</button></form>';
+  const media=playerMarkup(video,state.videoUrls[video.id]||"");
+  const originalCreator=(state.profiles.find(function(p){return p.id===video.created_by;})||{}).full_name||"RichGo Creator";
+  return '<main class="creator-detail-page"><header class="creator-detail-topbar"><button data-action="detail-back" aria-label="Back">‹</button><button data-action="detail-close" aria-label="Close">×</button></header><section class="creator-detail-content"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><p>'+esc(video.description||"")+'</p><small>Original creator · '+esc(originalCreator)+'</small></div>'+form+'</section><div class="toast-region"></div></main>';
 }
 function modal(content, wide, sheet) {
   clearSubmissionPreview();
@@ -758,16 +777,11 @@ function handleSubmissionFileInput(input) {
 }
 
 async function openVideoModal(id) {
-  const video = state.videos.find(function (item) { return item.id === id; });
-  if (!video) return;
-  const existing = getVideoSubmission(id);
-  if (!state.isAdmin && state.user) {
-    const historyWrite = await supabase.from("video_history").upsert({ user_id: state.user.id, video_id: id, last_viewed_at: new Date().toISOString() }, { onConflict: "user_id,video_id" });
-    if (historyWrite.error) console.warn("RichGo watch history will be available after the social migration is applied:", historyWrite.error);
-    else {
-      const viewedAt = new Date().toISOString();
-      state.history = [{ video_id: id, reference_videos: video, last_viewed_at: viewedAt }].concat(state.history.filter(function(row){return row.video_id !== id;})).slice(0,50);
-    }
+  const video=state.videos.find(function(item){return item.id===id;});
+  if(!video)return;
+  if(!state.isAdmin){
+    if(state.user){const h=await supabase.from("video_history").upsert({user_id:state.user.id,video_id:id,last_viewed_at:new Date().toISOString()},{onConflict:"user_id,video_id"});if(h.error)console.warn("RichGo watch history:",h.error);}
+    state.detailReturnPage=state.page;state.detailVideoId=id;render();return;
   }
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
@@ -1379,16 +1393,17 @@ async function createSubmission(form) {
       user_id: state.user.id,
       video_id: videoId,
       submitted_path: path,
-      requested_reward_amount: Number(data.get("requested_reward_amount") || 0),
+      requested_reward_amount: Number(video.reward_amount || 0),
       media_type: isImage ? "image" : "video",
-      note: String(data.get("note") || "").trim()
+      note: ["Title: "+String(data.get("submission_title") || (video.title+" — Version 2")).trim(),"Description: "+String(data.get("submission_description") || video.description || "").trim(),String(data.get("note") || "").trim()].filter(Boolean).join("\n\n")
     });
     if (insert.error) {
       await supabase.storage.from("submissions").remove([path]);
       throw insert.error;
     }
-    closeModal();
-    await loadData();
+    state.detailVideoId="";
+    if(state.submissionPreviewUrl){URL.revokeObjectURL(state.submissionPreviewUrl);state.submissionPreviewUrl="";}
+    await loadData(); render();
     toast("Your recreation was submitted for review.", "success");
   } finally {
     setBusy(form, false);
@@ -1738,6 +1753,8 @@ async function dispatchAction(button) {
     const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
     if(v&&u&&v.media_type==="image"){const im=new Image();im.onload=function(){const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const a=document.createElement("a");a.download="richgo-image-screenshot.png";a.href=cv.toDataURL("image/png");a.click();};im.src=u;}
     else {const p=root.querySelector(".modal-player video");if(p&&p.readyState>=2){const cv=document.createElement("canvas");cv.width=p.videoWidth;cv.height=p.videoHeight;cv.getContext("2d").drawImage(p,0,0);const a=document.createElement("a");a.download="richgo-video-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}else toast("Play the video first, then capture a frame.","info");}
+  } else if (action === "detail-back" || action === "detail-close") {
+    state.detailVideoId=""; if(action==="detail-close") state.page="videos"; render();
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
   } else if (action === "close-modal") {
