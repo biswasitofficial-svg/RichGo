@@ -4388,3 +4388,13 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
   .inbox-fullscreen .inbox-reply-form{bottom:3px!important;left:10px!important;right:10px!important}
   .inbox-fullscreen .inbox-message-list{padding-bottom:66px!important}
 }
+
+
+/* Pure-black Inbox surface with a clear send action */
+.inbox-fullscreen,.inbox-fullscreen .inbox-dock-body,.inbox-fullscreen .inbox-conversation,
+.inbox-fullscreen .inbox-message-list,.inbox-fullscreen .inbox-thread-list,
+.inbox-fullscreen .inbox-no-selection{background:#000!important}
+.inbox-fullscreen .inbox-reply-form{background:#000!important;border:1px solid #252525!important;box-shadow:none!important}
+.inbox-fullscreen .inbox-reply-form textarea{background:transparent!important;color:#fff!important}
+.inbox-fullscreen .inbox-send-button{display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;background:#3979ed!important;color:#fff!important;box-shadow:none!important}
+.inbox-fullscreen .inbox-send-button .icon{width:18px!important;height:18px!important;color:#fff!important;stroke:currentColor!important}
