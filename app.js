@@ -460,7 +460,9 @@ function renderLeaderboardPage() {
     const rank = index + 1;
     const rankClass = rank <= 3 ? "leader-rank leader-rank-top leader-rank-" + rank : "leader-rank";
     const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
-    return '<article class="leaderboard-row"><span class="' + rankClass + '">' + (rank <= 3 ? icon("medal") : rank) + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + (rank === 1 ? "Top creator" : "Creator") + '</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong></article>';
+    const isSelf = member.creator_id === state.user.id;
+    const following = state.followingIds.includes(member.creator_id);
+    return '<article class="leaderboard-row"><span class="' + rankClass + '">' + (rank <= 3 ? icon("medal") : rank) + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + (rank === 1 ? "Top creator" : "Creator") + ' · ' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>') + '</article>';
   }).join("");
   return pageHeading("Leaderboard", "See how the RichGo creator community is earning.") +
     '<section class="leaderboard-hero"><div class="leaderboard-hero-icon">' + icon("trophy") + '</div><span class="eyebrow">CREATOR COMMUNITY</span><h2>Creators are making moves.</h2><p>Earn rewards by recreating videos and climb the leaderboard.</p></section>' +
@@ -596,6 +598,10 @@ async function openVideoModal(id) {
   if (!state.isAdmin && state.user) {
     const historyWrite = await supabase.from("video_history").upsert({ user_id: state.user.id, video_id: id, last_viewed_at: new Date().toISOString() }, { onConflict: "user_id,video_id" });
     if (historyWrite.error) console.warn("RichGo watch history will be available after the social migration is applied:", historyWrite.error);
+    else {
+      const viewedAt = new Date().toISOString();
+      state.history = [{ video_id: id, reference_videos: video, last_viewed_at: viewedAt }].concat(state.history.filter(function(row){return row.video_id !== id;})).slice(0,50);
+    }
   }
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
@@ -769,7 +775,7 @@ async function loadData() {
   state.socialStats = socialResults[2].error || !socialResults[2].data || !socialResults[2].data[0]
     ? { followers: 0, following: state.followingIds.length }
     : { followers: Number(socialResults[2].data[0].follower_count || 0), following: Number(socialResults[2].data[0].following_count || 0) };
-  const leaderboardResult = await supabase.rpc("richgo_public_leaderboard");
+  const leaderboardResult = await supabase.rpc("richgo_public_creators");
   if (leaderboardResult.error) {
     console.warn("RichGo leaderboard is unavailable until its database migration is applied:", leaderboardResult.error);
     state.leaderboard = [];
