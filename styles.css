@@ -4531,3 +4531,33 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
   }
   .inbox-fullscreen .inbox-reply-form{margin:0 10px 8px!important;}
 }
+
+
+/* Inbox: lock the composer to the bottom edge of the chat area, immediately above nav */
+.inbox-fullscreen .inbox-conversation{
+  display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;
+}
+.inbox-fullscreen .inbox-message-list{
+  flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;
+}
+.inbox-fullscreen .inbox-reply-form{
+  position:sticky!important;bottom:0!important;top:auto!important;
+  align-self:stretch!important;flex:0 0 auto!important;
+  width:auto!important;margin:0 10px 0!important;
+  z-index:130!important;visibility:visible!important;opacity:1!important;
+  transform:none!important;
+}
+@media(max-width:820px){
+  .app-frame:has(.inbox-fullscreen) .main-container{
+    height:calc(100dvh - 58px - 68px - env(safe-area-inset-bottom))!important;
+    padding:0!important;margin:0!important;min-height:0!important;overflow:hidden!important;
+  }
+  .app-frame:has(.inbox-fullscreen) #page-content,
+  .app-frame:has(.inbox-fullscreen) .inbox-fullscreen,
+  .app-frame:has(.inbox-fullscreen) .inbox-dock-body,
+  .app-frame:has(.inbox-fullscreen) .inbox-conversation{
+    height:100%!important;min-height:0!important;overflow:hidden!important;
+  }
+  .inbox-fullscreen .inbox-message-list{padding-bottom:12px!important;}
+  .inbox-fullscreen .inbox-reply-form{margin:0 10px 4px!important;}
+}
