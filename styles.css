@@ -4118,3 +4118,40 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
     box-shadow:0 12px 27px rgba(0,0,0,.25),0 0 0 1px rgba(57,121,237,.07)!important;
   }
 }
+
+
+/* Ultra-compact feed cards — prioritize media, title and reward */
+.for-you-feed .home-video-info{
+  grid-template-columns:22px minmax(0,1fr)!important;
+  gap:6px!important;padding:7px 8px 8px!important;
+}
+.for-you-feed .home-channel-avatar{
+  width:22px!important;height:22px!important;flex-basis:22px!important;
+}
+.for-you-feed .home-video-copy{gap:2px!important}
+.for-you-feed .home-video-title{
+  min-height:0!important;-webkit-line-clamp:1!important;
+  font-size:10.5px!important;line-height:1.25!important;
+}
+.for-you-feed .home-video-description,
+.for-you-feed .home-video-meta{display:none!important}
+.for-you-feed .home-video-cta-row{
+  margin-top:4px!important;padding-top:5px!important;
+  border-top:0!important;
+}
+.for-you-feed .home-video-cta-row .home-reward{font-size:10.5px!important}
+.for-you-feed .home-earn-button{min-height:24px!important;padding:0 8px!important}
+.for-you-feed .home-video-admin{padding:0 8px 6px!important}
+@media(max-width:560px){
+  .for-you-feed .home-video-info{
+    grid-template-columns:20px minmax(0,1fr)!important;
+    gap:5px!important;padding:6px 7px 7px!important;
+  }
+  .for-you-feed .home-channel-avatar{
+    width:20px!important;height:20px!important;flex-basis:20px!important;
+  }
+  .for-you-feed .home-video-title{font-size:10px!important}
+  .for-you-feed .home-video-cta-row{margin-top:3px!important;padding-top:4px!important}
+  .for-you-feed .home-video-cta-row .home-reward{font-size:10px!important}
+  .for-you-feed .home-earn-button{min-height:23px!important;padding:0 7px!important}
+}
