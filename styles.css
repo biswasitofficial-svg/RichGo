@@ -2643,3 +2643,45 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .creator-detail-page .selected-video-meta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .creator-detail-page .selected-video-meta span{color:#8491a4}
 @media(max-width:560px){.creator-detail-icon-button{width:38px;height:38px}.creator-detail-content{padding-top:0}.creator-detail-upload-main{min-height:118px}}
+
+
+/* High-contrast, always-visible creator detail navigation */
+.creator-detail-controls{
+  top:calc(14px + env(safe-area-inset-top));
+  padding:0 16px;
+  z-index:9999;
+}
+.creator-detail-icon-button{
+  width:48px;
+  height:48px;
+  min-width:48px;
+  min-height:48px;
+  border:2px solid rgba(255,255,255,.9);
+  border-radius:50%;
+  color:#fff;
+  background:#172235;
+  box-shadow:0 4px 18px rgba(0,0,0,.62),0 0 0 3px rgba(10,16,26,.38);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  opacity:1;
+  visibility:visible;
+  transition:transform .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.creator-detail-icon-button svg{
+  width:23px;
+  height:23px;
+  stroke:#fff;
+  stroke-width:2.5;
+}
+.creator-detail-icon-button:active{
+  transform:scale(.94);
+  background:#285fb9;
+}
+.creator-detail-icon-button:focus-visible{
+  outline:3px solid #8dbaff;
+  outline-offset:3px;
+}
+@media(max-width:560px){
+  .creator-detail-controls{top:calc(12px + env(safe-area-inset-top));padding:0 14px}
+  .creator-detail-icon-button{width:46px;height:46px;min-width:46px;min-height:46px}
+}
