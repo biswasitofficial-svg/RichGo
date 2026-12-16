@@ -1500,3 +1500,7 @@ a:hover .icon-dual{transform:scale(1.06)}
 .simple-upload-form>label:not(.upload-dropzone){display:grid;gap:6px}
 .simple-upload-form .form-hint{color:#9ca3af}
 @media(max-width:760px){.modal-sheet-backdrop{padding-left:10px;padding-right:10px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}.modal-sheet{max-height:68vh;padding:22px 17px 17px}.simple-upload-form{gap:11px}}
+
+.upload-selected-preview{overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:#080a0e}
+.upload-selected-preview[hidden]{display:none}
+.upload-selected-preview video,.upload-selected-preview img{display:block;width:100%;max-height:260px;object-fit:contain;background:#050608}
