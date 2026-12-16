@@ -532,15 +532,17 @@ function renderNotificationsPage() {
 }
 
 function renderWalletPage() {
-  const earningRows = state.earnings.map(function (item) {
+  const currency = state.walletCurrency || "USD";
+  const earningRows = state.earnings.filter(function (item) { return item.user_id === state.user.id; }).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }).map(function (item) {
     const source = item.description || "Creator reward";
-    return '<article class="wallet-earning-row"><span class="wallet-earning-icon">' + icon("play-circle") + '</span><span class="wallet-earning-copy"><strong>' + esc(source) + '</strong><small>' + esc(dateText(item.created_at)) + '</small></span><strong class="wallet-earning-amount">+' + money(item.amount, item.currency || "USD") + '</strong></article>';
+    const status = item.status === "available" ? "Added to wallet" : (item.status || "Pending");
+    return '<article class="wallet-earning-row"><span class="wallet-earning-icon">' + icon("play-circle") + '</span><span class="wallet-earning-copy"><strong>' + esc(source) + '</strong><small>' + esc(dateText(item.created_at)) + ' · ' + esc(status) + '</small></span><strong class="wallet-earning-amount">+' + money(item.amount, item.currency || currency) + '</strong></article>';
   }).join("");
-  return pageHeading("Wallet", "") +
-    '<section class="wallet-simple-card"><div><span class="eyebrow">AVAILABLE BALANCE</span><strong>' + money(balance(), state.walletCurrency || "USD") + '</strong><small>Ready to withdraw</small></div><span class="wallet-symbol">' + icon("wallet") + '</span></section>' +
-    '<section class="wallet-history"><div class="section-heading"><div><h2>Income history</h2><p>See which videos earned you money.</p></div></div>' +
-    (earningRows ? '<div class="wallet-earning-list">' + earningRows + '</div>' : '<div class="wallet-empty"><span>' + icon("wallet") + '</span><p>Your video earnings will appear here.</p></div>') +
-    '</section><div class="wallet-withdraw-cta"><button class="btn btn-primary btn-full" data-action="open-withdrawal" ' + (balance() <= 0 || !state.usdWalletReady ? "disabled" : "") + '>' + icon("arrow-up-right") + ' Withdraw</button></div>';
+  return '<div class="wallet-page">' + pageHeading("Wallet", "") +
+    '<section class="wallet-card-wrap"><div class="wallet-card"><div class="wallet-card-top"><span class="wallet-card-brand">RichGo</span><span class="wallet-card-chip">' + icon("credit-card") + '</span></div><div class="wallet-card-label">TOTAL AVAILABLE BALANCE</div><strong class="wallet-card-balance">' + money(balance(), currency) + '</strong><div class="wallet-card-bottom"><span>CREATOR WALLET</span><span>' + esc(currency) + '</span></div></div></section>' +
+    '<section class="wallet-history"><div class="wallet-history-heading"><div><h2>Wallet history</h2><p>Your approved creator earnings</p></div></div>' +
+    (earningRows ? '<div class="wallet-earning-list">' + earningRows + '</div>' : '<div class="wallet-empty"><span>' + icon("wallet") + '</span><p>Your completed video and image task earnings will appear here.</p></div>') +
+    '</section><div class="wallet-withdraw-cta"><button class="btn btn-primary btn-full" data-action="open-withdrawal" ' + (balance() <= 0 || !state.usdWalletReady ? "disabled" : "") + '>' + icon("arrow-up-right") + ' Withdraw</button></div></div>';
 }
 function renderAdminWithdrawals() {
   if (!state.withdrawals.length) return emptyState("No withdrawal requests", "New member requests will appear here.");
