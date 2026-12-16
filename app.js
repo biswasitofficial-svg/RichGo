@@ -341,8 +341,9 @@ function pageHeading(title, subtitle, action) {
 }
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
+    navItem("leaderboard", "Leaderboard", "trophy") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
-    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "message-circle") + navItem("profile", "Profile", "user-round");
+    navItem("inbox", "Inbox", "message-circle") + navItem("profile", "Profile", "user-round");
   const desktopNav = nav;
   return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
