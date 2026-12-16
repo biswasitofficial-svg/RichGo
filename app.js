@@ -44,7 +44,7 @@ const state = {
   loading: false,
   usdWalletReady: false,
   feedFilter: "all",
-  feedMedia: "video"
+  feedMedia: "all"
 };
 
 const esc = function (value) {
@@ -321,7 +321,7 @@ function homeFeedCard(video) {
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
-    return (video.media_type || "video") === state.feedMedia && (!query || (video.title + " " + video.description).toLowerCase().includes(query));
+    return (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + video.description).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
@@ -361,11 +361,9 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  return '<div class="feed-media-tabs" role="tablist" aria-label="Media type"><button class="feed-chip ' + (state.feedMedia === "video" ? "active" : "") + '" data-action="feed-media" data-media="video">Videos</button><button class="feed-chip ' + (state.feedMedia === "image" ? "active" : "") + '" data-action="feed-media" data-media="image">Images</button></div>' +
-    '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
-      [['all','All'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
-    '</div><section class="feed-section"><div class="feed-toolbar">' +
-    '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
+  return '<section class="feed-section"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos">' +
+    [['all','For you'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
+    '</div></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
 function renderCreatePage() {
   if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
@@ -727,12 +725,12 @@ function openCreateMenu() {
   if (state.isAdmin) {
     modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose what you want to do.</p>' +
       '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload video or photo</strong><small>Choose a file, description and reward</small></span><span>›</span></button>' +
-      '<button class="create-menu-option" data-action="open-image-upload"><span class="create-menu-icon">' + 
       '<button class="create-menu-option" data-action="navigate" data-page="inbox"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve recreations and confirm rewards</small></span><span>›</span></button></div>', false);
   } else {
-    const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);});
-    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to create?</h2><p class="panel-intro">Choose a published video or image to recreate. Set your proposed reward when you submit.</p>' +
-      (available.length ? '<div class="create-menu-list">' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Proposed reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "Explore the home feed and come back when new videos are published.")), false, true);
+    const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);}).slice(0,6);
+    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to do?</h2><p class="panel-intro">Upload your own video or choose a reference to recreate.</p>' +
+      '<div class="create-menu-list"><button class="create-menu-option" data-action="open-own-upload"><span class="create-menu-icon">' + icon("upload-cloud") + '</span><span><strong>Upload my video</strong><small>Share an original video without recreating a task</small></span><span>›</span></button><button class="create-menu-option" data-action="browse-recreate"><span class="create-menu-icon">' + icon("refresh") + '</span><span><strong>Recreate a video</strong><small>Choose from suggested reference videos</small></span><span>›</span></button></div>' +
+      (available.length ? '<div class="create-suggested-list"><span class="eyebrow">SUGGESTED TO RECREATE</span>' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "You can still upload your own original video.")), false, true);
   }
 }
 function openImageUploadModal() {
@@ -1355,6 +1353,7 @@ async function dispatchForm(form, event) {
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
     if (form.id === "withdrawal-form") return await requestWithdrawal(form);
     if (form.id === "profile-form") return await saveProfile(form);
+    if (form.id === "search-form") { state.search = String(new FormData(form).get("query") || "").trim(); state.page = "videos"; closeModal(); render(); return; }
   } catch (error) {
     console.error(error);
     toast(error.message || "Something went wrong. Please try again.", "error");
@@ -1425,13 +1424,12 @@ async function dispatchAction(button) {
       clearSubmissionPreview(form);
     }
   } else if (action === "feed-media") {
-    state.feedMedia = button.dataset.media === "image" ? "image" : "video"; state.feedFilter = "all"; render();
+    state.feedMedia = "all"; state.feedFilter = "all"; render();
   } else if (action === "feed-filter") {
     state.feedFilter = button.dataset.filter || "all";
     render();
   } else if (action === "focus-search") {
-    const query = window.prompt("Search videos", state.search || "");
-    if (query !== null) { state.search = query.trim(); state.page = "videos"; render(); }
+    modal('<span class="eyebrow">DISCOVER RICHGO</span><h2>Search videos</h2><form id="search-form" class="form-stack"><label>Search title or description<input name="query" type="search" value="' + esc(state.search || "") + '" placeholder="Try a creator, topic or style"></label><button class="btn btn-primary btn-full" type="submit">Search</button></form>', false, true);
   } else if (action === "navigate") {
     closeModal();
     state.page = button.dataset.page;
@@ -1462,6 +1460,10 @@ async function dispatchAction(button) {
     toast(state.adminViewAsUser ? "User preview enabled." : "Admin view restored.", "success");
   } else if (action === "open-create-menu") {
     openCreateMenu();
+  } else if (action === "browse-recreate") {
+    closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
+  } else if (action === "open-own-upload") {
+    toast("Original video upload is being prepared for your creator library.", "info");
   } else if (action === "open-upload") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     await openUploadModal();
