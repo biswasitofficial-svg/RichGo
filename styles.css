@@ -2450,3 +2450,57 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .for-you-image-section .home-video-title{font-size:12px;line-height:1.4}
  .for-you-image-section .home-video-description{font-size:10px}
 }
+
+
+/* Inbox composer docked directly above the fixed mobile bottom navigation */
+@media(max-width:820px){
+  .app-frame:has(.inbox-fullscreen) .main-container{
+    padding:0!important;
+    margin:0!important;
+    min-height:0!important;
+  }
+  .inbox-fullscreen{
+    position:fixed!important;
+    top:60px!important;
+    bottom:calc(66px + env(safe-area-inset-bottom))!important;
+    left:0!important;
+    right:0!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    z-index:30!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+  }
+  .inbox-fullscreen .inbox-dock-head{flex:0 0 auto!important}
+  .inbox-fullscreen .inbox-dock-body{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  .inbox-fullscreen .inbox-conversation{
+    height:100%!important;
+    min-height:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .inbox-fullscreen .inbox-message-list{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow-y:auto!important;
+  }
+  .inbox-fullscreen .inbox-reply-form{
+    flex:0 0 auto!important;
+    margin:6px 9px 5px!important;
+    padding:7px 9px 7px 14px!important;
+  }
+  .app-frame:has(.inbox-fullscreen) .bottom-nav{
+    position:fixed!important;
+    z-index:80!important;
+    bottom:0!important;
+  }
+}
