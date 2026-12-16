@@ -312,14 +312,15 @@ function videoCard(video) {
 }
 function homeFeedCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
+  const isImage = video.media_type === "image";
   const imageUrl = state.thumbnailUrls[video.id];
-  const cover = video.media_type === "image" && state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
+  const cover = isImage && state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   return '<article class="home-video-card">' +
-    '<button class="home-video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '<span class="home-video-play">' + icon("play") + '</span></button>' +
+    '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '' : '<span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
     '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
     '<div class="home-video-copy"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button>' +
-    '<div class="home-video-description">' + esc(video.description || "Watch the reference and follow the task instructions.") + '</div>' +
+    '<div class="home-video-description">' + esc(video.description || (isImage ? "Explore this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</div>' +
     '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span><span class="home-meta-dot">·</span><span class="home-reward">' + money(video.reward_amount, video.currency || "USD") + ' reward</span><span class="home-meta-dot">·</span>' + status + '</div></div></div>' +
     (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</article>';
@@ -332,7 +333,7 @@ function renderVideoGrid() {
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
   if (state.feedFilter === "submitted") items = items.filter(function(video){return !getVideoSubmission(video.id);});
-  if (!items.length) return emptyState("No videos found", query ? "Try another search term." : "New reference tasks will appear here when they are published.");
+  if (!items.length) return emptyState(state.feedMedia === "image" ? "No images found" : "No posts found", query ? "Try another search term." : (state.feedMedia === "image" ? "New image tasks will appear here when published." : "New reference tasks will appear here when published."));
   return '<div class="video-grid home-video-grid">' + items.map(homeFeedCard).join("") + '</div>';
 }
 function renderOverview() {
@@ -367,8 +368,18 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  return '<section class="feed-section"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos">' +
-    [['all','For you'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
+  const tabs = [
+    { label: "For you", action: "feed-filter", filter: "all", active: state.feedMedia === "all" && state.feedFilter === "all" },
+    { label: "Latest", action: "feed-filter", filter: "new", active: state.feedMedia === "all" && state.feedFilter === "new" },
+    { label: "Top rewards", action: "feed-filter", filter: "reward", active: state.feedMedia === "all" && state.feedFilter === "reward" },
+    { label: "Not submitted", action: "feed-filter", filter: "submitted", active: state.feedMedia === "all" && state.feedFilter === "submitted" },
+    { label: "Videos", action: "feed-media", media: "video", active: state.feedMedia === "video" },
+    { label: "Images", action: "feed-media", media: "image", active: state.feedMedia === "image" }
+  ];
+  return '<section class="feed-section"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos and images">' +
+    tabs.map(function (item) {
+      return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" role="tab" aria-selected="' + (item.active ? 'true' : 'false') + '" data-action="' + item.action + '" ' + (item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"') + '>' + item.label + '</button>';
+    }).join('') +
     '</div></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
 function renderCreatePage() {
@@ -1531,8 +1542,11 @@ async function dispatchAction(button) {
       clearSubmissionPreview(form);
     }
   } else if (action === "feed-media") {
-    state.feedMedia = "all"; state.feedFilter = "all"; render();
+    state.feedMedia = button.dataset.media || "all";
+    state.feedFilter = "all";
+    render();
   } else if (action === "feed-filter") {
+    state.feedMedia = "all";
     state.feedFilter = button.dataset.filter || "all";
     render();
   } else if (action === "focus-search") {
