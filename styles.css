@@ -3540,3 +3540,35 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
     transform:translateY(-50%) scale(.92)!important;
   }
 }
+
+
+/* True symmetric five-item nav: equal flex slots, no absolute-position offset */
+@media(max-width:820px){
+  .bottom-nav{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-evenly!important;
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+  .bottom-nav .nav-item,
+  .bottom-nav .nav-item:not(.nav-plus-item),
+  .bottom-nav .nav-plus-item{
+    position:relative!important;
+    inset:auto!important;
+    flex:0 0 20%!important;
+    width:20%!important;
+    max-width:20%!important;
+    min-width:20%!important;
+    height:58px!important;
+    min-height:58px!important;
+    margin:0!important;
+    transform:none!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  .bottom-nav .nav-plus-item:active{
+    transform:scale(.92)!important;
+  }
+}
