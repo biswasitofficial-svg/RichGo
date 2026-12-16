@@ -62,3 +62,44 @@ end;
 $$;
 revoke all on function public.richgo_my_social_stats() from public, anon;
 grant execute on function public.richgo_my_social_stats() to authenticated;
+
+
+-- Public creator leaderboard returns only a public display label, opaque profile UUID,
+-- aggregate approved rewards and follower count (never email or account metadata).
+create or replace function public.richgo_public_creators()
+returns table (
+  creator_id uuid,
+  display_name text,
+  total_earned numeric,
+  follower_count bigint
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    p.id as creator_id,
+    case
+      when nullif(trim(p.full_name), '') is null then 'Creator'
+      else split_part(trim(p.full_name), ' ', 1) ||
+        case
+          when array_length(regexp_split_to_array(trim(p.full_name), '\\s+'), 1) > 1
+            then ' ' || left(split_part(trim(p.full_name), ' ', 2), 1) || '.'
+          else ''
+        end
+    end as display_name,
+    sum(e.amount)::numeric(12,2) as total_earned,
+    (select count(*) from public.user_follows f where f.following_id = p.id) as follower_count
+  from public.earnings e
+  join public.profiles p on p.id = e.user_id
+  where e.currency = 'USD'
+    and e.status in ('available', 'paid')
+    and p.role = 'user'
+  group by p.id, p.full_name
+  having sum(e.amount) > 0
+  order by total_earned desc, display_name asc
+  limit 100;
+$$;
+revoke all on function public.richgo_public_creators() from public, anon;
+grant execute on function public.richgo_public_creators() to authenticated;
