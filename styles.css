@@ -1013,3 +1013,29 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .bottom-nav .nav-item span{font-size:9px}
  .page-heading h1{font-size:22px}
 }
+
+
+/* YouTube-inspired unified sticky header and translucent bottom navigation */
+.topbar{position:sticky;top:0;z-index:90;background:rgba(0,0,0,.76)!important;border-bottom:1px solid rgba(255,255,255,.07)!important;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}
+.topbar-inner{min-height:62px}
+.header-search-btn,.header-notification-btn{width:42px;height:42px;display:grid;place-items:center;border:0!important;border-radius:50%!important;background:transparent!important;color:#f1f3f4!important;box-shadow:none!important}
+.header-search-btn .icon,.header-notification-btn .icon{width:21px;height:21px}
+.header-search-btn:active,.header-notification-btn:active{background:rgba(255,255,255,.10)!important}
+.header-notification-btn{position:relative}
+.topbar-actions{gap:4px}
+@media(max-width:760px){
+ .topbar{background:rgba(0,0,0,.72)!important;border-bottom:1px solid rgba(255,255,255,.055)!important}
+ .topbar-inner{width:calc(100% - 28px);min-height:56px;gap:10px}
+ .topbar-inner>.brand{gap:8px;font-size:19px;letter-spacing:-.55px}
+ .topbar-inner>.brand .brand-mark{width:31px;height:31px;border-radius:10px}
+ .topbar-inner>.main-nav{display:none!important}
+ .topbar-actions{margin-left:auto;display:flex;align-items:center;gap:3px}
+ .topbar-user .desktop-avatar,.topbar-user .logout-button{display:none!important}
+ .header-search-btn,.header-notification-btn{width:40px;height:40px}
+ .bottom-nav{left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;gap:4px;min-height:calc(66px + env(safe-area-inset-bottom));padding:5px 12px max(7px,env(safe-area-inset-bottom));background:rgba(12,13,16,.70)!important;border-top:1px solid rgba(255,255,255,.10)!important;box-shadow:0 -8px 28px rgba(0,0,0,.25);backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%)}
+ .bottom-nav .nav-item,.bottom-nav .nav-item.active{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+ .bottom-nav .nav-item.active{color:#76aaff!important}
+ .bottom-nav .nav-item.active .nav-icon-image{filter:brightness(0) saturate(100%) invert(59%) sepia(77%) saturate(1700%) hue-rotate(192deg) brightness(104%) contrast(102%)}
+ .bottom-nav .nav-item.active span{color:#8bb9ff!important}
+ .bottom-nav .nav-item:active{background:transparent!important}
+}
