@@ -4281,3 +4281,29 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .leaderboard-preview-note{display:inline-flex!important;margin-top:8px!important;padding:4px 7px!important;border:1px solid rgba(57,121,237,.25)!important;border-radius:5px 8px 5px 8px!important;color:#8fb8ff!important;background:rgba(57,121,237,.09)!important;font-size:8px!important;font-weight:800!important;letter-spacing:.65px!important}
 .leaderboard-demo-card{border-style:dashed!important;border-color:rgba(129,157,198,.16)!important}
 .leaderboard-demo-tag{flex:0 0 auto!important;padding:4px 6px!important;border-radius:5px 8px 5px 8px!important;background:rgba(255,255,255,.07)!important;color:#9ba9bd!important;font-size:7px!important;font-weight:900!important;letter-spacing:.6px!important}
+
+
+/* Leaderboard hierarchy: top creators, personal rank, then full list */
+.leaderboard-top-section,.leaderboard-all-section{margin:16px 0}
+.leaderboard-top-section h2,.leaderboard-all-section h2{margin:0 0 10px;font-size:15px;font-weight:800;color:#f4f7ff}
+.leaderboard-top-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.leaderboard-top-card{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 5px 10px;border:1px solid rgba(57,121,237,.22);border-radius:10px 16px 10px 16px;background:linear-gradient(155deg,rgba(57,121,237,.13),rgba(255,255,255,.025));text-align:center}
+.leaderboard-top-card.rank-1{transform:translateY(-4px);border-color:rgba(89,151,255,.55);background:linear-gradient(155deg,rgba(57,121,237,.25),rgba(255,255,255,.035))}
+.leaderboard-top-rank{font-size:11px;font-weight:900;color:#78aaff}
+.leaderboard-top-avatar{width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#233b60;color:#fff;font-weight:800}
+.leaderboard-top-avatar img{width:100%;height:100%;object-fit:cover}
+.leaderboard-top-card .leaderboard-simple-profile{padding:0;border:0;background:none}
+.leaderboard-top-card>strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#f5f7fb}
+.leaderboard-top-card>small{font-size:9px;color:#9eb0ca}
+.leaderboard-top-card>em{font-size:7px;font-style:normal;font-weight:900;letter-spacing:.5px;color:#9ba9bd}
+.leaderboard-my-rank{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;padding:12px 13px;border:1px solid rgba(57,121,237,.35);border-radius:9px 15px 9px 15px;background:rgba(57,121,237,.10)}
+.leaderboard-my-rank>div:first-child{display:flex;flex-direction:column;gap:3px}
+.leaderboard-my-rank small{font-size:8px;font-weight:900;letter-spacing:.65px;color:#91b7f7}
+.leaderboard-my-rank>div:first-child strong{font-size:18px;color:#fff}
+.leaderboard-my-rank>div:first-child strong span{font-size:10px;font-weight:600;color:#91a2bb}
+.leaderboard-my-rank-name{font-size:11px;color:#cbd7e8}
+.leaderboard-my-rank>strong{font-size:11px;color:#80adff}
+.leaderboard-not-ranked>span{font-size:10px;color:#a8b6ca}
+.leaderboard-position{width:20px;flex:0 0 20px;text-align:center;font-size:11px;font-weight:900;color:#91a8c8}
+.leaderboard-self-row{border-color:rgba(57,121,237,.45)!important;background:rgba(57,121,237,.08)!important}
+@media(max-width:380px){.leaderboard-top-grid{gap:5px}.leaderboard-top-card{padding:10px 3px}.leaderboard-top-avatar{width:36px;height:36px}.leaderboard-my-rank-name{display:none}}
