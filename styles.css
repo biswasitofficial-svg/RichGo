@@ -2685,3 +2685,62 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
   .creator-detail-controls{top:calc(12px + env(safe-area-inset-top));padding:0 14px}
   .creator-detail-icon-button{width:46px;height:46px;min-width:46px;min-height:46px}
 }
+
+
+/* RichGo detail spacing, brand-matched controls and animated upload focus */
+.creator-detail-content{
+  padding-top:14px !important;
+}
+.creator-detail-media{
+  margin-top:4px;
+  border-radius:14px !important;
+  overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
+.creator-detail-icon-button{
+  border:1.5px solid rgba(57,121,237,.82) !important;
+  box-shadow:0 4px 18px rgba(0,0,0,.58),0 0 0 2px rgba(57,121,237,.13) !important;
+  background:#172235 !important;
+}
+.creator-detail-upload-main{
+  position:relative;
+  isolation:isolate;
+  overflow:visible;
+  border:2px solid transparent !important;
+  background:
+    linear-gradient(#101722,#101722) padding-box,
+    conic-gradient(from 0deg,#3979ed,#8b5cf6,#ec4899,#f0b34a,#38d9c5,#3979ed) border-box !important;
+  box-shadow:0 0 0 1px rgba(57,121,237,.12),0 8px 26px rgba(57,121,237,.12);
+  animation:richgo-upload-glow 3.8s ease-in-out infinite;
+}
+.creator-detail-upload-main::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-2px;
+  border-radius:inherit;
+  background:conic-gradient(from var(--richgo-upload-angle,0deg),#3979ed,#8b5cf6,#ec4899,#f0b34a,#38d9c5,#3979ed);
+  filter:blur(9px);
+  opacity:.34;
+  animation:richgo-upload-spin 5s linear infinite;
+}
+.creator-detail-upload-main:focus-visible{
+  outline:2px solid #80adff;
+  outline-offset:4px;
+}
+.creator-detail-upload-main:active{transform:scale(.992)}
+@keyframes richgo-upload-spin{
+  to{--richgo-upload-angle:360deg}
+}
+@property --richgo-upload-angle{
+  syntax:"<angle>";
+  inherits:false;
+  initial-value:0deg;
+}
+@keyframes richgo-upload-glow{
+  0%,100%{box-shadow:0 0 0 1px rgba(57,121,237,.12),0 8px 24px rgba(57,121,237,.10)}
+  50%{box-shadow:0 0 0 1px rgba(236,72,153,.18),0 8px 28px rgba(139,92,246,.20)}
+}
+@media(prefers-reduced-motion:reduce){
+  .creator-detail-upload-main,.creator-detail-upload-main::before{animation:none !important}
+}
