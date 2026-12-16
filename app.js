@@ -163,6 +163,12 @@ const icon = function (name) {
     bell: '<path d="M12 2a6 6 0 0 0-6 6c0 7-3 7-3 9h18c0-2-3-2-3-9a6 6 0 0 0-6-6m-2 18h4a2 2 0 0 1-4 0"/>',
     "message-circle": '<path d="M21 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.7A8.5 8.5 0 1 1 21 11.5Z"/>'
   };
+  const editIconPath = '<path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>';
+  const lockIconPath = '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>';
+  const shieldCheckPath = '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>';
+  outline.edit = editIconPath; filled.edit = editIconPath;
+  outline.lock = lockIconPath; filled.lock = lockIconPath;
+  outline["shield-check"] = shieldCheckPath; filled["shield-check"] = shieldCheckPath;
   outline["sliders-horizontal"] = '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>';
   filled["sliders-horizontal"] = '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>';
   const normalMarkup = outline[name] || outline.grid;
