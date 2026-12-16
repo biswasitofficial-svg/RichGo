@@ -2324,3 +2324,45 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .header-total-earned{gap:3px;padding:0 4px;font-size:9px}
  .header-total-earned strong{font-size:10px}
 }
+
+/* Latest polish: earnings prominence, ChatGPT-like inbox composer and clean page hierarchy */
+.header-total-earned{color:#8ebaff!important;font-size:12px!important;font-weight:800!important;letter-spacing:.01em}
+.header-total-earned strong{color:#3979ed!important;font-size:16px!important;font-weight:900!important}
+.header-wallet-btn{display:none!important}
+.app-frame:has(.inbox-fullscreen) .bottom-nav{display:flex!important}
+.inbox-fullscreen{height:calc(100dvh - 132px)!important;min-height:0!important}
+.inbox-fullscreen .inbox-dock-body{display:flex!important;flex:1!important;min-height:0!important}
+.inbox-fullscreen .inbox-conversation{display:flex!important;flex:1!important;flex-direction:column!important;min-width:0!important;min-height:0!important}
+.inbox-fullscreen .inbox-conversation-head{flex:0 0 auto!important}
+.inbox-fullscreen .inbox-message-list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}
+.inbox-fullscreen .inbox-reply-form{display:flex!important;align-items:flex-end!important;gap:9px!important;margin:10px 12px 12px!important;padding:8px 9px 8px 15px!important;border:1px solid #292929!important;border-radius:25px!important;background:#101010!important;box-shadow:0 8px 30px rgba(0,0,0,.28)!important}
+.inbox-fullscreen .inbox-reply-form textarea{flex:1!important;min-height:28px!important;max-height:110px!important;resize:none!important;padding:7px 0!important;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font:inherit!important}
+.inbox-fullscreen .inbox-reply-form textarea::placeholder{color:#858b98!important}
+.inbox-fullscreen .inbox-reply-form button{width:38px!important;height:38px!important;min-width:38px!important;padding:0!important;border-radius:50%!important;background:#3979ed!important;color:#fff!important}
+.inbox-fullscreen .inbox-no-selection{justify-content:center!important;align-items:center!important;text-align:center!important;padding:24px!important}
+.inbox-fullscreen .inbox-no-selection .btn{margin-top:12px!important}
+.app-frame:has(.inbox-fullscreen) .main-container{padding-bottom:76px!important}
+.app-frame:has(.inbox-fullscreen) .bottom-nav{z-index:40!important}
+.settings-title-icon{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:10px;vertical-align:middle;border-radius:11px;background:rgba(57,121,237,.16);color:#70a8ff}
+.settings-title-icon .icon{width:19px;height:19px}
+.rich-settings-head{display:flex!important;align-items:center!important;justify-content:flex-start!important;padding-bottom:16px!important}
+.rich-settings-head h1{display:flex!important;align-items:center!important;margin:0!important;font-size:25px!important}
+.leaderboard-pro-motivation{width:100%!important;min-height:112px!important;padding:24px 25px!important;gap:18px!important;border-radius:21px!important;border:1px solid rgba(100,164,255,.42)!important;background:linear-gradient(112deg,rgba(57,121,237,.34),rgba(28,65,119,.25) 58%,rgba(255,255,255,.045))!important;box-shadow:0 16px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12)!important}
+.leaderboard-pro-motivation-icon{width:52px!important;height:52px!important;flex-basis:52px!important;border-radius:16px!important}
+.leaderboard-pro-motivation strong{font-size:16px!important;letter-spacing:-.01em}
+.leaderboard-pro-motivation p{font-size:12px!important}
+.leaderboard-pro-motivation button{padding:12px 17px!important;border-radius:12px!important;font-size:11px!important}
+@media(max-width:820px){
+ .header-total-earned{font-size:11px!important;padding:0 7px!important}
+ .header-total-earned strong{font-size:15px!important}
+ .inbox-fullscreen{height:calc(100dvh - 126px)!important;min-height:0!important}
+ .app-frame:has(.inbox-fullscreen) .main-container{padding:0 0 70px!important}
+ .inbox-fullscreen .inbox-dock-body{padding-bottom:0!important}
+ .inbox-fullscreen .inbox-thread-list{max-width:112px!important}
+ .inbox-fullscreen .inbox-reply-form{margin:8px 9px 10px!important}
+ .leaderboard-pro-motivation{min-height:104px!important;padding:16px 14px!important;gap:10px!important}
+ .leaderboard-pro-motivation-icon{width:40px!important;height:40px!important;flex-basis:40px!important}
+ .leaderboard-pro-motivation strong{font-size:13px!important}
+ .leaderboard-pro-motivation p{font-size:10px!important}
+ .leaderboard-pro-motivation button{padding:9px 10px!important;font-size:9px!important}
+}
