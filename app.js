@@ -337,7 +337,7 @@ function shellMarkup() {
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
     navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "message-circle") + navItem("profile", "Profile", "user-round");
   const desktopNav = nav;
-  return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
+  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<div class="topbar-actions">' + '<span class="header-total-earned" title="Total earnings">Earned <strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></span>' + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>' +
     
@@ -517,7 +517,7 @@ function renderInboxPage() {
   const bubbles = messages.map(function(m){
     const mine=m.sender_id===state.user.id;
     const adminMessage=state.isAdmin?mine:!mine;
-    return '<article class="chat-bubble '+(adminMessage?'admin-message user-message-blue':'user-message user-message-black')+'"><strong class="chat-sender-label">'+(adminMessage?'RichGo':'You')+'</strong><p>'+esc(m.body)+'</p><time class="chat-message-time" datetime="'+esc(m.created_at)+'">'+esc(new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at)))+'</time></article>';
+    return '<div class="chat-message-item '+(adminMessage?'from-richgo':'from-user')+'"><strong class="chat-sender-label">'+(adminMessage?'RichGo':'You')+'</strong><article class="chat-bubble '+(adminMessage?'admin-message user-message-blue':'user-message user-message-black')+'"><p>'+esc(m.body)+'</p></article><time class="chat-message-time" datetime="'+esc(m.created_at)+'">'+esc(new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at)))+'</time></div>';
   }).join("");
   const conversation = active
     ? '<section class="inbox-conversation">'+(state.isAdmin?'<header class="inbox-mobile-conversation-head"><button type="button" data-action="inbox-thread-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><strong>'+esc(title)+'</strong></header>':'')+'<div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Your RichGo messages will appear here.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required></textarea><button class="inbox-send-button" type="submit" aria-label="Send message">'+icon("send")+'</button></form>'+'</section>'
@@ -1987,3 +1987,20 @@ async function boot() {
   }
 }
 boot();
+
+// Inbox header auto-hides while scrolling down and returns near the top.
+(function(){
+  if(window.__richgoInboxHeaderScrollBound)return;
+  window.__richgoInboxHeaderScrollBound=true;
+  let lastTop=0;
+  document.addEventListener("scroll",function(event){
+    const target=event.target;
+    if(!target||!target.classList||!target.classList.contains("inbox-message-list"))return;
+    const top=target.scrollTop||0;
+    const frame=document.querySelector(".inbox-app-frame");
+    if(!frame)return;
+    if(top<24||top<lastTop-3)frame.classList.remove("inbox-header-hidden");
+    else if(top>lastTop+3)frame.classList.add("inbox-header-hidden");
+    lastTop=top;
+  },true);
+})();
