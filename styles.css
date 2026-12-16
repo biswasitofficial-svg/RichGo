@@ -4275,3 +4275,9 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .leaderboard-simple-info strong{font-size:11px!important}
  .leaderboard-simple-earned{font-size:10px!important}
 }
+
+
+/* Clearly marked sample rows used only to preview the 10-person leaderboard */
+.leaderboard-preview-note{display:inline-flex!important;margin-top:8px!important;padding:4px 7px!important;border:1px solid rgba(57,121,237,.25)!important;border-radius:5px 8px 5px 8px!important;color:#8fb8ff!important;background:rgba(57,121,237,.09)!important;font-size:8px!important;font-weight:800!important;letter-spacing:.65px!important}
+.leaderboard-demo-card{border-style:dashed!important;border-color:rgba(129,157,198,.16)!important}
+.leaderboard-demo-tag{flex:0 0 auto!important;padding:4px 6px!important;border-radius:5px 8px 5px 8px!important;background:rgba(255,255,255,.07)!important;color:#9ba9bd!important;font-size:7px!important;font-weight:900!important;letter-spacing:.6px!important}
