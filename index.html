@@ -32,7 +32,8 @@
       }
       window.addEventListener("error", function (event) {
         if (event && event.message) showLaunchError(event.message);
-      });
+        else if (event && event.target && event.target.tagName === "SCRIPT") showLaunchError("A required app module could not be downloaded. Check your connection and reopen RichGo.");
+      }, true);
       window.addEventListener("unhandledrejection", function (event) {
         var reason = event && event.reason;
         showLaunchError(reason && reason.message ? reason.message : "A startup module failed to load.");
