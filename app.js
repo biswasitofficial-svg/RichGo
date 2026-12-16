@@ -267,7 +267,8 @@ function shellMarkup() {
     : navItem("videos", "Explore", "house") + navItem("submissions", "Submissions", "list") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round");
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-settings-btn" data-action="navigate" data-page="profile" data-profile-tab="about" aria-label="Settings" title="Settings">' + icon("settings") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button><button class="channel-avatar-btn" data-action="navigate" data-page="profile" aria-label="Open your channel">' + (state.profile && state.profile.avatar_url ? '<img src="' + esc(state.profile.avatar_url) + '" alt="">' : '<img src="/assets/mark.svg" alt="">') + '</button></div>' +
+    '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button></div>' +
+    
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + (state.page === "videos" ? "" : renderDemoShowcase()) + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
@@ -362,7 +363,7 @@ function renderOverview() {
 function renderVideosPage() {
   return '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
       [['all','All'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
-    '</div><section class="feed-section"><div class="feed-toolbar"><div class="search-box">' + icon("search") + '<input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
+    '</div><section class="feed-section"><div class="feed-toolbar">' +
     (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
@@ -1299,9 +1300,8 @@ async function dispatchAction(button) {
     state.feedFilter = button.dataset.filter || "all";
     render();
   } else if (action === "focus-search") {
-    if (state.page !== "videos") { state.page = "videos"; render(); }
-    const search = root.querySelector("#video-search");
-    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
+    const query = window.prompt("Search videos", state.search || "");
+    if (query !== null) { state.search = query.trim(); state.page = "videos"; render(); }
   } else if (action === "navigate") {
     state.page = button.dataset.page;
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
