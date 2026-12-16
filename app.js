@@ -305,13 +305,16 @@ function getVideoSubmission(videoId) {
 }
 function videoCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
+  const isImage = video.media_type === "image";
   const imageUrl = state.thumbnailUrls[video.id];
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
-  const cover = video.media_type === "image" && state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
-  const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : "Watch video");
-  return '<article class="video-card"><button class="video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '</button>' +
+  const cover = isImage
+    ? (state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder image-placeholder"><span>IMAGE PREVIEW</span></div>'))
+    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
+  const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : (isImage ? "View photo" : "Watch video"));
+  return '<article class="video-card"><button class="video-cover ' + (isImage ? 'image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View photo ' : 'Watch video ') + esc(video.title) + '">' + cover + (isImage ? '' : '') + '</button>' +
     '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount, video.currency || "USD") + '</span></div>' +
-      '<h3>' + esc(video.title) + '</h3><p>' + esc(video.description || "Watch the reference and follow the task instructions.") + '</p>' +
+      '<h3>' + esc(video.title) + '</h3><p>' + esc(video.description || (isImage ? "View this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</p>' +
       '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="open-video" data-id="' + esc(video.id) + '">' + actionLabel + '</button></div>' +
       (state.isAdmin ? '<div class="admin-card-actions"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</div></article>';
