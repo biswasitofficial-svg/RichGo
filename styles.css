@@ -2924,3 +2924,69 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .wallet-card-balance{display:block!important;margin:5px 0 11px!important;color:#fff!important;font-size:clamp(24px,6.8vw,35px)!important;font-weight:850!important;line-height:1.12!important;letter-spacing:-.8px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .wallet-card-bottom{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;color:#b1c4e2!important;font-size:8px!important;font-weight:800!important;letter-spacing:1.3px!important}
 @media(max-width:420px){.wallet-page{padding-left:16px!important;padding-right:16px!important}.wallet-card-wrap{padding-bottom:21px!important}.wallet-card{border-radius:16px!important;padding:17px!important}.wallet-card-brand{font-size:16px!important}.wallet-card-brand img{width:28px!important;height:28px!important}}
+
+
+/* Profile header: compact single-row layout with a clean gear control */
+.topbar:has(.profile-settings-btn) .topbar-inner{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:nowrap!important;
+  gap:8px!important;
+  min-width:0!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+.topbar:has(.profile-settings-btn) .brand{
+  flex:0 0 auto!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+}
+.topbar:has(.profile-settings-btn) .topbar-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  flex:0 1 auto!important;
+  flex-wrap:nowrap!important;
+  min-width:0!important;
+  gap:clamp(5px,1.6vw,12px)!important;
+  white-space:nowrap!important;
+}
+.topbar:has(.profile-settings-btn) .header-total-earned{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  padding:0 3px!important;
+  white-space:nowrap!important;
+}
+.topbar:has(.profile-settings-btn) .header-icon-btn{
+  flex:0 0 34px!important;
+  width:34px!important;
+  min-width:34px!important;
+  height:34px!important;
+  padding:0!important;
+}
+.topbar:has(.profile-settings-btn) .profile-settings-btn{
+  color:#9fc2ff!important;
+  background:rgba(57,121,237,.12)!important;
+  border:1px solid rgba(57,121,237,.35)!important;
+  border-radius:50%!important;
+}
+.topbar:has(.profile-settings-btn) .profile-settings-btn .icon{
+  width:21px!important;
+  height:21px!important;
+  stroke-width:1.9!important;
+}
+@media(max-width:560px){
+  .topbar:has(.profile-settings-btn) .topbar-inner{
+    min-height:58px!important;
+    padding:8px 12px!important;
+    gap:5px!important;
+  }
+  .topbar:has(.profile-settings-btn) .brand{font-size:17px!important;gap:6px!important}
+  .topbar:has(.profile-settings-btn) .brand-mark{width:27px!important;height:27px!important}
+  .topbar:has(.profile-settings-btn) .topbar-actions{gap:4px!important}
+  .topbar:has(.profile-settings-btn) .header-total-earned{font-size:9px!important;gap:3px!important;padding:0 2px!important}
+  .topbar:has(.profile-settings-btn) .header-total-earned strong{font-size:11px!important}
+  .topbar:has(.profile-settings-btn) .header-icon-btn{width:31px!important;min-width:31px!important;height:31px!important;flex-basis:31px!important}
+  .topbar:has(.profile-settings-btn) .profile-settings-btn .icon{width:19px!important;height:19px!important}
+}
