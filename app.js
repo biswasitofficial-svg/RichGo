@@ -638,30 +638,31 @@ function creatorAvatarMarkup(member, className) {
 function renderLeaderboardPage() {
   const members = (state.leaderboard || []).slice();
   const selfId = state.user && state.user.id;
-  const own = members.find(function(member){return member.creator_id===selfId;});
-  const topThree = members.slice(0,3);
-  function profileLink(member, html, extra) {
-    return '<button class="leaderboard-pro-link '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
+  const dayKey = new Date().toISOString().slice(0,10);
+  function dailyKey(member) {
+    const source = String(member.creator_id || "") + dayKey;
+    let hash = 0;
+    for (let i=0;i<source.length;i++) hash = ((hash << 5) - hash + source.charCodeAt(i)) | 0;
+    return Math.abs(hash);
   }
-  const podium = topThree.length ? '<div class="leaderboard-pro-podium">'+topThree.map(function(member,index){
-    const rank=index+1, self=member.creator_id===selfId;
-    return '<article class="leaderboard-pro-podium-card rank-'+rank+'">'+
-      '<div class="leaderboard-pro-podium-glow"></div>'+
-      profileLink(member,creatorAvatarMarkup(member,"leaderboard-pro-avatar")+'<span class="leaderboard-pro-medal">'+rank+'</span>','avatar-link')+
-      '<div class="leaderboard-pro-person">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+(self?'<small class="leaderboard-pro-you">YOU</small>':'')+'</div>'+
-      '<b>'+money(member.total_earned,"USD")+'</b><small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers</small></article>';
-  }).join("")+'</div>' : '<div class="leaderboard-pro-empty">The first creators will appear here as the community grows.</div>';
-  const rank=members.findIndex(function(member){return member.creator_id===selfId;})+1;
-  const myCard = own ? '<section class="leaderboard-pro-me"><div class="leaderboard-pro-section-title"><div><span class="eyebrow">YOUR POSITION</span><h2>Your ranking</h2></div></div><article class="leaderboard-pro-me-card"><span class="leaderboard-pro-me-rank">'+(rank?'#'+rank:'—')+'</span>'+profileLink(own,creatorAvatarMarkup(own,"leaderboard-pro-me-avatar"),'avatar-link')+'<div class="leaderboard-pro-me-details"><strong>'+esc(own.display_name||"You")+' <em>YOU</em></strong><small>'+Number(own.approved_videos||0)+' approved posts · '+Number(own.follower_count||0)+' followers</small></div><strong class="leaderboard-pro-me-earned">'+money(own.total_earned,"USD")+'</strong></article></section>' : '<section class="leaderboard-pro-me"><div class="leaderboard-pro-section-title"><div><span class="eyebrow">YOUR POSITION</span><h2>Your ranking</h2></div></div><article class="leaderboard-pro-me-card leaderboard-pro-me-unranked"><span class="leaderboard-pro-me-rank">—</span><div class="leaderboard-pro-me-details"><strong>You’re not ranked yet</strong><small>Complete approved creator tasks to appear in the rankings.</small></div><button data-action="navigate" data-page="create">Get started</button></article></section>';
-  const rows=members.map(function(member,index){
-    const self=member.creator_id===selfId, following=(state.followingIds||[]).includes(member.creator_id);
-    return '<article class="leaderboard-pro-row '+(self?'is-you':'')+'"><span class="leaderboard-pro-rank">'+String(index+1).padStart(2,"0")+'</span>'+profileLink(member,creatorAvatarMarkup(member,"leaderboard-pro-row-avatar"),'avatar-link')+'<span class="leaderboard-pro-details">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+'<small>'+Number(member.approved_videos||0)+' approved posts · '+Number(member.follower_count||0)+' followers</small></span><strong class="leaderboard-pro-earnings">'+money(member.total_earned,"USD")+'</strong>'+(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+'</article>';
+  const featured = members.slice().sort(function(a,b){return dailyKey(a)-dailyKey(b);}).slice(0,3);
+  function profileLink(member, html, extra) {
+    return '<button class="leaderboard-simple-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
+  }
+  const cards = featured.map(function(member){
+    const self=member.creator_id===selfId;
+    const following=(state.followingIds||[]).includes(member.creator_id);
+    return '<article class="leaderboard-simple-card">'+
+      profileLink(member,creatorAvatarMarkup(member,"leaderboard-simple-avatar"),'avatar-link')+
+      '<div class="leaderboard-simple-info">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
+      '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved posts</small></div>'+
+      '<strong class="leaderboard-simple-earned">'+money(member.total_earned,"USD")+'</strong>'+
+      (self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
+      '</article>';
   }).join("");
-  return '<section class="leaderboard-pro"><header class="leaderboard-pro-header"><div><h1>Leaderboard</h1></div></header>'+
-    '<section class="leaderboard-pro-section"><div class="leaderboard-pro-section-title"><div><h2>Top creators</h2></div><span>TOP 3</span></div>'+podium+'</section>'+
-    '<section class="leaderboard-pro-motivation"><div class="leaderboard-pro-motivation-icon">'+icon("trophy")+'</div><div><strong>You can earn like them too.</strong><p>Create consistently, complete tasks and get rewarded when your work is approved. Your next milestone starts today.</p></div><button data-action="navigate" data-page="create">Start creating</button></section>'+
-    myCard+
-    '<section class="leaderboard-pro-directory"><div class="leaderboard-pro-section-title"><div><h2>All creators</h2></div><span>'+members.length+' CREATORS</span></div>'+(rows?'<div class="leaderboard-pro-list">'+rows+'</div>':'<div class="leaderboard-pro-empty">Creators will appear here when they join RichGo.</div>')+'</section></section>';
+  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Discover creators in the RichGo community.</p></header>'+
+    (cards?'<div class="leaderboard-simple-list">'+cards+'</div>':'<div class="leaderboard-pro-empty">Creators will appear here when they join RichGo.</div>')+
+    '</section>';
 }
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
