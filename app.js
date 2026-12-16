@@ -437,12 +437,13 @@ function renderProfilePage() {
     const thumb = video && state.thumbnailUrls[video.id] ? '<img src="' + esc(state.thumbnailUrls[video.id]) + '" alt="" loading="lazy">' : '<div class="creator-library-placeholder">' + icon("video") + '</div>';
     return '<article class="creator-library-card"><button class="creator-library-cover" data-action="view-submission" data-id="' + esc(item.id) + '">' + thumb + '<span class="creator-library-play">' + icon("play") + '</span></button><div class="creator-library-meta"><strong>' + esc(video ? video.title : "Creator upload") + '</strong>' + statusBadge(item.status) + '<small>' + esc(dateText(item.created_at)) + '</small></div></article>';
   }).join("") + '</div>' : emptyState("No uploads yet","Your recreated videos will appear in this library after you submit your first task.",'<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore videos</button>');
-  const historyItems = state.history.map(function(row){
+  const historyRows = state.history.map(function(row){
     const video = row.reference_videos;
     if (!video) return "";
     const thumb = state.thumbnailUrls[video.id] ? '<img src="' + esc(state.thumbnailUrls[video.id]) + '" alt="" loading="lazy">' : '<div class="creator-library-placeholder">' + icon("play") + '</div>';
     return '<article class="creator-history-row"><span class="creator-history-thumb">' + thumb + '</span><span class="creator-history-copy"><strong>' + esc(video.title) + '</strong><small>Last viewed ' + esc(dateText(row.last_viewed_at)) + '</small></span><button class="icon-button" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Open video">' + icon("play") + '</button></article>';
-  }).filter(Boolean).join("");
+  }).filter(Boolean);
+  const historyItems = historyRows.join("");
   const tabContent = tab === "videos" ? uploadMarkup : tab === "history"
     ? (historyItems ? '<div class="creator-history-list">' + historyItems + '</div>' : emptyState("Your history is empty","Videos you open will appear here for quick access."))
     : tab === "about"
