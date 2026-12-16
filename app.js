@@ -114,6 +114,7 @@ const setBusy = function (form, busy, label) {
 const icon = function (name) {
   const outline = {
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
     play: '<path d="m8 5 11 7-11 7z"/>',
     video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -134,6 +135,7 @@ const icon = function (name) {
   };
   const filled = {
     grid: '<rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.6"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
     play: '<path d="M7 4.8a1 1 0 0 1 1.5-.86l12 7.2a1 1 0 0 1 0 1.72l-12 7.2A1 1 0 0 1 7 19.2z"/>',
     video: '<path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m16 9 5-3v12l-5-3z"/>',
     users: '<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m-7 10v-2a6 6 0 0 1 12 0v2zm15-10a3.5 3.5 0 1 0-1.4-6.7 5.8 5.8 0 0 1 0 7.4c.5-.4 1-.7 1.4-.7m-1 3a5.8 5.8 0 0 1 4 5.5V21h-5v-2a7.8 7.8 0 0 0-1.2-4.2z"/>',
@@ -524,8 +526,10 @@ function renderLeaderboardPage() {
   function openProfileButton(member, label) {
     return '<button class="leaderboard-profile-link" data-action="open-creator-profile" data-creator-id="' + esc(member.creator_id) + '">' + label + '</button>';
   }
-  const podiumMarkup = members.slice(0,3).map(function(member,index) {
-    const rank=index+1;
+  const podiumOrder = members.length >= 3 ? [members[1], members[0], members[2]] : members.slice(0,3);
+  const podiumMarkup = podiumOrder.map(function(member) {
+    const index = members.indexOf(member);
+    const rank = index + 1;
     const isSelf=member.creator_id===state.user.id;
     return '<article class="leaderboard-podium-card leaderboard-podium-'+rank+'">' +
       openProfileButton(member, creatorAvatarMarkup(member,"leaderboard-podium-avatar") + '<span class="leaderboard-podium-rank">'+rank+'</span>') +
@@ -544,11 +548,13 @@ function renderLeaderboardPage() {
       (isSelf?'<span class="leader-you-tag">You</span>':'<button class="btn '+(following?'btn-soft':'btn-primary')+' btn-small" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
       '</article>';
   }).join("");
-  return '<section class="leaderboard-page"><header class="leaderboard-page-head"><h1>Leaderboard</h1></header>' +
-    (members.length?'<section class="leaderboard-podium" aria-label="Top three creators">'+podiumMarkup+'</section>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>Creators will appear here</strong></div>')+
-    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><h2>Creator history</h2><span>'+members.length+' creators</span></div>' +
+  const selfRank = members.findIndex(function(member){return member.creator_id === state.user.id;}) + 1;
+  return '<section class="leaderboard-page"><header class="leaderboard-page-head"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Creator leaderboard</h1><p>Discover creators, follow their journey and track the community rankings.</p></div><span class="leaderboard-live-pill"><i></i> LIVE RANKINGS</span></header>' +
+    '<section class="leaderboard-summary-strip"><div><strong>'+members.length+'</strong><span>Creators ranked</span></div><div><strong>'+Number(state.socialStats.followers||0).toLocaleString("en-US")+'</strong><span>Your followers</span></div><div><strong>'+Number(state.socialStats.following||0).toLocaleString("en-US")+'</strong><span>Following</span></div>'+(selfRank?'<div><strong>#'+selfRank+'</strong><span>Your rank</span></div>':'')+'</section>' +
+    (members.length?'<section class="leaderboard-feature"><div class="leaderboard-section-title"><div><span class="eyebrow">THE TOP CREATORS</span><h2>Hall of fame</h2></div><span>Top 3</span></div><section class="leaderboard-podium" aria-label="Top three creators">'+podiumMarkup+'</section></section>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>Creators will appear here</strong><p>As real creators join RichGo, they will be ranked here.</p></div>')+
+    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><div><span class="eyebrow">COMMUNITY DIRECTORY</span><h2>All creator history</h2></div><span>'+members.length+' total · full list</span></div>' +
     (members.length?'<div class="leaderboard-list">'+historyMarkup+'</div>':'')+
-    '</section><section class="leaderboard-motivation"><span class="eyebrow">YOUR TURN</span><blockquote>“Your next video could be the one that inspires everyone.”</blockquote><p>Start creating. Your name could be on this leaderboard.</p><button class="btn btn-primary" data-action="navigate" data-page="create">Try it yourself →</button></section></section>';
+    '</section><section class="leaderboard-motivation"><span class="eyebrow">YOUR NEXT MILESTONE</span><blockquote>“Create consistently. Build your audience. Make your mark.”</blockquote><p>Follow creators you admire and let the community discover your work too.</p><button class="btn btn-primary" data-action="navigate" data-page="create">Start creating →</button></section></section>';
 }
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
@@ -727,29 +733,38 @@ async function openVideoModal(id) {
 }
 function openCreateMenu() {
   if (state.isAdmin) {
-    modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose what you want to do.</p>' +
-      '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload video or photo</strong><small>Choose a file, description and reward</small></span><span>›</span></button>' +
-      '<button class="create-menu-option" data-action="navigate" data-page="inbox"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve recreations and confirm rewards</small></span><span>›</span></button></div>', false);
+    modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose a media type first. Each upload has its own dedicated flow.</p>' +
+      '<div class="create-menu-list create-media-choices">' +
+      '<button class="create-menu-option" data-action="open-upload-video"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>MP4, WebM or MOV · video-only task</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="open-upload-image"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>JPG, PNG or WebP · image-only task</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false);
   } else {
-    const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);}).slice(0,6);
-    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to do?</h2><p class="panel-intro">Upload your own video or choose a reference to recreate.</p>' +
-      '<div class="create-menu-list"><button class="create-menu-option" data-action="open-own-upload"><span class="create-menu-icon">' + icon("upload-cloud") + '</span><span><strong>Upload my video</strong><small>Share an original video without recreating a task</small></span><span>›</span></button><button class="create-menu-option" data-action="browse-recreate"><span class="create-menu-icon">' + icon("refresh") + '</span><span><strong>Recreate a video</strong><small>Choose from suggested reference videos</small></span><span>›</span></button></div>' +
-      (available.length ? '<div class="create-suggested-list"><span class="eyebrow">SUGGESTED TO RECREATE</span>' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "You can still upload your own original video.")), false, true);
+    const available = state.videos.filter(function(v){return v.status === "published" && (v.media_type || "video") === "video" && !getVideoSubmission(v.id);}).slice(0,6);
+    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Choose what to create</h2><p class="panel-intro">Photos and videos are separate post types, so your upload is categorized correctly from the start.</p>' +
+      '<div class="create-menu-list create-media-choices">' +
+      '<button class="create-menu-option" data-action="open-own-video-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>Share an original video · MP4, WebM or MOV</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="open-own-image-upload"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>Share an original photo · JPG, PNG or WebP</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="browse-recreate"><span class="create-menu-icon">' + icon("refresh") + '</span><span><strong>Recreate a video</strong><small>Choose a video reference task</small></span><span>›</span></button></div>' +
+      (available.length ? '<div class="create-suggested-list"><span class="eyebrow">VIDEO TASKS TO RECREATE</span>' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No video tasks available", "You can still publish your own photo or video.")), false, true);
   }
 }
-function openOwnUploadModal() {
-  modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Upload your content</h2><p class="panel-intro">Post an original video or photo. No recreation required.</p>' +
-    '<form id="own-video-form" class="form-stack simple-upload-form">' +
-    '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("upload-cloud") + '</span><strong>Choose video or photo</strong><small>MP4, WebM, MOV · JPG, PNG, WebP</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp,.mp4,.webm,.mov,.jpg,.jpeg,.png,.webp" required></label>' +
-    '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" required placeholder="Give your post a title"></label>' +
+function openOwnUploadModal(mediaType) {
+  const isImage = mediaType === "image";
+  const accept = isImage ? "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov";
+  const label = isImage ? "photo" : "video";
+  modal('<span class="eyebrow">CREATOR STUDIO · ' + (isImage ? "PHOTO" : "VIDEO") + '</span><h2>Upload your ' + label + '</h2><p class="panel-intro">' + (isImage ? "Share one original photo. Photo posts will only appear in Images." : "Share one original video. Video posts will only appear in Videos.") + '</p>' +
+    '<form id="own-' + (isImage ? "image" : "video") + '-form" class="form-stack simple-upload-form">' +
+    '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon(isImage ? "image" : "video") + '</span><strong>Choose ' + label + '</strong><small>' + (isImage ? "JPG, PNG or WebP · maximum 10 MB" : "MP4, WebM or MOV · maximum 1 GB") + '</small><input name="video_file" type="file" accept="' + accept + '" required></label>' +
+    '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" required placeholder="Give your ' + label + ' a title"></label>' +
     '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Add a short description (optional)"></textarea></label>' +
-    '<button class="btn btn-primary btn-full" type="submit">Publish</button></form>', true, true);
+    '<button class="btn btn-primary btn-full" type="submit">Publish ' + label + '</button></form>', true, true);
 }
-async function createOwnVideo(form) {
+async function createOwnVideo(form, mediaType) {
   const data = new FormData(form), file = data.get("video_file");
-  const isImage = file instanceof File && ["image/jpeg","image/png","image/webp"].includes(file.type);
+  const isImage = mediaType === "image";
+  const imageType = file instanceof File && ["image/jpeg","image/png","image/webp"].includes(file.type);
   const videoType = file instanceof File ? getVideoMimeType(file) : "";
-  if (!(file instanceof File) || file.size < 1 || (!isImage && !videoType)) throw new Error("Choose an MP4, WebM, MOV, JPG, PNG or WebP file.");
+  if (!(file instanceof File) || file.size < 1 || (isImage ? !imageType : !videoType)) throw new Error(isImage ? "Choose a JPG, PNG or WebP photo for this upload." : "Choose an MP4, WebM or MOV video for this upload.");
   if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   const title = String(data.get("title") || "").trim();
   if (!title) throw new Error("Add a title for your post.");
@@ -798,16 +813,19 @@ async function createImageTask(form) {
   } finally { setBusy(form,false); }
 }
 async function openUploadModal() {
-  modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Upload media</h2><p class="panel-intro">Choose a video or photo, add details and submit.</p>' +
+  modal('<span class="eyebrow">RICHGO STUDIO · VIDEO TASK</span><h2>Publish a video task</h2><p class="panel-intro">This form accepts video files only. Photos use the separate Image Studio.</p>' +
     '<form id="video-form" class="form-stack simple-upload-form">' +
-      '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("upload-cloud") + '</span><strong>Select video or photo</strong><small>MP4, WebM, MOV · PNG, JPG, WebP</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp" required></label>' +
-      '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" placeholder="Give your upload a title" required></label>' +
-      '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Describe this content"></textarea></label>' +
+      '<input type="hidden" name="media_type" value="video">' +
+      '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("video") + '</span><strong>Select a video</strong><small>MP4, WebM or MOV · maximum 1 GB</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>' +
+      '<label>Or use an external video URL<input name="external_video_url" type="url" placeholder="https://…"></label>' +
+      '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" placeholder="Give your video a title" required></label>' +
+      '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Describe this video task"></textarea></label>' +
+      '<label>Instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators do?"></textarea></label>' +
       '<label>Reward price (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
-      '<label>Thumbnail <span class="optional">Optional · video thumbnail will be generated automatically</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
+      '<label>Thumbnail <span class="optional">Optional · video thumbnail</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
       '<label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label>' +
       '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
-      '<button class="btn btn-primary btn-full" type="submit">Submit upload</button></form>', true);
+      '<button class="btn btn-primary btn-full" type="submit">Publish video task</button></form>', true);
 }
 async function openSubmissionModal(id) {
   const item = state.submissions.find(function (row) { return row.id === id; });
@@ -1194,12 +1212,11 @@ async function generateVideoThumbnail(file) {
 async function createVideo(form) {
   const data = new FormData(form);
   const file = data.get("video_file");
-  const isImage = file instanceof File && ["image/png","image/jpeg","image/webp"].includes(file.type);
+  const isImage = false;
   const thumb = data.get("thumbnail_file");
   const externalUrl = String(data.get("external_video_url") || "").trim();
-  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video or photo first.");
-  if (file instanceof File && !isImage && !getVideoMimeType(file)) throw new Error("Choose MP4, WebM, MOV, PNG, JPG or WebP.");
-  if (isImage && externalUrl) throw new Error("External URLs are only supported for videos.");
+  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video file or enter an external video URL.");
+  if (file instanceof File && !getVideoMimeType(file)) throw new Error("This is the video uploader. Choose MP4, WebM or MOV. Use Image Studio for photos.");
   if (file instanceof File && file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   if (externalUrl) {
     try {
@@ -1420,7 +1437,8 @@ async function dispatchForm(form, event) {
     if (form.id === "auth-form") return await submitAuth(form);
     if (form.id === "reset-form") return await submitResetPassword(form);
     if (form.id === "video-form") return await createVideo(form);
-    if (form.id === "own-video-form") return await createOwnVideo(form);
+    if (form.id === "own-video-form") return await createOwnVideo(form, "video");
+    if (form.id === "own-image-form") return await createOwnVideo(form, "image");
     if (form.id === "image-task-form") return await createImageTask(form);
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
@@ -1605,13 +1623,16 @@ async function dispatchAction(button) {
     openCreateMenu();
   } else if (action === "browse-recreate") {
     closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
-  } else if (action === "open-own-upload") {
+  } else if (action === "open-own-upload" || action === "open-own-video-upload") {
     if (state.isAdmin) { toast("Use the admin upload option to publish an official reference.", "info"); return; }
-    closeModal(); openOwnUploadModal();
-  } else if (action === "open-upload") {
+    closeModal(); openOwnUploadModal("video");
+  } else if (action === "open-own-image-upload") {
+    if (state.isAdmin) { toast("Use the admin upload option to publish an official reference.", "info"); return; }
+    closeModal(); openOwnUploadModal("image");
+  } else if (action === "open-upload" || action === "open-upload-video") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     await openUploadModal();
-  } else if (action === "open-image-upload") {
+  } else if (action === "open-upload-image" || action === "open-image-upload") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     openImageUploadModal();
   } else if (action === "share-media") {
@@ -1675,8 +1696,8 @@ root.addEventListener("submit", function (event) {
   dispatchForm(form, event);
 });
 root.addEventListener("change", function (event) {
-  if (event.target.matches('#video-form [name="video_file"], #own-video-form [name="video_file"]')) {
-    const input = event.target, form = input.closest("#video-form, #own-video-form"), file = input.files && input.files[0];
+  if (event.target.matches('#video-form [name="video_file"], #own-video-form [name="video_file"], #own-image-form [name="video_file"]')) {
+    const input = event.target, form = input.closest("#video-form, #own-video-form, #own-image-form"), file = input.files && input.files[0];
     const preview = form && form.querySelector(".upload-selected-preview");
     if (preview) {
       if (input.dataset.previewUrl) URL.revokeObjectURL(input.dataset.previewUrl);
