@@ -10,6 +10,14 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const root = document.getElementById("app");
+document.addEventListener("loadedmetadata", function(event) {
+  const video = event.target;
+  if (!video || !video.classList || !video.classList.contains("video-frame-thumbnail") || video.dataset.frameReady) return;
+  video.dataset.frameReady = "1";
+  try {
+    if (Number.isFinite(video.duration) && video.duration > 0.08) video.currentTime = Math.min(0.25, video.duration / 12);
+  } catch (error) { console.warn("Could not seek to the video thumbnail frame:", error); }
+}, true);
 const state = {
   session: null,
   user: null,
