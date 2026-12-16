@@ -1237,7 +1237,20 @@ async function boot() {
     const session = result.data.session;
     const authFlow = new URLSearchParams(window.location.search).get("auth");
 
-    if (authFlow === "reset") {
+    if (authFlow === "confirm") {
+      const tokenHash = new URLSearchParams(window.location.search).get("token_hash");
+      const type = new URLSearchParams(window.location.search).get("type") || "signup";
+      if (!tokenHash) throw new Error("This confirmation link is invalid or incomplete.");
+      const verified = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type });
+      if (verified.error) throw verified.error;
+      if (verified.data.session) await acceptSession(verified.data.session);
+      else {
+        state.authMode = "signin";
+        state.authNotice = "Your email has been confirmed. You can now sign in.";
+        state.authNoticeKind = "success";
+        render();
+      }
+    } else if (authFlow === "reset") {
       if (session) {
         state.session = session;
         state.user = session.user;
@@ -1263,6 +1276,8 @@ async function boot() {
     if (authFlow) {
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete("auth");
+      cleanUrl.searchParams.delete("token_hash");
+      cleanUrl.searchParams.delete("type");
       cleanUrl.hash = "";
       window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
     }
