@@ -520,9 +520,9 @@ function renderInboxPage() {
     return '<article class="chat-bubble '+(adminMessage?'admin-message user-message-blue':'user-message user-message-black')+'"><strong class="chat-sender-label">'+(adminMessage?'RichGo':'You')+'</strong><p>'+esc(m.body)+'</p><time class="chat-message-time" datetime="'+esc(m.created_at)+'">'+esc(new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at)))+'</time></article>';
   }).join("");
   const conversation = active
-    ? '<section class="inbox-conversation"><div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Your RichGo messages will appear here.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required></textarea><button class="btn btn-primary" type="submit" aria-label="Send message">'+icon("send")+'</button></form>'+'</section>'
+    ? '<section class="inbox-conversation">'+(state.isAdmin?'<header class="inbox-mobile-conversation-head"><button type="button" data-action="inbox-thread-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><strong>'+esc(title)+'</strong></header>':'')+'<div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Your RichGo messages will appear here.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required></textarea><button class="inbox-send-button" type="submit" aria-label="Send message">'+icon("send")+'</button></form>'+'</section>'
     : '<section class="inbox-conversation inbox-no-selection"><div class="inbox-brand-avatar">'+icon("message-circle")+'</div><h2>RichGo Inbox</h2><p>'+(state.isAdmin?'Select a creator conversation to reply.':'Start a conversation with the RichGo admin team.')+'</p>'+(state.isAdmin?'':'<button class="btn btn-primary" data-action="new-support-message">Start conversation</button>')+'</section>';
-  return '<section class="inbox-dock inbox-fullscreen '+(state.isAdmin?'inbox-admin':'inbox-member')+'"><header class="inbox-dock-head"><div><h1>Inbox</h1></div></header><div class="inbox-dock-body">'+(state.isAdmin?'<aside class="inbox-thread-list">'+threadList+'</aside>':'')+conversation+'</div></section>';
+  return '<section class="inbox-dock inbox-fullscreen '+(state.isAdmin?'inbox-admin':'inbox-member')+(state.inboxListOnly?' inbox-list-only':'')+'"><header class="inbox-dock-head"><div><h1>Inbox</h1></div></header><div class="inbox-dock-body">'+(state.isAdmin?'<aside class="inbox-thread-list">'+threadList+'</aside>':'')+conversation+'</div></section>';
 }
 function renderNotificationsPage() {
   const rows=state.notifications.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
@@ -1735,11 +1735,13 @@ async function dispatchAction(button) {
     pushAppRoute(nextRoute);
     state.detailVideoId="";
     state.page = button.dataset.page;
-    if (state.page === "inbox") { state.inboxListOnly=false; if (!state.activeThreadId && state.inboxThreads.length) state.activeThreadId=state.inboxThreads[0].id; if (state.activeThreadId) supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null).then(function(){}); }
+    if (state.page === "inbox") { state.inboxListOnly=!!state.isAdmin; if (!state.activeThreadId && state.inboxThreads.length) state.activeThreadId=state.inboxThreads[0].id; if (state.activeThreadId) supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null).then(function(){}); }
     if (state.page === "notifications") { supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("user_id",state.user.id).is("read_at",null).then(function(){}); state.notifications=state.notifications.map(function(n){return Object.assign({},n,{read_at:n.read_at||new Date().toISOString()});}); }
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
     render();
+  } else if (action === "inbox-thread-back") {
+    state.inboxListOnly=true; render();
   } else if (action === "select-inbox-thread") {
     state.activeThreadId=button.dataset.id||""; state.inboxListOnly=false; render();
     await supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null);
