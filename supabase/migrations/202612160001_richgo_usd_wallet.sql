@@ -55,3 +55,14 @@ end;
 $$;
 revoke all on function public.request_withdrawal(numeric,text,text) from public, anon;
 grant execute on function public.request_withdrawal(numeric,text,text) to authenticated;
+
+
+-- Frontend capability check: withdrawals stay disabled until the USD schema/RPC is live.
+create or replace function public.richgo_wallet_currency()
+returns text
+language sql
+stable
+set search_path = ''
+as $$ select 'USD'::text $$;
+revoke all on function public.richgo_wallet_currency() from public, anon;
+grant execute on function public.richgo_wallet_currency() to authenticated;
