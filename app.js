@@ -39,9 +39,9 @@ const esc = function (value) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 };
-const money = function (value) {
-  return new Intl.NumberFormat("en-BD", {
-    style: "currency", currency: "BDT", maximumFractionDigits: 2
+const money = function (value, currency) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency", currency: currency || "USD", maximumFractionDigits: 2
   }).format(Number(value || 0));
 };
 const dateText = function (value) {
@@ -59,9 +59,9 @@ const sum = function (items, predicate) {
   }, 0);
 };
 const balance = function () {
-  const earned = sum(state.earnings, function (item) { return item.status === "available"; });
+  const earned = sum(state.earnings, function (item) { return item.status === "available" && (item.currency || "USD") === "USD"; });
   const reserved = sum(state.withdrawals, function (item) {
-    return ["pending", "processing", "paid"].includes(item.status);
+    return ["pending", "processing", "paid"].includes(item.status) && (item.currency || "USD") === "USD";
   });
   return Math.max(0, earned - reserved);
 };
@@ -271,7 +271,7 @@ function videoCard(video) {
     : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>';
   const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : "Watch video");
   return '<article class="video-card"><button class="video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '</button>' +
-    '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount) + '</span></div>' +
+    '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount, video.currency || "USD") + '</span></div>' +
       '<h3>' + esc(video.title) + '</h3><p>' + esc(video.description || "Watch the reference and follow the task instructions.") + '</p>' +
       '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="open-video" data-id="' + esc(video.id) + '">' + actionLabel + '</button></div>' +
       (state.isAdmin ? '<div class="admin-card-actions"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
@@ -308,7 +308,7 @@ function renderOverview() {
     '<section class="hero-panel"><div><span class="eyebrow">YOUR CREATOR JOURNEY</span><h2>Make it yours.<br><em>Earn for your effort.</em></h2><p>Choose a task, study the reference, upload your recreation and follow its review progress.</p><button class="btn btn-light" data-action="navigate" data-page="videos">Explore video tasks <span>→</span></button></div>' +
     '<div class="hero-art"><div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-play">' + icon("play") + '</div><span class="hero-caption">CREATE<br>REPEAT<br>GROW</span></div></section>' +
     '<section class="stats-grid">' +
-      statCard("Available balance", money(balance()), "Ready to request", "wallet") +
+      statCard("Available balance", money(balance(), "USD"), "Ready to request", "wallet") +
       statCard("My submissions", String(state.submissions.length), "All submitted tasks", "video") +
       statCard("Awaiting review", String(pending), "In the review queue", "list") +
       statCard("Approved tasks", String(completed), "Successfully completed", "grid") +
@@ -327,7 +327,7 @@ function renderUserSubmissions() {
   if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video, watch the task and record or upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
   return '<div class="submission-list">' + state.submissions.map(function (item) {
     const video = state.videos.find(function (v) { return v.id === item.video_id; });
-    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(video ? video.title : "Reference video") + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + (video ? ' · Reward ' + esc(money(video.reward_amount)) : '') + '</span>' +
+    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(video ? video.title : "Reference video") + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + (video ? ' · Reward ' + esc(money(video.reward_amount, video.currency || "USD")) : '') + '</span>' +
       (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div><div class="submission-status">' + statusBadge(item.status) + '<button class="text-button" data-action="view-submission" data-id="' + esc(item.id) + '">View details</button></div></article>';
   }).join("") + '</div>';
 }
@@ -351,20 +351,20 @@ function renderSubmissionsPage() {
 function renderWalletPage() {
   const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status); });
   const earningRows = state.earnings.map(function (item) {
-    return '<tr><td><strong>' + esc(item.description || "Creator reward") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></td><td>' + money(item.amount) + '</td><td>' + statusBadge(item.status) + '</td></tr>';
+    return '<tr><td><strong>' + esc(item.description || "Creator reward") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td></tr>';
   }).join("");
   const withdrawalRows = state.withdrawals.map(function (item) {
-    return '<tr><td><strong>' + esc(item.payment_method.toUpperCase()) + '</strong><small>' + esc(item.account_number) + '</small></td><td>' + money(item.amount) + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
+    return '<tr><td><strong>' + esc(item.payment_method.toUpperCase()) + '</strong><small>' + esc(item.account_number) + '</small></td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
   }).join("");
   return pageHeading("My wallet", "See your approved rewards and request a withdrawal.") +
-    '<section class="wallet-hero"><div><span class="eyebrow">AVAILABLE TO WITHDRAW</span><strong>' + money(balance()) + '</strong><p>Pending or processing requests: ' + money(pending) + '</p></div><div class="wallet-symbol">' + icon("wallet") + '</div></section>' +
+    '<section class="wallet-hero"><div><span class="eyebrow">AVAILABLE TO WITHDRAW</span><strong>' + money(balance()) + '</strong><p>Pending or processing requests: ' + money(pending, "USD") + '</p></div><div class="wallet-symbol">' + icon("wallet") + '</div></section>' +
     '<section class="wallet-grid"><div class="panel"><div class="section-heading"><div><h2>Request a withdrawal</h2><p>Choose where you want to receive your payment.</p></div></div>' +
       '<form id="withdrawal-form" class="form-stack">' +
-        '<label>Amount (BDT)<input name="amount" type="number" min="0.01" step="0.01" max="' + balance().toFixed(2) + '" placeholder="0.00" required></label>' +
+        '<label>Amount (USD)<input name="amount" type="number" min="0.01" step="0.01" max="' + balance().toFixed(2) + '" placeholder="0.00" required></label>' +
         '<label>Payment method<select name="payment_method" required><option value="">Select a method</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank transfer</option></select></label>' +
         '<label>Account number / details<input name="account_number" type="text" minlength="5" maxlength="120" placeholder="Enter your payment account" required></label>' +
         '<button class="btn btn-primary btn-full" type="submit" ' + (balance() <= 0 ? "disabled" : "") + '>Submit withdrawal request</button>' +
-        '<small class="form-hint">Requests are checked against your available balance. Payment is processed manually by the RichGo admin.</small>' +
+        '<small class="form-hint">You can request any time from your available USD balance. Local payouts are processed manually by the RichGo admin.</small>' +
       '</form></div><div class="panel"><div class="section-heading"><div><h2>Withdrawal history</h2><p>Recent requests and their status.</p></div></div>' +
       (withdrawalRows ? '<div class="table-wrap"><table><thead><tr><th>Method</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + withdrawalRows + '</tbody></table></div>' : '<p class="muted-text">No withdrawal requests yet.</p>') +
     '</div></section><section class="section-block"><div class="section-heading"><div><h2>Reward history</h2><p>Rewards added after your recreations are approved.</p></div></div>' +
@@ -380,7 +380,7 @@ function renderAdminWithdrawals() {
         ? '<button class="btn btn-primary btn-small" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="paid">Mark paid</button> <button class="text-button danger-text" data-action="withdrawal-status" data-id="' + esc(item.id) + '" data-status="rejected">Reject</button>'
         : '<span class="muted-text">Closed</span>';
     return '<tr><td><strong>' + esc(profile && profile.full_name || "Member") + '</strong><small>' + esc(shortId(item.user_id)) + '</small></td>' +
-      '<td><strong>' + money(item.amount) + '</strong></td><td>' + esc(item.payment_method.toUpperCase()) + '<small>' + esc(item.account_number) + '</small></td>' +
+      '<td><strong>' + money(item.amount, item.currency || "USD") + '</strong></td><td>' + esc(item.payment_method.toUpperCase()) + '<small>' + esc(item.account_number) + '</small></td>' +
       '<td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td><td>' + actions + '</td></tr>';
   }).join("");
   return '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Amount</th><th>Payment details</th><th>Status</th><th>Requested</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -398,7 +398,7 @@ function renderEarningsPage() {
   const rows = state.earnings.map(function (item) {
     const profile = state.profiles.find(function (p) { return p.id === item.user_id; });
     return '<tr><td><strong>' + esc(profile && profile.full_name || "Member") + '</strong><small>' + esc(shortId(item.user_id)) + '</small></td>' +
-      '<td>' + esc(item.description || "Creator reward") + '</td><td>' + money(item.amount) + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
+      '<td>' + esc(item.description || "Creator reward") + '</td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
   }).join("");
   return pageHeading("Earnings", "Rewards generated from approved creator submissions.") +
     '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Description</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No rewards recorded", "Approved submissions with a reward will appear here.")) + '</section>';
@@ -566,7 +566,7 @@ async function openVideoModal(id) {
     '<button class="btn btn-soft btn-small" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive task" : "Publish task") + '</button></div>' : '';
   modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
     '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
-    '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + money(video.reward_amount) + '</strong></div>' +
+    '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + money(video.reward_amount, video.currency || "USD") + '</strong></div>' +
     '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
     '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
     adminTools + userForm, true);
@@ -577,7 +577,7 @@ async function openUploadModal() {
       '<label>Video title<input name="title" maxlength="140" placeholder="e.g. Product showcase transition" required></label>' +
       '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Briefly describe the task"></textarea></label>' +
       '<label>Creator instructions<textarea name="instructions" rows="3" maxlength="2000" placeholder="Explain what the creator should recreate"></textarea></label>' +
-      '<div class="form-two"><label>Reward amount (BDT)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
+      '<div class="form-two"><label>Reward amount (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
       '<label>Initial status<select name="status"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label></div>' +
       '<label>Upload reference video <span class="optional">(MP4, WebM or MOV)</span><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime"></label>' +
       '<label>Or external video URL <span class="optional">(YouTube / Vimeo / direct link)</span><input name="external_video_url" type="url" placeholder="https://…"></label>' +
@@ -921,7 +921,7 @@ async function createVideo(form) {
       description: String(data.get("description") || "").trim(),
       instructions: String(data.get("instructions") || "").trim(),
       reward_amount: reward,
-      currency: "BDT",
+      currency: "USD",
       status: "draft",
       created_by: state.user.id
     }).select("*").single();
