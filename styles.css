@@ -1481,3 +1481,22 @@ a:hover .icon-dual{transform:scale(1.06)}
 .profile-settings-btn{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:rgba(255,255,255,.055);color:#e9edf5;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .profile-settings-btn:hover{background:rgba(220,38,75,.16);border-color:rgba(220,38,75,.48);transform:rotate(24deg)}
 .profile-settings-btn .icon{width:18px;height:18px}
+
+
+/* RichGo compact create sheet and clean media uploader */
+.modal-sheet-backdrop{z-index:90;align-items:flex-end;justify-content:center;padding:12px 12px calc(76px + env(safe-area-inset-bottom));background:rgba(0,0,0,.38)}
+.modal-sheet{width:min(100%,560px);max-height:min(68vh,620px);margin:0;border-radius:22px!important;padding:24px 20px 20px;animation:richgo-sheet-in .2s ease-out}
+@keyframes richgo-sheet-in{from{transform:translateY(24px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.modal-sheet .modal-close{top:14px;right:14px;width:32px;height:32px;border-radius:50%}
+.create-menu-list{display:grid;gap:9px}
+.create-menu-option{min-height:64px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:rgba(255,255,255,.045);color:#fff}
+.create-menu-option:active{background:rgba(57,121,237,.18)}
+.simple-upload-form{gap:13px}
+.upload-dropzone{position:relative;min-height:126px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px;border:1px dashed rgba(141,186,255,.5);border-radius:17px;background:rgba(57,121,237,.09);text-align:center;cursor:pointer}
+.upload-dropzone .upload-drop-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(57,121,237,.2);color:#9bc3ff}
+.upload-dropzone strong{color:#f8fafc;font-size:14px}
+.upload-dropzone small{color:#9ca3af;font-size:11px}
+.upload-dropzone input{width:100%;max-width:260px;font-size:11px}
+.simple-upload-form>label:not(.upload-dropzone){display:grid;gap:6px}
+.simple-upload-form .form-hint{color:#9ca3af}
+@media(max-width:760px){.modal-sheet-backdrop{padding-left:10px;padding-right:10px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}.modal-sheet{max-height:68vh;padding:22px 17px 17px}.simple-upload-form{gap:11px}}
