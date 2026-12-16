@@ -559,7 +559,7 @@ function renderPageContent() {
   if (state.page === "earnings" && state.isAdmin) return renderEarningsPage();
   if (state.page === "members" && state.isAdmin) return renderMembersPage();
   if (state.page === "profile") return renderProfilePage();
-  state.page = state.isAdmin ? "overview" : "videos";
+  state.page = "videos";
   return renderPageContent();
 }
 function render() {
