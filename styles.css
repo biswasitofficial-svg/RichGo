@@ -1213,3 +1213,29 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .home-video-meta{font-size:10px}
  .home-video-admin{padding-left:59px}
 }
+
+
+/* Consistent outline-to-solid icon interaction states */
+.icon-dual{display:block;overflow:visible;transition:color .18s ease,transform .18s ease}
+.icon-dual .icon-outline{display:inline}
+.icon-dual .icon-filled{display:none}
+button:hover .icon-dual .icon-outline,
+button:focus-visible .icon-dual .icon-outline,
+a:hover .icon-dual .icon-outline,
+a:focus-visible .icon-dual .icon-outline,
+.nav-item.active .icon-dual .icon-outline{display:none}
+button:hover .icon-dual .icon-filled,
+button:focus-visible .icon-dual .icon-filled,
+a:hover .icon-dual .icon-filled,
+a:focus-visible .icon-dual .icon-filled,
+.nav-item.active .icon-dual .icon-filled{display:inline}
+button:hover .icon-dual,
+a:hover .icon-dual{transform:scale(1.06)}
+.nav-item.active .icon-dual{color:currentColor}
+.bottom-nav .nav-item.active .icon-dual{fill:none;stroke:currentColor}
+.bottom-nav .nav-item.active .icon-dual .icon-filled{fill:currentColor;stroke:none}
+.header-icon-btn:hover,.header-icon-btn:focus-visible{color:#8bb9ff;background:rgba(139,185,255,.11)}
+.header-icon-btn:focus-visible,.nav-item:focus-visible{outline:2px solid rgba(139,185,255,.75);outline-offset:3px}
+@media(hover:none){
+ button:hover .icon-dual,a:hover .icon-dual{transform:none}
+}
