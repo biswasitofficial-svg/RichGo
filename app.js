@@ -419,7 +419,8 @@ function renderProfilePage() {
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
-  if (state.page === "videos") return renderVideosPage();\n  if (state.page === "create") return renderCreatePage();
+  if (state.page === "videos") return renderVideosPage();
+  if (state.page === "create") return renderCreatePage();
   if (state.page === "submissions") return renderSubmissionsPage();
   if (state.page === "wallet") return renderWalletPage();
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
@@ -1148,7 +1149,10 @@ async function dispatchAction(button) {
       if (uploadInput) uploadInput.value = "";
       clearSubmissionPreview(form);
     }
-  } else if (action === "feed-filter") {\n    state.feedFilter = button.dataset.filter || "all";\n    render();\n  } else if (action === "focus-search") {\n    const search = root.querySelector("#video-search");\n    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }\n  } else if (action === "navigate") {
+  } else if (action === "feed-filter") {
+    state.feedFilter = button.dataset.filter || "all";\n    render();
+  } else if (action === "focus-search") {\n    const search = root.querySelector("#video-search");\n    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
+  } else if (action === "navigate") {
     state.page = button.dataset.page;
     state.search = "";
     render();
