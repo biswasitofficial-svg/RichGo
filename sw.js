@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-blue-brand-v3-video-submit";
+const CACHE_NAME = "richgo-black-blue-v4-video-submit";
 const APP_SHELL = [
   "/",
   "/index.html",
