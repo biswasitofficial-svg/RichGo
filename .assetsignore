@@ -1,4 +1,8 @@
 # Only ship the public RichGo application shell and its browser assets.
+# Exclude tooling and dependency files created during CI deployment.
+node_modules/
+.git/
+.wrangler/
 .github/
 docs/
 supabase/
