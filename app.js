@@ -48,7 +48,8 @@ const state = {
   inboxThreads: [],
   inboxMessages: [],
   notifications: [],
-  activeThreadId: ""
+  activeThreadId: "",
+  inboxListOnly: false
 };
 
 const esc = function (value) {
@@ -403,7 +404,7 @@ function renderSubmissionsPage() {
 }
 function renderInboxPage() {
   const threads = state.inboxThreads.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
-  const active = threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0];
+  const active = state.inboxListOnly ? null : (threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0]);
   const messages = active ? state.inboxMessages.filter(function(m){return m.thread_id===active.id;}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at);}) : [];
   const threadList = threads.length ? threads.map(function(t){
     const last=state.inboxMessages.filter(function(m){return m.thread_id===t.id;}).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);})[0];
@@ -1447,7 +1448,7 @@ async function dispatchAction(button) {
   const action = button.dataset.action;
   if (action === "profile-tab") { state.profileTab = button.dataset.tab || "videos"; render();
   } else if (action === "open-profile-settings") { state.page = "settings"; render();
-  } else if (action === "inbox-back") { state.activeThreadId = ""; render();
+  } else if (action === "inbox-back") { state.inboxListOnly = true; render();
   } else if (action === "toggle-follow") {
     const creatorId = button.dataset.creatorId;
     if (!creatorId || creatorId === state.user.id) return;
@@ -1527,7 +1528,7 @@ async function dispatchAction(button) {
     state.search = "";
     render();
   } else if (action === "select-inbox-thread") {
-    state.activeThreadId=button.dataset.id||""; render();
+    state.activeThreadId=button.dataset.id||""; state.inboxListOnly=false; render();
     await supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null);
   } else if (action === "new-support-message") {
     modal('<span class="eyebrow">RICHGO SUPPORT</span><h2>Message the admin</h2><form id="new-support-form" class="form-stack"><label>Subject<input name="subject" maxlength="140" value="Message to RichGo" required></label><label>Your message<textarea name="body" rows="4" maxlength="5000" required placeholder="How can we help?"></textarea></label><button class="btn btn-primary btn-full" type="submit">Send message</button></form>',false,true);
