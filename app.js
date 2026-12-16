@@ -313,6 +313,12 @@ function renderVideosPage() {
     (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
+function renderCreatePage() {
+  if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
+  const items = state.videos.filter(function (video) { return video.status === "published" && !getVideoSubmission(video.id); });
+  return '<section class="create-page-head"><span class="eyebrow">CREATE STUDIO</span><h1>Ready to recreate?</h1><p>Choose a reference below, then record with your camera or upload your video.</p></section>' +
+    (items.length ? '<div class="create-task-list">' + items.map(function(video){ return '<article class="create-task-row">' + videoCard(video) + '<button class="btn btn-primary btn-full" data-action="open-video" data-id="' + esc(video.id) + '">Create this video</button></article>'; }).join('') + '</div>' : emptyState("You're all caught up", "No new tasks are available right now. Check back soon.", '<button class="btn btn-soft" data-action="navigate" data-page="videos">Explore feed</button>'));
+}
 function renderUserSubmissions() {
   if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video, watch the task and record or upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
   return '<div class="submission-list">' + state.submissions.map(function (item) {
@@ -1142,7 +1148,7 @@ async function dispatchAction(button) {
       if (uploadInput) uploadInput.value = "";
       clearSubmissionPreview(form);
     }
-  } else if (action === "navigate") {
+  } else if (action === "feed-filter") {\n    state.feedFilter = button.dataset.filter || "all";\n    render();\n  } else if (action === "focus-search") {\n    const search = root.querySelector("#video-search");\n    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }\n  } else if (action === "navigate") {
     state.page = button.dataset.page;
     state.search = "";
     render();
