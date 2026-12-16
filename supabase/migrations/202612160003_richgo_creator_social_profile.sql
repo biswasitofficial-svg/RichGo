@@ -84,7 +84,7 @@ as $$
       when nullif(trim(p.full_name), '') is null then 'Creator'
       else split_part(trim(p.full_name), ' ', 1) ||
         case
-          when array_length(regexp_split_to_array(trim(p.full_name), '\\s+'), 1) > 1
+          when array_length(regexp_split_to_array(trim(p.full_name), '\s+'), 1) > 1
             then ' ' || left(split_part(trim(p.full_name), ' ', 2), 1) || '.'
           else ''
         end
