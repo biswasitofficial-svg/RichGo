@@ -44,6 +44,7 @@ const state = {
   search: "",
   loading: false,
   usdWalletReady: false,
+  walletCurrency: "USD",
   feedFilter: "all",
   feedMedia: "all",
   inboxThreads: [],
@@ -78,9 +79,10 @@ const sum = function (items, predicate) {
   }, 0);
 };
 const balance = function () {
-  const earned = sum(state.earnings, function (item) { return item.status === "available" && (item.currency || "USD") === "USD"; });
+  const currency = state.walletCurrency || "USD";
+  const earned = sum(state.earnings, function (item) { return item.status === "available" && (item.currency || "USD") === currency; });
   const reserved = sum(state.withdrawals, function (item) {
-    return ["pending", "processing", "paid"].includes(item.status) && (item.currency || "USD") === "USD";
+    return ["pending", "processing", "paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");
   });
   return Math.max(0, earned - reserved);
 };
@@ -150,6 +152,8 @@ const icon = function (name) {
     settings: '<path d="m19.4 13.5 1.4 1.1-2 3.5-1.7-.7a7.8 7.8 0 0 1-1.8 1l-.3 1.8h-4l-.3-1.8a7.8 7.8 0 0 1-1.8-1l-1.7.7-2-3.5 1.4-1.1a7.5 7.5 0 0 1 0-2l-1.4-1.1 2-3.5 1.7.7a7.8 7.8 0 0 1 1.8-1l.3-1.8h4l.3 1.8a7.8 7.8 0 0 1 1.8 1l1.7-.7 2 3.5-1.4 1.1a7.5 7.5 0 0 1 0 2M13 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/>',
     bell: '<path d="M12 2a6 6 0 0 0-6 6c0 7-3 7-3 9h18c0-2-3-2-3-9a6 6 0 0 0-6-6m-2 18h4a2 2 0 0 1-4 0"/>'
   };
+  outline["sliders-horizontal"] = '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>';
+  filled["sliders-horizontal"] = '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>';
   const normalMarkup = outline[name] || outline.grid;
   const filledMarkup = filled[name] || normalMarkup;
   return '<svg class="icon icon-dual" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="icon-outline">' + normalMarkup + '</g><g class="icon-filled" fill="currentColor" stroke="none">' + filledMarkup + '</g></svg>';
@@ -277,7 +281,7 @@ function shellMarkup() {
   const desktopNav = nav;
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>' + (state.page === "profile" ? '<button class="header-icon-btn" data-action="open-profile-settings" aria-label="Settings" title="Settings">' + icon("settings") + '</button>' : '') + '</div>' +
+    '<div class="topbar-actions"><button class="header-balance" data-action="navigate" data-page="wallet" title="Open wallet" aria-label="Open wallet, available balance">' + money(balance(), state.walletCurrency || "USD") + '</button><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>' + (state.page === "profile" ? '<button class="header-icon-btn" data-action="open-profile-settings" aria-label="Settings" title="Settings">' + icon("sliders-horizontal") + '</button>' : '') + '</div>' +
     
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
@@ -503,7 +507,7 @@ function renderProfilePage() {
   const tabs=[["videos","My videos"],["recent","Recent uploads"],["stories","Stories"]];
   const tabBar='<nav class="creator-profile-tabs" aria-label="Profile content">'+tabs.map(function(t){return '<button class="creator-profile-tab '+(tab===t[0]?'active':'')+'" data-action="profile-tab" data-tab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</nav>';
   const content=tab==="stories"?stories:tab==="recent"?recent:videos;
-  return '<section class="creator-profile-page">'+viewSwitcher+'<div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div><section class="creator-profile-header"><div class="creator-avatar">'+avatar+'</div><div class="creator-identity"><h1>'+esc(name)+'</h1><p>@'+esc(state.user.id.slice(0,8))+' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>'+state.socialStats.followers+'</strong> followers</span><span><strong>'+state.socialStats.following+'</strong> following</span><span><strong>'+state.submissions.length+'</strong> uploads</span></div></div></section><section class="creator-stat-strip"><article><span class="creator-stat-icon">'+icon("wallet")+'</span><small>Total earned</small><strong>'+money(totalEarned,"USD")+'</strong></article><article><span class="creator-stat-icon">'+icon("trophy")+'</span><small>Creator points</small><strong>'+points.toLocaleString("en-US")+'</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">'+icon("video")+'</span><small>Approved videos</small><strong>'+approved.length+'</strong></article></section><section class="creator-profile-content">'+tabBar+'<div class="creator-profile-tab-content">'+content+'</div></section></section>';
+  return '<section class="creator-profile-page">'+viewSwitcher+'<div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div><section class="creator-profile-header"><div class="creator-avatar">'+avatar+'</div><div class="creator-identity"><h1>'+esc(name)+'</h1><p>@'+esc(state.user.id.slice(0,8))+' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>'+state.socialStats.followers+'</strong> followers</span><span><strong>'+state.socialStats.following+'</strong> following</span><span><strong>'+state.submissions.length+'</strong> uploads</span></div></div></section><section class="creator-stat-strip"><button class="creator-wallet-stat" data-action="navigate" data-page="wallet" aria-label="Open wallet"><span class="creator-stat-icon">'+icon("wallet")+'</span><small>Wallet balance</small><strong>'+money(balance(),state.walletCurrency||"USD")+'</strong><em>View wallet &amp; withdrawals →</em></button><article><span class="creator-stat-icon">'+icon("trophy")+'</span><small>Creator points</small><strong>'+points.toLocaleString("en-US")+'</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">'+icon("video")+'</span><small>Approved videos</small><strong>'+approved.length+'</strong></article></section><section class="creator-profile-content">'+tabBar+'<div class="creator-profile-tab-content">'+content+'</div></section></section>';
 }
 function renderSettingsPage() {
   return pageHeading("Settings","")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Profile photo<input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="form-hint">JPG, PNG or WebP · Max 5 MB</small><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
@@ -970,7 +974,8 @@ async function loadData() {
     state.leaderboard = leaderboardResult.data || [];
   }
   const walletCurrency = await supabase.rpc("richgo_wallet_currency");
-  state.usdWalletReady = !walletCurrency.error && walletCurrency.data === "USD";
+  state.walletCurrency = !walletCurrency.error && walletCurrency.data ? String(walletCurrency.data).toUpperCase() : "USD";
+  state.usdWalletReady = state.walletCurrency === "USD";
   const videoSigned = await Promise.all(state.videos.map(async function (video) {
     return [video.id, await signedUrl("reference-videos", video.storage_path)];
   }));
@@ -1545,10 +1550,12 @@ async function dispatchAction(button) {
     state.feedMedia = button.dataset.media || "all";
     state.feedFilter = "all";
     render();
+    requestAnimationFrame(function () { const active = root.querySelector(".feed-chip.active"); if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); });
   } else if (action === "feed-filter") {
     state.feedMedia = "all";
     state.feedFilter = button.dataset.filter || "all";
     render();
+    requestAnimationFrame(function () { const active = root.querySelector(".feed-chip.active"); if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); });
   } else if (action === "focus-search") {
     modal('<span class="eyebrow">DISCOVER RICHGO</span><h2>Search videos</h2><form id="search-form" class="form-stack"><label>Search title or description<input name="query" type="search" value="' + esc(state.search || "") + '" placeholder="Try a creator, topic or style"></label><button class="btn btn-primary btn-full" type="submit">Search</button></form>', false, true);
   } else if (action === "open-withdrawal") {
