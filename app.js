@@ -801,7 +801,7 @@ async function openUploadModal() {
   modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Upload media</h2><p class="panel-intro">Choose a video or photo, add details and submit.</p>' +
     '<form id="video-form" class="form-stack simple-upload-form">' +
       '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("upload-cloud") + '</span><strong>Select video or photo</strong><small>MP4, WebM, MOV · PNG, JPG, WebP</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp" required></label>' +
-      '<label>Title<input name="title" maxlength="140" placeholder="Give your upload a title" required></label>' +
+      '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" placeholder="Give your upload a title" required></label>' +
       '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Describe this content"></textarea></label>' +
       '<label>Reward price (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
       '<label>Thumbnail <span class="optional">Optional · video thumbnail will be generated automatically</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
