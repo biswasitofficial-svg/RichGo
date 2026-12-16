@@ -32,7 +32,8 @@ const state = {
   submissionPreviewUrl: "",
   search: "",
   loading: false,
-  usdWalletReady: false
+  usdWalletReady: false,
+  feedFilter: "all"
 };
 
 const esc = function (value) {
@@ -318,11 +319,19 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  const heading = pageHeading(state.isAdmin ? "Reference videos" : "Explore video tasks",
-    state.isAdmin ? "Upload references, add instructions and set rewards." : "Find a reference you love and turn it into your next submission.",
-    state.isAdmin ? '<button class="btn btn-primary" data-action="open-upload">' + icon("plus") + ' Add reference video</button>' : '');
-  return heading + '<section class="section-block"><div class="toolbar"><div class="search-box"><span>⌕</span><input id="video-search" type="search" placeholder="Search reference videos…" value="' + esc(state.search) + '"></div>' +
-    '<span class="muted-text">' + state.videos.length + ' ' + (state.videos.length === 1 ? "video" : "videos") + '</span></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
+  return '<section class="feed-heading"><div><span class="eyebrow">R!CHGO FEED</span><h1>Discover videos</h1><p>Pick a video. Recreate it. Earn USD rewards.</p></div><button class="feed-search-btn" data-action="focus-search" aria-label="Search videos">⌕</button></section>' +
+    '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
+      [['all','For you'],['new','New'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
+    '</div><section class="feed-section"><div class="feed-section-title"><h2>Shorts</h2><span>' + state.videos.length + ' videos</span></div>' +
+    '<div class="toolbar feed-toolbar"><div class="search-box"><span>⌕</span><input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
+    (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
+    '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
+}
+function renderCreatePage() {
+  if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
+  const items = state.videos.filter(function (video) { return video.status === "published" && !getVideoSubmission(video.id); });
+  return '<section class="create-page-head"><span class="eyebrow">CREATE STUDIO</span><h1>Ready to recreate?</h1><p>Choose a reference below, then record with your camera or upload your video.</p></section>' +
+    (items.length ? '<div class="create-task-list">' + items.map(function(video){ return '<article class="create-task-row">' + videoCard(video) + '<button class="btn btn-primary btn-full" data-action="open-video" data-id="' + esc(video.id) + '">Create this video</button></article>'; }).join('') + '</div>' : emptyState("You're all caught up", "No new tasks are available right now. Check back soon.", '<button class="btn btn-soft" data-action="navigate" data-page="videos">Explore feed</button>'));
 }
 function renderUserSubmissions() {
   if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video, watch the task and record or upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
@@ -424,13 +433,13 @@ function renderProfilePage() {
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
-  if (state.page === "videos") return renderVideosPage();
+  if (state.page === "videos") return renderVideosPage();\n  if (state.page === "create") return renderCreatePage();
   if (state.page === "submissions") return renderSubmissionsPage();
   if (state.page === "wallet") return renderWalletPage();
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
   if (state.page === "earnings" && state.isAdmin) return renderEarningsPage();
   if (state.page === "members" && state.isAdmin) return renderMembersPage();
-  if (state.page === "profile" && !state.isAdmin) return renderProfilePage();
+  if (state.page === "profile") return renderProfilePage();
   state.page = state.isAdmin ? "overview" : "videos";
   return renderPageContent();
 }
