@@ -4425,3 +4425,18 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
   .inbox-fullscreen .inbox-reply-form{left:10px!important;right:10px!important;bottom:8px!important}
   .inbox-fullscreen .inbox-message-list{padding-bottom:82px!important}
 }
+
+
+/* Pin the Inbox chat composer directly above the fixed bottom navigation */
+@media(max-width:820px){
+  .inbox-fullscreen .inbox-reply-form{
+    position:fixed!important;
+    left:10px!important;right:10px!important;
+    bottom:calc(68px + env(safe-area-inset-bottom) + 8px)!important;
+    z-index:130!important;
+    margin:0!important;
+  }
+  .inbox-fullscreen .inbox-message-list{
+    padding-bottom:calc(68px + env(safe-area-inset-bottom) + 78px)!important;
+  }
+}
