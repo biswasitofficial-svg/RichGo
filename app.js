@@ -692,6 +692,9 @@ function savePreferences() {
 function render() {
   applyPreferences();
   if (!state.user || state.authMode === "reset") { root.innerHTML = authMarkup(); return; }
+  const currentRoute=history.state&&history.state.richgoRoute;
+  const nextRoute=getAppRoute();
+  if(currentRoute&&JSON.stringify(currentRoute)!==JSON.stringify(nextRoute)) pushAppRoute(nextRoute);
   saveAppRoute();
   if (state.detailVideoId) { root.innerHTML = renderCreatorDetailPage(); return; }
   root.innerHTML = shellMarkup();
@@ -1160,7 +1163,14 @@ async function acceptSession(session) {
     await loadProfile();
     await loadData();
     restoreSavedAppRoute();
-    try{history.replaceState({richgoRoute:getAppRoute()},"",location.href);history.pushState({richgoRoute:getAppRoute(),richgoBackGuard:true},"",location.href);}catch(error){}
+    try {
+      if(history.state&&history.state.richgoRoute) {
+        history.replaceState(Object.assign({},history.state,{richgoRoute:getAppRoute()}),"",location.href);
+      } else {
+        history.replaceState({richgoRoute:getAppRoute(),richgoBackGuard:true},"",location.href);
+        history.pushState({richgoRoute:getAppRoute()},"",location.href);
+      }
+    } catch(error) {}
     render();
   } catch (error) {
     console.error(error);
