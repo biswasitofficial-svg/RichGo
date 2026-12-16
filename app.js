@@ -770,8 +770,12 @@ async function openSubmissionModal(id) {
   const video = state.videos.find(function (row) { return row.id === item.video_id; });
   const profile = state.profiles.find(function (row) { return row.id === item.user_id; });
   const url = state.submissionUrls[id];
+  const preview = !url ? '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>' :
+    (item.media_type === "image" ? '<img class="protected-image" src="' + esc(url) + '" alt="Creator image submission">' :
+    '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload" playsinline preload="metadata"></video>');
+  const adminActions = state.isAdmin && url ? '<div class="admin-modal-tools"><a class="btn btn-soft btn-small" href="' + esc(url) + '" download="richgo-submission">Download</a><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
   modal('<span class="eyebrow">SUBMISSION DETAILS</span><h2>' + esc(video ? video.title : "Creator submission") + '</h2>' +
-    '<div class="modal-player">' + (url ? '<video class="video-player" src="' + esc(url) + '" controls playsinline preload="metadata"></video>' : '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>') + '</div>' +
+    '<div class="modal-player protected-media">' + preview + '</div>' + adminActions +
     '<div class="task-detail-grid"><div><span class="detail-label">CREATOR</span><strong>' + esc(profile && profile.full_name || "You") + '</strong></div><div><span class="detail-label">SUBMITTED</span><strong>' + esc(dateText(item.created_at)) + '</strong></div></div>' +
     '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p><h3>Review status</h3>' + statusBadge(item.status) +
     (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div>', true);
@@ -1394,6 +1398,22 @@ async function dispatchAction(button) {
     if (!state.isAdmin) return;
     const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
     if(v&&u&&navigator.share) await navigator.share({title:v.title,url:u}); else if(u&&navigator.clipboard){await navigator.clipboard.writeText(u);toast("Media link copied.","success");}
+  } else if (action === "share-submission") {
+    if (!state.isAdmin) return;
+    const u=state.submissionUrls[button.dataset.id];
+    if(u&&navigator.share) await navigator.share({title:"RichGo creator submission",url:u});
+    else if(u&&navigator.clipboard) { await navigator.clipboard.writeText(u); toast("Submission link copied.","success"); }
+  } else if (action === "capture-submission") {
+    if (!state.isAdmin) return;
+    const item=state.submissions.find(function(x){return x.id===button.dataset.id;});
+    const u=state.submissionUrls[button.dataset.id];
+    if(item&&u&&item.media_type==="image") {
+      const im=new Image(); im.onload=function(){const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const a=document.createElement("a");a.download="richgo-submission-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}; im.src=u;
+    } else {
+      const p=root.querySelector(".modal-player video");
+      if(p&&p.readyState>=2){const cv=document.createElement("canvas");cv.width=p.videoWidth;cv.height=p.videoHeight;cv.getContext("2d").drawImage(p,0,0);const a=document.createElement("a");a.download="richgo-submission-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}
+      else toast("Play the submission first, then capture a frame.","info");
+    }
   } else if (action === "capture-media") {
     if (!state.isAdmin) return;
     const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
