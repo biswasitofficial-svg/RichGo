@@ -1378,3 +1378,51 @@ a:hover .icon-dual{transform:scale(1.06)}
  .leaderboard-row .btn{min-height:29px;padding:0 10px;font-size:10px}
  .leader-you-tag{font-size:9px;padding:4px 7px}
 }
+
+
+/* Leaderboard refresh — reference-inspired podium with RichGo brand blue */
+.leaderboard-page{max-width:980px;padding:10px 0 38px;color:#f5f7fb}
+.leaderboard-page-head{align-items:center;padding:12px 0 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.leaderboard-page-head h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px}
+.leaderboard-page .eyebrow{color:#8dbaff}
+.leaderboard-live-tag{background:rgba(57,121,237,.13);color:#9bc3ff}
+.leaderboard-live-tag i{background:#3979ed;box-shadow:0 0 9px rgba(57,121,237,.7)}
+.leaderboard-podium{display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,4vw,38px);padding:34px 12px 30px;margin:8px 0 22px}
+.leaderboard-podium-card{width:min(29%,190px);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-width:0}
+.leaderboard-podium-avatar{position:relative;width:clamp(76px,13vw,126px);height:clamp(76px,13vw,126px);display:grid;place-items:center;border-radius:50%;border:4px solid #3979ed;background:linear-gradient(145deg,#244a7c,#101827);box-shadow:0 0 0 5px rgba(57,121,237,.12),0 12px 32px rgba(0,0,0,.3);color:#dbeafe;font-size:clamp(25px,5vw,42px);font-weight:850}
+.leaderboard-podium-1 .leaderboard-podium-avatar{width:clamp(94px,16vw,150px);height:clamp(94px,16vw,150px);border-color:#8dbaff;box-shadow:0 0 0 6px rgba(57,121,237,.18),0 14px 36px rgba(0,0,0,.35)}
+.leaderboard-podium-2{order:-1}
+.leaderboard-podium-2 .leaderboard-podium-avatar{border-color:#6f9bd4}
+.leaderboard-podium-3 .leaderboard-podium-avatar{border-color:#4779b7}
+.leaderboard-podium-avatar span{position:absolute;right:0;bottom:-5px;min-width:28px;height:28px;padding:0 7px;display:grid;place-items:center;border:2px solid #101318;border-radius:50%;background:#3979ed;color:white;font-size:12px;font-weight:850}
+.leaderboard-podium-1 .leaderboard-podium-avatar span{background:#8dbaff;color:#10264a}
+.leaderboard-podium-card>strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5f7fb;font-size:clamp(12px,2vw,15px)}
+.leaderboard-podium-card>b{color:#9bc3ff;font-size:13px}
+.leaderboard-panel{margin-top:8px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.leaderboard-panel-head{padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.leaderboard-panel-head h2{font-size:21px}
+.leaderboard-sort-label{color:#9bc3ff}
+.leaderboard-sort-label .icon{color:#8dbaff}
+.leaderboard-list{gap:9px;margin-top:14px}
+.leaderboard-row{min-height:76px;padding:12px 15px;border:1px solid rgba(255,255,255,.055);border-radius:17px;background:#20242b;gap:13px}
+.leaderboard-row:hover{background:#252c36;border-color:rgba(57,121,237,.24)}
+.leaderboard-row .leader-rank{width:24px;flex-basis:24px;color:#9bc3ff}
+.leaderboard-row .leader-avatar{width:48px;height:48px;flex-basis:48px;border-radius:50%;background:linear-gradient(145deg,#3979ed,#17365f);border:2px solid rgba(141,186,255,.35);color:white}
+.leaderboard-row .leader-amount{color:#9bc3ff}
+.leaderboard-row .btn-primary{background:#3979ed;color:#fff;border-color:#3979ed}
+.leaderboard-row .btn-primary:hover{background:#2865d8}
+.leaderboard-row .btn-soft{background:rgba(57,121,237,.14);color:#9bc3ff;border-color:rgba(57,121,237,.3)}
+.leaderboard-row .leader-you-tag{background:rgba(57,121,237,.18);color:#9bc3ff}
+.leaderboard-footnote{color:#858f9e}
+.leader-empty-icon{background:rgba(57,121,237,.16);color:#8dbaff}
+@media(max-width:760px){
+ .leaderboard-page{padding:5px 10px 28px}
+ .leaderboard-page-head{align-items:flex-start}
+ .leaderboard-podium{gap:8px;padding:28px 0 24px;margin-bottom:15px}
+ .leaderboard-podium-card{gap:7px}
+ .leaderboard-podium-card>b{font-size:11px}
+ .leaderboard-panel-head h2{font-size:18px}
+ .leaderboard-row{min-height:70px;padding:10px 9px;gap:8px}
+ .leaderboard-row .leader-rank{width:19px;flex-basis:19px;font-size:11px}
+ .leaderboard-row .leader-avatar{width:40px;height:40px;flex-basis:40px}
+}
