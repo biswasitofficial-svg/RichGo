@@ -486,7 +486,7 @@ function renderProfilePage() {
   const points = approved.length * 100;
   const tab = state.profileTab || "home";
   const name = state.profile && state.profile.full_name || "RichGo Creator";
-  const viewSwitcher = state.isAdminAccount ? '<section class="admin-view-switcher"><div><span class="eyebrow">PREVIEW MODE</span><strong>' + (state.adminViewAsUser ? "User view is active" : "Admin view is active") + '</strong><small>' + (state.adminViewAsUser ? "You are seeing the app as a regular creator." : "Switch to see exactly what creators see.") + '</small></div><button class="btn ' + (state.adminViewAsUser ? "btn-primary" : "btn-soft") + '" data-action="toggle-admin-view" aria-pressed="' + (state.adminViewAsUser ? "true" : "false") + '">' + (state.adminViewAsUser ? "Switch to Admin" : "Switch to User") + '</button></section>';
+  const viewSwitcher = state.isAdminAccount ? '<section class="admin-view-switcher"><div><span class="eyebrow">PREVIEW MODE</span><strong>' + (state.adminViewAsUser ? "User view is active" : "Admin view is active") + '</strong><small>' + (state.adminViewAsUser ? "You are seeing the app as a regular creator." : "Switch to see exactly what creators see.") + '</small></div><button class="btn ' + (state.adminViewAsUser ? "btn-primary" : "btn-soft") + '" data-action="toggle-admin-view" aria-pressed="' + (state.adminViewAsUser ? "true" : "false") + '">' + (state.adminViewAsUser ? "Switch to Admin" : "Switch to User") + '</button></section>' : "";
   const avatar = state.profile && state.profile.avatar_url
     ? '<img src="' + esc(state.profile.avatar_url) + '" alt="' + esc(name) + '">'
     : '<img src="/assets/mark.svg" alt="RichGo logo">';
