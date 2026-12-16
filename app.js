@@ -944,17 +944,16 @@ async function createImageTask(form) {
   } finally { setBusy(form,false); }
 }
 async function openUploadModal() {
-  modal('<span class="eyebrow">RICHGO STUDIO · VIDEO TASK</span><h2>Publish a video task</h2><p class="panel-intro">This form accepts video files only. Photos use the separate Image Studio.</p>' +
-    '<form id="video-form" class="form-stack simple-upload-form">' +
+  modal('<span class="eyebrow">RICHGO STUDIO · VIDEO TASK</span><h2>Publish a video task</h2><p class="panel-intro">Upload a video file, or add an online reference link. Link publishing is admin-only.</p>' +
+    '<form id="video-form" class="form-stack simple-upload-form admin-video-form">' +
       '<input type="hidden" name="media_type" value="video">' +
-      '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("video") + '</span><strong>Select a video</strong><small>MP4, WebM or MOV · maximum 1 GB</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>' +
-      '<label>Or use an external video URL<input name="external_video_url" type="url" placeholder="https://…"></label>' +
-      '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" placeholder="Give your video a title" required></label>' +
-      '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Describe this video task"></textarea></label>' +
-      '<label>Instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators do?"></textarea></label>' +
-      '<label>Reward price (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
-      '<label>Thumbnail <span class="optional">Optional · video thumbnail</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
-      '<label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label>' +
+      '<label class="upload-dropzone admin-video-dropzone"><span class="upload-drop-icon">' + icon("video") + '</span><strong>Choose video from device</strong><small>MP4, WebM or MOV · up to 1 GB</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>' +
+      '<div class="upload-selected-preview" hidden></div>' +
+      '<div class="admin-video-link"><span class="detail-label">ADMIN-ONLY ONLINE REFERENCE</span><label>Embed video URL<input name="external_video_url" type="url" placeholder="Paste YouTube or supported video link"></label><small>Creators can watch supported links embedded in RichGo. Members cannot submit links.</small></div>' +
+      '<div class="admin-video-fields"><label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label></div>' +
+      '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>' +
+      '<label>Creator instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators recreate?"></textarea></label>' +
+      '<div class="admin-video-fields"><label>Thumbnail <span class="optional">Optional</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
       '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
       '<button class="btn btn-primary btn-full" type="submit">Publish video task</button></form>', true, true);
 }
@@ -1013,43 +1012,54 @@ function uploadProgress(form, percent, label) {
   if (value) value.textContent = percent.toFixed(0) + "%";
   if (bar) bar.style.width = percent + "%";
 }
-async function uploadVideoFile(bucket, path, file, form, label) {
+async function uploadVideoFile(bucket, path, file, form, label, allowDirectFallback) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Your sign-in session has expired. Please sign in again.");
   const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
   const endpoint = "https://" + projectRef + ".storage.supabase.co/storage/v1/upload/resumable";
-  await new Promise(function (resolve, reject) {
-    const upload = new tus.Upload(file, {
-      endpoint: endpoint,
-      retryDelays: [0, 3000, 5000, 10000, 20000],
-      headers: {
-        authorization: "Bearer " + session.access_token,
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-        "x-upsert": "false"
-      },
-      uploadDataDuringCreation: true,
-      removeFingerprintOnSuccess: true,
-      metadata: {
-        bucketName: bucket,
-        objectName: path,
-        contentType: getVideoMimeType(file) || "video/mp4",
-        cacheControl: "3600"
-      },
-      chunkSize: 6 * 1024 * 1024,
-      onError: function (error) { reject(error); },
-      onProgress: function (bytesUploaded, bytesTotal) {
-        uploadProgress(form, bytesTotal ? (bytesUploaded / bytesTotal) * 100 : 0, label);
-      },
-      onSuccess: function () {
-        uploadProgress(form, 100, label);
-        resolve();
-      }
+  try {
+    await new Promise(function (resolve, reject) {
+      const upload = new tus.Upload(file, {
+        endpoint: endpoint,
+        retryDelays: [0, 1500, 3000, 6000, 10000],
+        headers: {
+          authorization: "Bearer " + session.access_token,
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          "x-upsert": "false"
+        },
+        uploadDataDuringCreation: true,
+        removeFingerprintOnSuccess: true,
+        metadata: {
+          bucketName: bucket,
+          objectName: path,
+          contentType: getVideoMimeType(file) || "video/mp4",
+          cacheControl: "3600"
+        },
+        chunkSize: 6 * 1024 * 1024,
+        onError: function (error) { reject(error); },
+        onProgress: function (bytesUploaded, bytesTotal) {
+          uploadProgress(form, bytesTotal ? (bytesUploaded / bytesTotal) * 100 : 0, label);
+        },
+        onSuccess: function () {
+          uploadProgress(form, 100, label);
+          resolve();
+        }
+      });
+      upload.findPreviousUploads().then(function (previousUploads) {
+        if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
+        upload.start();
+      }).catch(reject);
     });
-    upload.findPreviousUploads().then(function (previousUploads) {
-      if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
-      upload.start();
-    }).catch(reject);
-  });
+  } catch (tusError) {
+    if (!allowDirectFallback || file.size > 50 * 1024 * 1024) throw tusError;
+    uploadProgress(form, 8, "Switching to direct upload…");
+    const direct = await supabase.storage.from(bucket).upload(path, file, {
+      cacheControl: "3600", upsert: false,
+      contentType: getVideoMimeType(file) || file.type || "video/mp4"
+    });
+    if (direct.error) throw new Error("Resumable upload failed (" + (tusError.message || "network error") + "). Direct upload also failed: " + direct.error.message);
+    uploadProgress(form, 100, label);
+  }
 }
 async function loadProfile() {
   if (!state.user) return;
@@ -1356,7 +1366,8 @@ async function createVideo(form) {
   const isImage = false;
   const thumb = data.get("thumbnail_file");
   const externalUrl = String(data.get("external_video_url") || "").trim();
-  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video file or enter an external video URL.");
+  if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video file or add an admin-only online reference link.");
+  if (file instanceof File && file.size > 0 && externalUrl) throw new Error("Choose either a video file or an online reference link, not both.");
   if (file instanceof File && !getVideoMimeType(file)) throw new Error("This is the video uploader. Choose MP4, WebM or MOV. Use Image Studio for photos.");
   if (file instanceof File && file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   if (externalUrl) {
@@ -1392,7 +1403,7 @@ async function createVideo(form) {
         const up = await supabase.storage.from("reference-videos").upload(uploadedVideoPath, file, {cacheControl:"3600",upsert:false,contentType:file.type});
         if (up.error) throw up.error;
       } else {
-        await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading video");
+        await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading video", true);
       }
     }
     let thumbnail = thumb instanceof File && thumb.size > 0 ? thumb : null;
