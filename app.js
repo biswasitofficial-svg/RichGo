@@ -26,6 +26,7 @@ const state = {
   earnings: [],
   withdrawals: [],
   profiles: [],
+  leaderboard: [],
   videoUrls: {},
   thumbnailUrls: {},
   submissionUrls: {},
@@ -103,7 +104,14 @@ const icon = function (name) {
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
-    refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>'
+    refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/>',
+    house: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/>',
+    "plus-circle": '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    "user-round": '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    medal: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>',
+    wallet: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h2"/>'
+
   };
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.grid) + '</svg>';
 };
@@ -224,11 +232,11 @@ function pageHeading(title, subtitle, action) {
 }
 function shellMarkup() {
   const nav = state.isAdmin
-    ? navItem("overview", "Home", "grid") + navItem("videos", "Videos", "video") + navItem("create", "Create", "plus") + navItem("withdrawals", "Payouts", "wallet") + navItem("profile", "Profile", "user")
-    : navItem("videos", "Home", "grid") + navItem("create", "Create", "plus") + navItem("wallet", "Wallet", "wallet") + navItem("profile", "Profile", "user");
+    ? navItem("overview", "Home", "grid") + navItem("videos", "Videos", "video") + navItem("create", "Create", "plus-circle") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round")
+    : navItem("videos", "Home", "house") + navItem("create", "Create", "plus-circle") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round");
   const desktopNav = state.isAdmin
-    ? navItem("overview", "Overview", "grid") + navItem("videos", "Videos", "video") + navItem("submissions", "Submissions", "list") + navItem("withdrawals", "Withdrawals", "wallet") + navItem("earnings", "Earnings", "wallet") + navItem("members", "Members", "users")
-    : navItem("videos", "Explore", "video") + navItem("submissions", "Submissions", "list") + navItem("wallet", "Wallet", "wallet") + navItem("profile", "Profile", "user");
+    ? navItem("overview", "Overview", "grid") + navItem("videos", "Videos", "video") + navItem("submissions", "Submissions", "list") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("withdrawals", "Withdrawals", "wallet") + navItem("earnings", "Earnings", "wallet") + navItem("members", "Members", "users")
+    : navItem("videos", "Explore", "house") + navItem("submissions", "Submissions", "list") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round");
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="feed-search-btn desktop-search" data-action="focus-search" aria-label="Search videos">⌕</button><div class="topbar-user"><button class="avatar avatar-button" data-action="navigate" data-page="profile" aria-label="Open profile">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</button><button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div></div>' +
@@ -412,13 +420,27 @@ function renderMembersPage() {
     '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Joined</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No members yet", "New accounts will appear here.")) + '</section>';
 }
 function renderProfilePage() {
-  return pageHeading("Your profile", "Keep your account details up to date.") +
+  return pageHeading("Your profile", "Your creator account, wallet and personal details.") +
     '<section class="profile-layout"><div class="profile-card"><div class="profile-avatar">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</div>' +
-      '<h2>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</h2><p>' + esc(state.user.email) + '</p><span class="status-badge status-open">' + (state.isAdmin ? "Administrator" : "Creator account") + '</span></div>' +
+      '<h2>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</h2><p>' + esc(state.user.email) + '</p><span class="status-badge status-open">' + (state.isAdmin ? "Administrator" : "Creator account") + '</span>' +
+      '<button class="profile-wallet-link" type="button" data-action="navigate" data-page="wallet"><span class="profile-wallet-icon">' + icon("wallet") + '</span><span><strong>My Wallet</strong><small>Available balance · USD</small></span><b>' + money(balance(), "USD") + '</b><span class="profile-wallet-chevron">›</span></button></div>' +
       '<div class="panel"><h2>Account information</h2><p class="panel-intro">Your email address is used for sign-in and cannot be changed here.</p>' +
       '<form id="profile-form" class="form-stack"><label>Full name<input name="full_name" type="text" maxlength="80" value="' + esc(state.profile && state.profile.full_name || "") + '" required></label>' +
       '<label>Email address<input type="email" value="' + esc(state.user.email) + '" disabled></label>' +
       '<button class="btn btn-primary" type="submit">Save profile</button></form></div></section>';
+}
+function renderLeaderboardPage() {
+  const rows = state.leaderboard.map(function (member, index) {
+    const rank = index + 1;
+    const rankClass = rank <= 3 ? "leader-rank leader-rank-top leader-rank-" + rank : "leader-rank";
+    const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
+    return '<article class="leaderboard-row"><span class="' + rankClass + '">' + (rank <= 3 ? icon("medal") : rank) + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + (rank === 1 ? "Top creator" : "Creator") + '</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong></article>';
+  }).join("");
+  return pageHeading("Leaderboard", "See how the RichGo creator community is earning.") +
+    '<section class="leaderboard-hero"><div class="leaderboard-hero-icon">' + icon("trophy") + '</div><span class="eyebrow">CREATOR COMMUNITY</span><h2>Creators are making moves.</h2><p>Earn rewards by recreating videos and climb the leaderboard.</p></section>' +
+    '<section class="leaderboard-panel"><div class="section-heading"><div><h2>Top creators</h2><p>Ranked by approved USD rewards earned.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></div>' +
+    (rows ? '<div class="leaderboard-list">' + rows + '</div>' : '<div class="leaderboard-empty"><span class="leader-empty-icon">' + icon("trophy") + '</span><strong>The leaderboard is warming up</strong><p>Once creators receive approved rewards, their progress will appear here.</p></div>') +
+    '<p class="leaderboard-footnote">Only first names and last initials are shown. Earnings reflect approved rewards, not pending submissions.</p></section>';
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
@@ -426,6 +448,7 @@ function renderPageContent() {
   if (state.page === "create") return renderCreatePage();
   if (state.page === "submissions") return renderSubmissionsPage();
   if (state.page === "wallet") return renderWalletPage();
+  if (state.page === "leaderboard") return renderLeaderboardPage();
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
   if (state.page === "earnings" && state.isAdmin) return renderEarningsPage();
   if (state.page === "members" && state.isAdmin) return renderMembersPage();
@@ -704,6 +727,13 @@ async function loadData() {
   state.earnings = results[2].data || [];
   state.withdrawals = results[3].data || [];
   state.profiles = results[4].data || [];
+  const leaderboardResult = await supabase.rpc("richgo_public_leaderboard");
+  if (leaderboardResult.error) {
+    console.warn("RichGo leaderboard is unavailable until its database migration is applied:", leaderboardResult.error);
+    state.leaderboard = [];
+  } else {
+    state.leaderboard = leaderboardResult.data || [];
+  }
   const walletCurrency = await supabase.rpc("richgo_wallet_currency");
   state.usdWalletReady = !walletCurrency.error && walletCurrency.data === "USD";
   const videoSigned = await Promise.all(state.videos.map(async function (video) {
