@@ -4347,3 +4347,34 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .leaderboard-my-rank>strong{font-size:13px}
 .leaderboard-not-ranked>span{font-size:12px}
 .leaderboard-position{font-size:13px}
+
+
+/* RichGo global palette: 90% near-black surfaces, 10% brand blue accents */
+:root{
+  color-scheme:dark;
+  --ink:#f4f6fa;--muted:#a0a8b5;--soft-muted:#737d8d;--line:#20242c;
+  --surface:#0b0d11;--canvas:#050608;--purple:#3979ed;--purple-dark:#2865d8;
+  --purple-soft:rgba(57,121,237,.12);--shadow:0 16px 42px rgba(0,0,0,.42)
+}
+html,body{background:#050608!important;color:#f4f6fa}
+.app-frame,.main-content,.page-content,.page-shell,.content-area,.app-shell{background:#050608!important;color:#f4f6fa}
+.topbar,.bottom-nav,.nav-bar,.app-header{background:#050608!important;border-color:#171b22!important;box-shadow:none!important}
+.card,.panel,.modal-card,.settings-card,.wallet-card,.leaderboard-top-card,.leaderboard-my-rank,
+.inbox-fullscreen,.creator-card,.profile-card,.video-card,.photo-card,.upload-card,.stat-card{
+  background:#0b0d11!important;border-color:#20242c!important;color:#f4f6fa
+}
+input,select,textarea,.form-stack input,.form-stack select,.form-stack textarea{
+  color:#f4f6fa!important;background:#0b0d11!important;border-color:#252b35!important
+}
+input::placeholder,textarea::placeholder{color:#778191!important}
+button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:#fff!important}
+.btn-soft,.auth-state-icon,.auth-alert:not(.auth-alert-success):not(.auth-alert-error){background:rgba(57,121,237,.12)!important;color:#82adff!important;border-color:rgba(57,121,237,.24)!important}
+.auth-shell,.auth-panel,.auth-card,.auth-tabs{background:#050608!important;color:#f4f6fa!important}
+.auth-card{border-color:#20242c!important;box-shadow:0 18px 48px rgba(0,0,0,.4)!important}
+.auth-tabs{border:1px solid #20242c!important}
+.auth-tab.active{background:#3979ed!important;color:#fff!important}
+.nav-item{color:#8b95a5!important}
+.nav-item.active,.nav-item[aria-current=page]{color:#3979ed!important}
+.leaderboard-top-card.rank-1{background:linear-gradient(155deg,rgba(57,121,237,.16),#0b0d11 58%)!important;border-color:rgba(57,121,237,.42)!important}
+.leaderboard-self-row{background:rgba(57,121,237,.09)!important}
+/* Keep blue limited to controls, active states and small brand details. */
