@@ -2504,3 +2504,45 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
     bottom:0!important;
   }
 }
+
+
+/* Admin Create and upload dialogs use the same safe, scrollable mobile sheet as the user flow */
+.modal-sheet-backdrop{
+  z-index:110!important;
+  align-items:flex-end!important;
+  justify-content:center!important;
+  padding:12px 12px calc(76px + env(safe-area-inset-bottom))!important;
+  overflow-y:auto!important;
+}
+.modal-sheet{
+  width:min(100%,560px)!important;
+  max-height:calc(100dvh - 108px - env(safe-area-inset-bottom))!important;
+  margin:0 auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  padding:22px 18px 18px!important;
+  flex:0 1 auto!important;
+}
+.modal-sheet .create-menu-list,
+.modal-sheet .create-suggested-list{width:100%!important}
+.modal-sheet .create-menu-option{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  width:100%!important;
+  min-height:64px!important;
+  text-align:left!important;
+}
+.modal-sheet .create-menu-option>span:nth-child(2){min-width:0;flex:1}
+.modal-sheet .create-menu-option small{display:block;line-height:1.4;white-space:normal}
+@media(max-width:760px){
+  .modal-sheet-backdrop{
+    padding:10px 10px calc(76px + env(safe-area-inset-bottom))!important;
+  }
+  .modal-sheet{
+    max-height:calc(100dvh - 100px - env(safe-area-inset-bottom))!important;
+    padding:21px 16px 16px!important;
+    border-radius:22px 22px 18px 18px!important;
+  }
+}
