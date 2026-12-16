@@ -696,19 +696,20 @@ async function openVideoModal(id) {
     followTools + adminTools + userForm, true);
 }
 async function openUploadModal() {
-  modal('<span class="eyebrow">ADMIN WORKSPACE</span><h2>Add a reference video</h2><p class="panel-intro">Upload a reference or add a supported external video link. Set the reward before publishing.</p>' +
+  modal('<span class="eyebrow">OFFICIAL ADMIN · VIDEO STUDIO</span><h2>Upload a RichGo video</h2><p class="panel-intro">Choose a video from your phone, add its details, then publish it to the RichGo feed.</p>' +
+    '<div class="upload-howto"><strong>Quick upload guide</strong><span>1. Tap “Choose file” and select an MP4, WebM or MOV video.</span><span>2. Add a title and set the creator reward.</span><span>3. Select “Publish now” to show it on the home feed, or save it as a draft.</span><span>4. Keep this page open until the upload reaches 100%.</span></div>' +
     '<form id="video-form" class="form-stack">' +
-      '<label>Video title<input name="title" maxlength="140" placeholder="e.g. Product showcase transition" required></label>' +
-      '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Briefly describe the task"></textarea></label>' +
-      '<label>Creator instructions<textarea name="instructions" rows="3" maxlength="2000" placeholder="Explain what the creator should recreate"></textarea></label>' +
+      '<label>Video title<input name="title" maxlength="140" placeholder="Give your video a clear title" required></label>' +
+      '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="What is this video about?"></textarea></label>' +
+      '<label>Creator instructions<textarea name="instructions" rows="3" maxlength="2000" placeholder="Explain what creators should recreate"></textarea></label>' +
       '<div class="form-two"><label>Reward amount (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label>' +
-      '<label>Initial status<select name="status"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label></div>' +
-      '<label>Upload reference video <span class="optional">(MP4, WebM or MOV)</span><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime"></label>' +
-      '<label>Or external video URL <span class="optional">(YouTube / Vimeo / direct link)</span><input name="external_video_url" type="url" placeholder="https://…"></label>' +
-      '<label>Thumbnail image <span class="optional">(optional)</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
-      '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading reference video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
-      '<button class="btn btn-primary btn-full" type="submit">Save reference video</button>' +
-      '<small class="form-hint">A video file or external URL is required. Upload limits are also subject to your Supabase plan.</small>' +
+      '<label>Publish setting<select name="status"><option value="draft">Save as draft</option><option value="published">Publish now</option></select></label></div>' +
+      '<label class="upload-file-field">Choose video file <span class="optional">MP4, WebM or MOV · maximum 1 GB</span><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime"></label>' +
+      '<label>Or use an external video URL <span class="optional">(YouTube / Vimeo / direct link)</span><input name="external_video_url" type="url" placeholder="https://…"></label>' +
+      '<label>Thumbnail image <span class="optional">(optional · PNG, JPG or WebP)</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
+      '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
+      '<button class="btn btn-primary btn-full" type="submit">Upload and save video</button>' +
+      '<small class="form-hint">For a phone upload, select the video from Gallery or Files. A video file or external URL is required. Upload time depends on file size and internet speed.</small>' +
     '</form>', true);
 }
 async function openSubmissionModal(id) {
