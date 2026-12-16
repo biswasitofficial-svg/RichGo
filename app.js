@@ -1120,6 +1120,24 @@ async function resendAuthEmail(type) {
   }
   render();
 }
+async function generateVideoThumbnail(file) {
+  return new Promise(function(resolve) {
+    const url = URL.createObjectURL(file), video = document.createElement("video");
+    video.muted = true; video.preload = "metadata";
+    const done = function(blob) { URL.revokeObjectURL(url); resolve(blob || null); };
+    video.onloadeddata = function() { try { video.currentTime = Math.min(1, (video.duration || 2) / 3); } catch (e) { done(null); } };
+    video.onseeked = function() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 360;
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function(blob) { done(blob); }, "image/jpeg", 0.82);
+      } catch (e) { done(null); }
+    };
+    video.onerror = function() { done(null); };
+    video.src = url;
+  });
+}
 async function createVideo(form) {
   const data = new FormData(form);
   const file = data.get("video_file");
@@ -1166,13 +1184,16 @@ async function createVideo(form) {
         await uploadVideoFile("reference-videos", uploadedVideoPath, file, form, "Uploading video");
       }
     }
-    if (thumb instanceof File && thumb.size > 0) {
-      const ext = (thumb.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    let thumbnail = thumb instanceof File && thumb.size > 0 ? thumb : null;
+    if (!thumbnail && isImage) thumbnail = file;
+    if (!thumbnail && !isImage && file instanceof File) thumbnail = await generateVideoThumbnail(file);
+    if (thumbnail) {
+      const ext = thumbnail.type === "image/png" ? "png" : "jpg";
       uploadedThumbPath = videoId + "/" + crypto.randomUUID() + "." + ext;
-      const uploadThumb = await supabase.storage.from("thumbnails").upload(uploadedThumbPath, thumb, {
-        cacheControl: "3600", upsert: false, contentType: thumb.type || "image/jpeg"
+      const uploadThumb = await supabase.storage.from("thumbnails").upload(uploadedThumbPath, thumbnail, {
+        cacheControl: "3600", upsert: false, contentType: thumbnail.type || "image/jpeg"
       });
-      if (uploadThumb.error) throw uploadThumb.error;
+      if (uploadThumb.error) { console.warn("Thumbnail could not be saved:", uploadThumb.error); uploadedThumbPath = ""; }
     }
     const update = await supabase.from("reference_videos").update({
       storage_path: uploadedVideoPath || null,
