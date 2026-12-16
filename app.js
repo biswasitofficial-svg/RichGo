@@ -224,29 +224,15 @@ function pageHeading(title, subtitle, action) {
 }
 function shellMarkup() {
   const nav = state.isAdmin
-    ? navItem("overview", "Overview", "grid") +
-      navItem("videos", "Reference videos", "video") +
-      navItem("submissions", "Submissions", "list") +
-      navItem("withdrawals", "Withdrawals", "wallet") +
-      navItem("earnings", "Earnings", "wallet") +
-      navItem("members", "Members", "users")
-    : navItem("videos", "Explore tasks", "video") +
-      navItem("submissions", "My submissions", "list") +
-      navItem("wallet", "My wallet", "wallet") +
-      navItem("profile", "Profile", "user");
-  return '<div class="app-frame">' +
-    '<header class="topbar"><div class="topbar-inner">' +
-      '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-      '<nav class="main-nav" aria-label="Main navigation">' + nav + '</nav>' +
-      '<div class="topbar-user"><div class="avatar">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</div>' +
-        '<div class="user-meta"><strong>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</strong><span>' + (state.isAdmin ? "Administrator" : "Creator account") + '</span></div>' +
-        '<button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div>' +
-    '</div></header>' +
-    '<main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
-    '<footer class="app-footer"><span>© ' + new Date().getFullYear() + ' RichGo</span><span>Make something worth watching.</span></footer>' +
+    ? navItem("overview", "Home", "grid") + navItem("videos", "Videos", "video") + navItem("create", "Create", "plus") + navItem("withdrawals", "Payouts", "wallet") + navItem("profile", "Profile", "user")
+    : navItem("videos", "Home", "grid") + navItem("create", "Create", "plus") + navItem("wallet", "Wallet", "wallet") + navItem("profile", "Profile", "user");
+  return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
+    '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
+    '<div class="topbar-actions"><button class="feed-search-btn desktop-search" data-action="focus-search" aria-label="Search videos">⌕</button><div class="topbar-user"><button class="avatar avatar-button" data-action="navigate" data-page="profile" aria-label="Open profile">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</button><button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div></div>' +
+    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
+    '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav><footer class="app-footer"><span>© ' + new Date().getFullYear() + ' RichGo</span><span>Create. Recreate. Earn.</span></footer>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
 }
-
 function statCard(label, value, detail, glyph) {
   return '<article class="stat-card"><div class="stat-top"><span>' + label + '</span><span class="stat-icon">' + icon(glyph || "grid") + '</span></div>' +
     '<strong>' + value + '</strong><small>' + detail + '</small></article>';
@@ -278,9 +264,12 @@ function videoCard(video) {
 }
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
-  const items = state.videos.filter(function (video) {
+  let items = state.videos.filter(function (video) {
     return !query || (video.title + " " + video.description).toLowerCase().includes(query);
   });
+  if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+  if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
+  if (state.feedFilter === "submitted") items = items.filter(function(video){return !getVideoSubmission(video.id);});
   if (!items.length) return emptyState("No videos found", query ? "Try another search term." : "New reference tasks will appear here when they are published.");
   return '<div class="video-grid">' + items.map(videoCard).join("") + '</div>';
 }
@@ -323,12 +312,6 @@ function renderVideosPage() {
     '<div class="toolbar feed-toolbar"><div class="search-box"><span>⌕</span><input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
     (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
-}
-function renderCreatePage() {
-  if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
-  const items = state.videos.filter(function (video) { return video.status === "published" && !getVideoSubmission(video.id); });
-  return '<section class="create-page-head"><span class="eyebrow">CREATE STUDIO</span><h1>Ready to recreate?</h1><p>Choose a reference below, then record with your camera or upload your video.</p></section>' +
-    (items.length ? '<div class="create-task-list">' + items.map(function(video){ return '<article class="create-task-row">' + videoCard(video) + '<button class="btn btn-primary btn-full" data-action="open-video" data-id="' + esc(video.id) + '">Create this video</button></article>'; }).join('') + '</div>' : emptyState("You're all caught up", "No new tasks are available right now. Check back soon.", '<button class="btn btn-soft" data-action="navigate" data-page="videos">Explore feed</button>'));
 }
 function renderUserSubmissions() {
   if (!state.submissions.length) return emptyState("No submissions yet", "Choose a reference video, watch the task and record or upload your recreation.", '<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore tasks</button>');
