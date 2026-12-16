@@ -423,26 +423,15 @@ function renderNotificationsPage() {
 }
 
 function renderWalletPage() {
-  const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status) && (item.currency || "USD") === "USD"; });
   const earningRows = state.earnings.map(function (item) {
-    return '<tr><td><strong>' + esc(item.description || "Creator reward") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td></tr>';
+    const source = item.description || "Creator reward";
+    return '<article class="wallet-earning-row"><span class="wallet-earning-icon">' + icon("play-circle") + '</span><span class="wallet-earning-copy"><strong>' + esc(source) + '</strong><small>' + esc(dateText(item.created_at)) + '</small></span><strong class="wallet-earning-amount">+' + money(item.amount, item.currency || "USD") + '</strong></article>';
   }).join("");
-  const withdrawalRows = state.withdrawals.map(function (item) {
-    return '<tr><td><strong>' + esc(item.payment_method.toUpperCase()) + '</strong><small>' + esc(item.account_number) + '</small></td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
-  }).join("");
-  return pageHeading("My wallet", "See your approved rewards and request a withdrawal.") +
-    '<section class="wallet-hero"><div><span class="eyebrow">AVAILABLE TO WITHDRAW</span><strong>' + money(balance(), "USD") + '</strong><p>Pending or processing requests: ' + money(pending, "USD") + '</p></div><div class="wallet-symbol">' + icon("wallet") + '</div></section>' +
-    '<section class="wallet-grid"><div class="panel"><div class="section-heading"><div><h2>Request a withdrawal</h2><p>Choose where you want to receive your payment.</p></div></div>' +
-      '<form id="withdrawal-form" class="form-stack">' +
-        '<label>Amount (USD)<input name="amount" type="number" min="0.01" step="0.01" max="' + balance().toFixed(2) + '" placeholder="0.00" required></label>' +
-        '<label>Payment method<select name="payment_method" required><option value="">Select a method</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bangladesh bank transfer</option><option value="payoneer">Payoneer</option><option value="swift">International bank transfer (SWIFT)</option></select></label>' +
-        '<label>Account number / details<input name="account_number" type="text" minlength="5" maxlength="120" placeholder="Enter your payment account" required></label>' +
-        '<button class="btn btn-primary btn-full" type="submit" ' + (balance() <= 0 || !state.usdWalletReady ? "disabled" : "") + '>Submit withdrawal request</button>' +
-        '<small class="form-hint">You can request any time from your available USD balance. Payouts are currently reviewed and processed manually. International methods require a valid receiving account and may involve provider or bank fees.</small>' +
-      '</form></div><div class="panel"><div class="section-heading"><div><h2>Withdrawal history</h2><p>Recent requests and their status.</p></div></div>' +
-      (withdrawalRows ? '<div class="table-wrap"><table><thead><tr><th>Method</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + withdrawalRows + '</tbody></table></div>' : '<p class="muted-text">No withdrawal requests yet.</p>') +
-    '</div></section><section class="section-block"><div class="section-heading"><div><h2>Reward history</h2><p>Rewards added after your recreations are approved.</p></div></div>' +
-      (earningRows ? '<div class="table-wrap"><table><thead><tr><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody>' + earningRows + '</tbody></table></div>' : '<p class="muted-text">No rewards yet. Your approved tasks will show here.</p>') + '</section>';
+  return pageHeading("My wallet", "Your earnings in one simple place.") +
+    '<section class="wallet-simple-card"><div><span class="eyebrow">AVAILABLE BALANCE</span><strong>' + money(balance(), "USD") + '</strong><small>Ready to withdraw</small></div><span class="wallet-symbol">' + icon("wallet") + '</span></section>' +
+    '<section class="wallet-history"><div class="section-heading"><div><h2>Income history</h2><p>See which videos earned you money.</p></div></div>' +
+    (earningRows ? '<div class="wallet-earning-list">' + earningRows + '</div>' : '<div class="wallet-empty"><span>' + icon("wallet") + '</span><p>Your video earnings will appear here.</p></div>') +
+    '</section><div class="wallet-withdraw-cta"><button class="btn btn-primary btn-full" data-action="open-withdrawal" ' + (balance() <= 0 || !state.usdWalletReady ? "disabled" : "") + '>' + icon("arrow-up-right") + ' Withdraw</button></div>';
 }
 function renderAdminWithdrawals() {
   if (!state.withdrawals.length) return emptyState("No withdrawal requests", "New member requests will appear here.");
@@ -1338,21 +1327,24 @@ async function requestWithdrawal(form) {
   if (!state.usdWalletReady) throw new Error("The USD wallet is not activated yet. Please try again after the wallet migration is applied.");
   const data = new FormData(form);
   const amount = Number(data.get("amount"));
+  const method = String(data.get("payment_method") || "");
+  const account = String(data.get("account_number") || "").trim();
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter a valid amount.");
   if (amount > balance()) throw new Error("The amount is higher than your available balance.");
-  setBusy(form, true, "Sending request…");
+  if (!method || account.length < 5) throw new Error("Enter valid payment account details.");
+  setBusy(form, true, "Submitting…");
   try {
-    const result = await supabase.rpc("request_withdrawal", {
-      p_amount: amount,
-      p_payment_method: String(data.get("payment_method") || ""),
-      p_account_number: String(data.get("account_number") || "").trim()
-    });
+    const result = await supabase.rpc("request_withdrawal", {p_amount:amount,p_payment_method:method,p_account_number:account});
     if (result.error) throw result.error;
+    const thread = await supabase.from("inbox_threads").insert({user_id:state.user.id,subject:"Withdrawal request · " + money(amount,"USD"),thread_type:"order",created_by:state.user.id}).select("*").single();
+    if (thread.error) throw thread.error;
+    const body = "Your withdrawal request has been submitted successfully.\n\nAmount: " + money(amount,"USD") + "\nPayment method: " + method.toUpperCase() + "\nAccount details: " + account + "\nStatus: Pending review\n\nOur team will review your request and update you here. Reply to this message if you need help.";
+    const msg = await supabase.from("inbox_messages").insert({thread_id:thread.data.id,sender_id:state.user.id,body:body});
+    if (msg.error) throw msg.error;
+    state.activeThreadId=thread.data.id;
     await loadData();
-    toast("Withdrawal request submitted.", "success");
-  } finally {
-    setBusy(form, false);
-  }
+    modal('<div class="withdraw-success"><span class="withdraw-success-icon">' + icon("check") + '</span><span class="eyebrow">REQUEST SUBMITTED</span><h2>Withdrawal successful!</h2><p>Your request for <strong>' + money(amount,"USD") + '</strong> is now in review. All payment details and updates are saved in your Inbox.</p><button class="btn btn-primary btn-full" data-action="withdrawal-open-inbox">View in Inbox</button></div>',false,false);
+  } finally { setBusy(form,false); }
 }
 async function updateWithdrawal(button) {
   const id = button.dataset.id;
@@ -1413,6 +1405,11 @@ async function dispatchForm(form, event) {
     if (form.id === "image-task-form") return await createImageTask(form);
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
+    if (form.id === "withdrawal-amount-form") {
+      const amount=Number(new FormData(form).get("amount"));
+      if(!Number.isFinite(amount)||amount<=0||amount>balance())throw new Error("Choose an amount within your available balance.");
+      modal('<span class="eyebrow">PAYMENT DETAILS</span><h2>Where should we send it?</h2><p class="muted-text">Withdrawal amount: <strong>' + money(amount,"USD") + '</strong></p><form id="withdrawal-form" class="form-stack"><input type="hidden" name="amount" value="' + amount + '"><label>Payment method<select name="payment_method" required><option value="">Select a method</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bangladesh bank transfer</option><option value="payoneer">Payoneer</option><option value="swift">International bank transfer (SWIFT)</option></select></label><label>Account details<input name="account_number" type="text" minlength="5" maxlength="120" placeholder="Number or account details" required></label><small class="form-hint">Requests are reviewed and processed manually. You can message the RichGo team from your Inbox.</small><button class="btn btn-primary btn-full" type="submit">Confirm withdrawal</button></form>',false,true);return;
+    }
     if (form.id === "withdrawal-form") return await requestWithdrawal(form);
     if (form.id === "new-support-form") {
       const d=new FormData(form), subject=String(d.get("subject")||"Message to RichGo").trim(), body=String(d.get("body")||"").trim();
@@ -1532,6 +1529,242 @@ async function dispatchAction(button) {
     render();
   } else if (action === "focus-search") {
     modal('<span class="eyebrow">DISCOVER RICHGO</span><h2>Search videos</h2><form id="search-form" class="form-stack"><label>Search title or description<input name="query" type="search" value="' + esc(state.search || "") + '" placeholder="Try a creator, topic or style"></label><button class="btn btn-primary btn-full" type="submit">Search</button></form>', false, true);
+  } else if (action === "open-withdrawal") {
+    modal('<span class="eyebrow">YOUR WALLET</span><h2>Withdraw funds</h2><p class="muted-text">Choose how much you want to withdraw. Available: ' + money(balance(),"USD") + '</p><form id="withdrawal-amount-form" class="form-stack"><label>Select amount (USD)<input name="amount" type="number" min="1" step="0.01" max="' + balance().toFixed(2) + '" placeholder="Enter amount" required></label><div class="withdraw-quick-amounts">' + [25,50,100].filter(function(v){return v<=balance();}).map(function(v){return '<button type="button" class="btn btn-soft btn-small" data-action="withdrawal-pick-amount" data-amount="' + v + '">
+    state.page = button.dataset.page;
+    if (state.page === "notifications") { supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("user_id",state.user.id).is("read_at",null).then(function(){}); state.notifications=state.notifications.map(function(n){return Object.assign({},n,{read_at:n.read_at||new Date().toISOString()});}); }
+    if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
+    state.search = "";
+    render();
+  } else if (action === "select-inbox-thread") {
+    state.activeThreadId=button.dataset.id||""; render();
+    await supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null);
+  } else if (action === "new-support-message") {
+    modal('<span class="eyebrow">RICHGO SUPPORT</span><h2>Message the admin</h2><form id="new-support-form" class="form-stack"><label>Subject<input name="subject" maxlength="140" value="Message to RichGo" required></label><label>Your message<textarea name="body" rows="4" maxlength="5000" required placeholder="How can we help?"></textarea></label><button class="btn btn-primary btn-full" type="submit">Send message</button></form>',false,true);
+  } else if (action === "new-admin-message") {
+    modal('<span class="eyebrow">CREATOR MESSAGING</span><h2>Send a personal message</h2><form id="new-admin-message-form" class="form-stack"><label>Creator<select name="user_id" required><option value="">Choose a creator</option>'+state.profiles.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||shortId(p.id))+'</option>';}).join("")+'</select></label><label>Message type<select name="thread_type"><option value="support">Personal message</option><option value="promotion">Promotion / special offer</option></select></label><label>Subject<input name="subject" maxlength="140" required placeholder="Subject"></label><label>Message<textarea name="body" rows="4" maxlength="5000" required placeholder="Write your message"></textarea></label><button class="btn btn-primary btn-full" type="submit">Send to creator</button></form>',false,true);
+  } else if (action === "open-notification-target") {
+    const n=state.notifications.find(function(x){return x.id===button.dataset.id;});
+    if(n){await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id);if(n.target_page){state.page=n.target_page;render();}}
+  } else if (action === "logout") {
+    await supabase.auth.signOut();
+  } else if (action === "toggle-admin-view") {
+    if (!state.isAdminAccount || !state.user) { toast("Admin access required.", "error"); return; }
+    closeModal();
+    state.adminViewAsUser = !state.adminViewAsUser;
+    state.isAdmin = !state.adminViewAsUser;
+    if (state.adminViewAsUser) {
+      state.submissions = (state.adminAllSubmissions || state.submissions).filter(function(x){return x.user_id === state.user.id;});
+      state.earnings = (state.adminAllEarnings || state.earnings).filter(function(x){return x.user_id === state.user.id;});
+      state.withdrawals = (state.adminAllWithdrawals || state.withdrawals).filter(function(x){return x.user_id === state.user.id;});
+      state.page = "videos";
+    } else {
+      state.submissions = (state.adminAllSubmissions || state.submissions).slice();
+      state.earnings = (state.adminAllEarnings || state.earnings).slice();
+      state.withdrawals = (state.adminAllWithdrawals || state.withdrawals).slice();
+      state.page = "overview";
+    }
+    state.profileTab = "home";
+    state.search = "";
+    render();
+    toast(state.adminViewAsUser ? "User preview enabled." : "Admin view restored.", "success");
+  } else if (action === "open-create-menu") {
+    openCreateMenu();
+  } else if (action === "browse-recreate") {
+    closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
+  } else if (action === "open-own-upload") {
+    if (state.isAdmin) { toast("Use the admin upload option to publish an official reference.", "info"); return; }
+    closeModal(); openOwnUploadModal();
+  } else if (action === "open-upload") {
+    if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
+    await openUploadModal();
+  } else if (action === "open-image-upload") {
+    if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
+    openImageUploadModal();
+  } else if (action === "share-media") {
+    if (!state.isAdmin) return;
+    const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
+    if(v&&u&&navigator.share) await navigator.share({title:v.title,url:u}); else if(u&&navigator.clipboard){await navigator.clipboard.writeText(u);toast("Media link copied.","success");}
+  } else if (action === "share-submission") {
+    if (!state.isAdmin) return;
+    const u=state.submissionUrls[button.dataset.id];
+    if(u&&navigator.share) await navigator.share({title:"RichGo creator submission",url:u});
+    else if(u&&navigator.clipboard) { await navigator.clipboard.writeText(u); toast("Submission link copied.","success"); }
+  } else if (action === "capture-submission") {
+    if (!state.isAdmin) return;
+    const item=state.submissions.find(function(x){return x.id===button.dataset.id;});
+    const u=state.submissionUrls[button.dataset.id];
+    if(item&&u&&item.media_type==="image") {
+      const im=new Image(); im.onload=function(){const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const a=document.createElement("a");a.download="richgo-submission-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}; im.src=u;
+    } else {
+      const p=root.querySelector(".modal-player video");
+      if(p&&p.readyState>=2){const cv=document.createElement("canvas");cv.width=p.videoWidth;cv.height=p.videoHeight;cv.getContext("2d").drawImage(p,0,0);const a=document.createElement("a");a.download="richgo-submission-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}
+      else toast("Play the submission first, then capture a frame.","info");
+    }
+  } else if (action === "capture-media") {
+    if (!state.isAdmin) return;
+    const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
+    if(v&&u&&v.media_type==="image"){const im=new Image();im.onload=function(){const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const a=document.createElement("a");a.download="richgo-image-screenshot.png";a.href=cv.toDataURL("image/png");a.click();};im.src=u;}
+    else {const p=root.querySelector(".modal-player video");if(p&&p.readyState>=2){const cv=document.createElement("canvas");cv.width=p.videoWidth;cv.height=p.videoHeight;cv.getContext("2d").drawImage(p,0,0);const a=document.createElement("a");a.download="richgo-video-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}else toast("Play the video first, then capture a frame.","info");}
+  } else if (action === "open-video") {
+    await openVideoModal(button.dataset.id);
+  } else if (action === "close-modal") {
+    closeModal();
+  } else if (action === "review-submission") {
+    openReviewModal(button.dataset.id);
+  } else if (action === "view-submission") {
+    await openSubmissionModal(button.dataset.id);
+  } else if (action === "toggle-video-status") {
+    await toggleVideoStatus(button);
+  } else if (action === "withdrawal-status") {
+    await updateWithdrawal(button);
+  } else if (action === "refresh") {
+    await loadData();
+  }
+}
+
+root.addEventListener("contextmenu", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover")) event.preventDefault(); });
+root.addEventListener("dragstart", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover")) event.preventDefault(); });
+root.addEventListener("click", function (event) {
+  if (event.target.classList && event.target.classList.contains("modal-backdrop")) {
+    closeModal();
+    return;
+  }
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  event.preventDefault();
+  dispatchAction(button);
+});
+root.addEventListener("submit", function (event) {
+  const form = event.target.closest("form");
+  if (!form) return;
+  event.preventDefault();
+  dispatchForm(form, event);
+});
+root.addEventListener("change", function (event) {
+  if (event.target.matches('#video-form [name="video_file"], #own-video-form [name="video_file"]')) {
+    const input = event.target, form = input.closest("#video-form, #own-video-form"), file = input.files && input.files[0];
+    const preview = form && form.querySelector(".upload-selected-preview");
+    if (preview) {
+      if (input.dataset.previewUrl) URL.revokeObjectURL(input.dataset.previewUrl);
+      if (file) {
+        const url = URL.createObjectURL(file); input.dataset.previewUrl = url;
+        preview.innerHTML = file.type.startsWith("image/")
+          ? '<img alt="Selected photo preview" src="' + url + '">'
+          : '<video controls playsinline preload="metadata" src="' + url + '"></video>';
+        preview.hidden = false;
+      } else { preview.innerHTML = ""; preview.hidden = true; }
+    }
+  }
+  if (event.target.matches("#submission-image-input")) { const form=event.target.closest("#submission-form"); const submit=form&&form.querySelector('button[type="submit"]'); if(submit) submit.disabled=!(event.target.files&&event.target.files[0]); }
+  if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
+    handleSubmissionFileInput(event.target);
+  }
+});
+root.addEventListener("input", function (event) {
+  if (event.target.id !== "video-search") return;
+  state.search = event.target.value;
+  const grid = root.querySelector("#video-grid");
+  if (grid) grid.innerHTML = renderVideoGrid();
+});
+
+supabase.auth.onAuthStateChange(function (event, session) {
+  if (event === "SIGNED_OUT") {
+    acceptSession(null);
+    return;
+  }
+  if (event === "PASSWORD_RECOVERY") {
+    state.session = session;
+    state.user = session ? session.user : null;
+    state.authMode = "reset";
+    state.authNotice = "Choose a new password for your RichGo account.";
+    state.authNoticeKind = "info";
+    render();
+    return;
+  }
+  if (session && state.authMode === "reset") {
+    state.session = session;
+    state.user = session.user;
+    return;
+  }
+  if (session && state.user && state.user.id === session.user.id) {
+    state.session = session;
+    state.user = session.user;
+    return;
+  }
+  if (session) {
+    window.setTimeout(function () { acceptSession(session); }, 0);
+  }
+});
+
+async function boot() {
+  try {
+    const result = await supabase.auth.getSession();
+    if (result.error) throw result.error;
+    const session = result.data.session;
+    const authFlow = new URLSearchParams(window.location.search).get("auth");
+
+    if (authFlow === "confirm") {
+      const tokenHash = new URLSearchParams(window.location.search).get("token_hash");
+      const type = new URLSearchParams(window.location.search).get("type") || "signup";
+      if (!tokenHash) throw new Error("This confirmation link is invalid or incomplete.");
+      const verified = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type });
+      if (verified.error) throw verified.error;
+      if (verified.data.session) await acceptSession(verified.data.session);
+      else {
+        state.authMode = "signin";
+        state.authNotice = "Your email has been confirmed. You can now sign in.";
+        state.authNoticeKind = "success";
+        render();
+      }
+    } else if (authFlow === "reset") {
+      if (session) {
+        state.session = session;
+        state.user = session.user;
+        state.authMode = "reset";
+        state.authNotice = "Choose a new password for your RichGo account.";
+        state.authNoticeKind = "info";
+        render();
+      } else {
+        state.authMode = "signin";
+        state.authNotice = "This reset link is invalid or expired. Request a new password reset email.";
+        state.authNoticeKind = "error";
+        render();
+      }
+    } else if (authFlow === "confirmed" && !session) {
+      state.authMode = "signin";
+      state.authNotice = "Your email confirmation was received. You can now sign in.";
+      state.authNoticeKind = "success";
+      render();
+    } else {
+      await acceptSession(session);
+    }
+
+    if (authFlow) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("auth");
+      cleanUrl.searchParams.delete("token_hash");
+      cleanUrl.searchParams.delete("type");
+      cleanUrl.hash = "";
+      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
+    }
+  } catch (error) {
+    console.error(error);
+    render();
+    toast(error.message || "Could not connect to RichGo.", "error");
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(function (error) {
+      console.warn("RichGo offline shell could not be installed:", error);
+    });
+  }
+}
+boot();
+ + v + '</button>';}).join("") + '</div><button class="btn btn-primary btn-full" type="submit">Continue</button></form>',false,true);
+  } else if (action === "withdrawal-pick-amount") {
+    const input=root.querySelector('#withdrawal-amount-form [name="amount"]'); if(input)input.value=button.dataset.amount;
+  } else if (action === "withdrawal-open-inbox") {
+    closeModal();state.page="inbox";render();
   } else if (action === "navigate") {
     closeModal();
     state.page = button.dataset.page;
