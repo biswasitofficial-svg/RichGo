@@ -516,7 +516,13 @@ function renderProfilePage() {
     '</nav><section class="creator-profile-content">' + tabContent + '</section></section>';
 }
 function renderLeaderboardPage() {
-  const members = state.leaderboard || [];
+  const realMembers = state.leaderboard || [];
+  const demoMode = realMembers.length < 3;
+  const members = demoMode ? [
+    {creator_id:"demo-creator-01",display_name:"Ayesha Rahman",follower_count:128,total_earned:485.50},
+    {creator_id:"demo-creator-02",display_name:"Tanvir Ahmed",follower_count:96,total_earned:362.00},
+    {creator_id:"demo-creator-03",display_name:"Nusrat Jahan",follower_count:74,total_earned:248.75}
+  ] : realMembers;
   const podium = members.slice(0, 3);
   const ranked = members.slice(3);
   function creatorMarkup(member, rank, featured) {
