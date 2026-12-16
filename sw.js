@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-youtube-glass-v5";
+const CACHE_NAME = "richgo-creator-social-v6";
 const APP_SHELL = [
   "/",
   "/index.html",
