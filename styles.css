@@ -2366,3 +2366,59 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .leaderboard-pro-motivation p{font-size:10px!important}
  .leaderboard-pro-motivation button{padding:9px 10px!important;font-size:9px!important}
 }
+
+
+/* Inbox message typography: clear sender, readable Bangla, stable admin bubble colors */
+.inbox-fullscreen .chat-bubble{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:7px!important;
+  max-width:min(86%,600px)!important;
+  padding:14px 16px!important;
+}
+.inbox-fullscreen .chat-bubble .chat-sender-label{
+  display:block!important;
+  margin:0!important;
+  color:rgba(255,255,255,.96)!important;
+  font-family:inherit!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+  font-weight:850!important;
+  letter-spacing:.025em!important;
+}
+.inbox-fullscreen .chat-bubble p{
+  margin:0!important;
+  color:#fff!important;
+  font-family:inherit,"Noto Sans Bengali","Hind Siliguri",sans-serif!important;
+  font-size:15px!important;
+  line-height:1.72!important;
+  font-weight:600!important;
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+.inbox-fullscreen .chat-bubble .chat-message-time{
+  display:block!important;
+  align-self:flex-end!important;
+  margin:1px 0 0!important;
+  color:rgba(255,255,255,.72)!important;
+  font-family:inherit,"Noto Sans Bengali","Hind Siliguri",sans-serif!important;
+  font-size:10px!important;
+  line-height:1.35!important;
+  font-weight:500!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.inbox-fullscreen .chat-bubble.admin-message{
+  background:#3979ed!important;
+  color:#fff!important;
+}
+.inbox-fullscreen .chat-bubble.user-message{
+  background:#080808!important;
+  color:#fff!important;
+  border:1px solid #292929!important;
+}
+@media(max-width:600px){
+  .inbox-fullscreen .chat-bubble{max-width:90%!important;padding:13px 14px!important}
+  .inbox-fullscreen .chat-bubble p{font-size:15px!important;line-height:1.75!important}
+  .inbox-fullscreen .chat-bubble .chat-sender-label{font-size:12px!important}
+}
