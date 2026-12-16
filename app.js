@@ -27,6 +27,10 @@ const state = {
   withdrawals: [],
   profiles: [],
   leaderboard: [],
+  history: [],
+  followingIds: [],
+  socialStats: { followers: 0, following: 0 },
+  profileTab: "home",
   videoUrls: {},
   thumbnailUrls: {},
   submissionUrls: {},
@@ -419,14 +423,37 @@ function renderMembersPage() {
     '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Joined</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No members yet", "New accounts will appear here.")) + '</section>';
 }
 function renderProfilePage() {
-  return pageHeading("Your profile", "Your creator account, wallet and personal details.") +
-    '<section class="profile-layout"><div class="profile-card"><div class="profile-avatar">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</div>' +
-      '<h2>' + esc(state.profile && state.profile.full_name || "RichGo member") + '</h2><p>' + esc(state.user.email) + '</p><span class="status-badge status-open">' + (state.isAdmin ? "Administrator" : "Creator account") + '</span>' +
-      '<button class="profile-wallet-link" type="button" data-action="navigate" data-page="wallet"><span class="profile-wallet-icon">' + icon("wallet") + '</span><span><strong>My Wallet</strong><small>Available balance · USD</small></span><b>' + money(balance(), "USD") + '</b><span class="profile-wallet-chevron">›</span></button></div>' +
-      '<div class="panel"><h2>Account information</h2><p class="panel-intro">Your email address is used for sign-in and cannot be changed here.</p>' +
-      '<form id="profile-form" class="form-stack"><label>Full name<input name="full_name" type="text" maxlength="80" value="' + esc(state.profile && state.profile.full_name || "") + '" required></label>' +
-      '<label>Email address<input type="email" value="' + esc(state.user.email) + '" disabled></label>' +
-      '<button class="btn btn-primary" type="submit">Save profile</button></form></div></section>';
+  const approved = state.submissions.filter(function (item) { return item.status === "approved"; });
+  const totalEarned = sum(state.earnings, function (item) { return ["available", "paid"].includes(item.status) && (item.currency || "USD") === "USD"; });
+  const points = approved.length * 100;
+  const tab = state.profileTab || "home";
+  const name = state.profile && state.profile.full_name || "RichGo Creator";
+  const avatar = state.profile && state.profile.avatar_url
+    ? '<img src="' + esc(state.profile.avatar_url) + '" alt="' + esc(name) + '">'
+    : '<span>' + esc(name.trim().charAt(0).toUpperCase()) + '</span>';
+  const uploadItems = state.submissions.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+  const uploadMarkup = uploadItems.length ? '<div class="creator-library-grid">' + uploadItems.map(function(item){
+    const video = state.videos.find(function(v){return v.id === item.video_id;});
+    const thumb = video && state.thumbnailUrls[video.id] ? '<img src="' + esc(state.thumbnailUrls[video.id]) + '" alt="" loading="lazy">' : '<div class="creator-library-placeholder">' + icon("video") + '</div>';
+    return '<article class="creator-library-card"><button class="creator-library-cover" data-action="view-submission" data-id="' + esc(item.id) + '">' + thumb + '<span class="creator-library-play">' + icon("play") + '</span></button><div class="creator-library-meta"><strong>' + esc(video ? video.title : "Creator upload") + '</strong>' + statusBadge(item.status) + '<small>' + esc(dateText(item.created_at)) + '</small></div></article>';
+  }).join("") + '</div>' : emptyState("No uploads yet","Your recreated videos will appear in this library after you submit your first task.",'<button class="btn btn-primary" data-action="navigate" data-page="videos">Explore videos</button>');
+  const historyItems = state.history.map(function(row){
+    const video = row.reference_videos;
+    if (!video) return "";
+    const thumb = state.thumbnailUrls[video.id] ? '<img src="' + esc(state.thumbnailUrls[video.id]) + '" alt="" loading="lazy">' : '<div class="creator-library-placeholder">' + icon("play") + '</div>';
+    return '<article class="creator-history-row"><span class="creator-history-thumb">' + thumb + '</span><span class="creator-history-copy"><strong>' + esc(video.title) + '</strong><small>Last viewed ' + esc(dateText(row.last_viewed_at)) + '</small></span><button class="icon-button" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Open video">' + icon("play") + '</button></article>';
+  }).filter(Boolean).join("");
+  const tabContent = tab === "videos" ? uploadMarkup : tab === "history"
+    ? (historyItems ? '<div class="creator-history-list">' + historyItems + '</div>' : emptyState("Your history is empty","Videos you open will appear here for quick access."))
+    : tab === "about"
+      ? '<div class="creator-about-card"><h3>About this creator</h3><p>' + esc(state.profile && state.profile.full_name || "This creator") + ' is part of the RichGo creator community.</p><p class="creator-about-email">Account email · ' + esc(state.user.email) + '</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">' + icon("wallet") + ' Open wallet</button></div>'
+      : '<div class="creator-home-grid"><section class="creator-feature-card"><div class="creator-feature-head"><div><span class="eyebrow">CREATOR LIBRARY</span><h3>Your latest uploads</h3></div><button class="text-button" data-action="profile-tab" data-tab="videos">See all</button></div>' + (uploadItems.length ? '<div class="creator-mini-list">' + uploadItems.slice(0,3).map(function(item){const v=state.videos.find(function(x){return x.id===item.video_id;});return '<button class="creator-mini-row" data-action="view-submission" data-id="' + esc(item.id) + '"><span class="creator-mini-thumb">' + icon("video") + '</span><span><strong>' + esc(v ? v.title : "Creator upload") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></span>' + statusBadge(item.status) + '</button>';}).join("") + '</div>' : '<p class="muted-text">Your submitted recreations will appear here.</p>') + '</section><section class="creator-feature-card"><div class="creator-feature-head"><div><span class="eyebrow">RECENT ACTIVITY</span><h3>Watch history</h3></div><button class="text-button" data-action="profile-tab" data-tab="history">See all</button></div>' + (historyItems ? '<div class="creator-mini-list">' + historyItems.slice(0,3) + '</div>' : '<p class="muted-text">Videos you open will appear here.</p>') + '</section></div>';
+  return '<section class="creator-profile-page"><div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div>' +
+    '<section class="creator-profile-header"><div class="creator-avatar">' + avatar + '</div><div class="creator-identity"><h1>' + esc(name) + '</h1><p>@' + esc(state.user.id.slice(0,8)) + ' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>' + state.socialStats.followers + '</strong> followers</span><span><strong>' + state.socialStats.following + '</strong> following</span><span><strong>' + state.submissions.length + '</strong> uploads</span></div></div><div class="creator-header-actions"><button class="btn btn-soft" data-action="navigate" data-page="wallet">' + icon("wallet") + ' Wallet</button><button class="btn btn-primary" data-action="profile-tab" data-tab="about">Edit profile</button></div></section>' +
+    '<section class="creator-stat-strip"><article><span class="creator-stat-icon">' + icon("wallet") + '</span><small>Total earned</small><strong>' + money(totalEarned,"USD") + '</strong></article><article><span class="creator-stat-icon">' + icon("trophy") + '</span><small>Creator points</small><strong>' + points.toLocaleString("en-US") + '</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">' + icon("video") + '</span><small>Approved recreations</small><strong>' + approved.length + '</strong></article></section>' +
+    '<nav class="creator-profile-tabs" aria-label="Creator profile sections">' +
+      [["home","Home","house"],["videos","Uploads","video"],["history","History","refresh"],["about","About","user-round"]].map(function(item){return '<button class="creator-profile-tab ' + (tab===item[0]?"active":"") + '" data-action="profile-tab" data-tab="' + item[0] + '">' + icon(item[2]) + '<span>' + item[1] + '</span></button>';}).join("") +
+    '</nav><section class="creator-profile-content">' + tabContent + '</section></section>';
 }
 function renderLeaderboardPage() {
   const rows = state.leaderboard.map(function (member, index) {
@@ -566,6 +593,10 @@ async function openVideoModal(id) {
   const video = state.videos.find(function (item) { return item.id === id; });
   if (!video) return;
   const existing = getVideoSubmission(id);
+  if (!state.isAdmin && state.user) {
+    const historyWrite = await supabase.from("video_history").upsert({ user_id: state.user.id, video_id: id, last_viewed_at: new Date().toISOString() }, { onConflict: "user_id,video_id" });
+    if (historyWrite.error) console.warn("RichGo watch history will be available after the social migration is applied:", historyWrite.error);
+  }
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
       '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>On a phone, record directly with your camera. You can also choose a saved video from any device.</p></div>' +
@@ -584,6 +615,8 @@ async function openVideoModal(id) {
       '</form></section>'
     : (!state.isAdmin && existing ? '<div class="existing-submission"><strong>Your submission</strong>' + statusBadge(existing.status) +
       (existing.reviewer_note ? '<p>' + esc(existing.reviewer_note) + '</p>' : '<p>We will show reviewer feedback here when available.</p>') + '</div>' : '');
+  const followTools = !state.isAdmin && video.created_by && video.created_by !== state.user.id
+    ? '<div class="creator-follow-row"><span class="creator-follow-avatar">' + icon("user-round") + '</span><span><strong>RichGo Creator</strong><small>Task publisher</small></span><button class="btn ' + (state.followingIds.includes(video.created_by) ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(video.created_by) + '">' + (state.followingIds.includes(video.created_by) ? 'Following' : 'Follow') + '</button></div>' : '';
   const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) +
     '<button class="btn btn-soft btn-small" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive task" : "Publish task") + '</button></div>' : '';
   modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
@@ -591,7 +624,7 @@ async function openVideoModal(id) {
     '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + money(video.reward_amount, video.currency || "USD") + '</strong></div>' +
     '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
     '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
-    adminTools + userForm, true);
+    followTools + adminTools + userForm, true);
 }
 async function openUploadModal() {
   modal('<span class="eyebrow">ADMIN WORKSPACE</span><h2>Add a reference video</h2><p class="panel-intro">Upload a reference or add a supported external video link. Set the reward before publishing.</p>' +
@@ -726,6 +759,16 @@ async function loadData() {
   state.earnings = results[2].data || [];
   state.withdrawals = results[3].data || [];
   state.profiles = results[4].data || [];
+  const socialResults = await Promise.all([
+    supabase.from("video_history").select("*, reference_videos(*)").eq("user_id", state.user.id).order("last_viewed_at", { ascending: false }).limit(50),
+    supabase.from("user_follows").select("following_id").eq("follower_id", state.user.id),
+    supabase.rpc("richgo_my_social_stats")
+  ]);
+  state.history = socialResults[0].error ? [] : (socialResults[0].data || []);
+  state.followingIds = socialResults[1].error ? [] : (socialResults[1].data || []).map(function (row) { return row.following_id; });
+  state.socialStats = socialResults[2].error || !socialResults[2].data || !socialResults[2].data[0]
+    ? { followers: 0, following: state.followingIds.length }
+    : { followers: Number(socialResults[2].data[0].follower_count || 0), following: Number(socialResults[2].data[0].following_count || 0) };
   const leaderboardResult = await supabase.rpc("richgo_public_leaderboard");
   if (leaderboardResult.error) {
     console.warn("RichGo leaderboard is unavailable until its database migration is applied:", leaderboardResult.error);
@@ -1130,7 +1173,17 @@ async function dispatchForm(form, event) {
 }
 async function dispatchAction(button) {
   const action = button.dataset.action;
-  if (action === "toggle-auth") {
+  if (action === "profile-tab") { state.profileTab = button.dataset.tab || "home"; render();
+  } else if (action === "toggle-follow") {
+    const creatorId = button.dataset.creatorId;
+    if (!creatorId || creatorId === state.user.id) return;
+    const isFollowing = state.followingIds.includes(creatorId);
+    const result = isFollowing
+      ? await supabase.from("user_follows").delete().eq("follower_id", state.user.id).eq("following_id", creatorId)
+      : await supabase.from("user_follows").insert({ follower_id: state.user.id, following_id: creatorId });
+    if (result.error) { toast("Follow feature is not ready yet. Please try again later.", "error"); return; }
+    await loadData();
+  } else if (action === "toggle-auth") {
     state.authMode = state.authMode === "signin" ? "signup" : "signin";
     state.authNotice = "";
     render();
