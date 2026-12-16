@@ -44,7 +44,11 @@ const state = {
   loading: false,
   usdWalletReady: false,
   feedFilter: "all",
-  feedMedia: "all"
+  feedMedia: "all",
+  inboxThreads: [],
+  inboxMessages: [],
+  notifications: [],
+  activeThreadId: ""
 };
 
 const esc = function (value) {
@@ -267,11 +271,11 @@ function pageHeading(title, subtitle, action) {
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
-    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "bell") + navItem("profile", "Profile", "user-round");
+    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "mail") + navItem("profile", "Profile", "user-round") + navItem("notifications", "Alerts", "bell");
   const desktopNav = nav;
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="inbox" aria-label="Inbox" title="Inbox">' + icon("bell") + '</button></div>' +
+    '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button></div>' +
     
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + (state.page === "videos" ? "" : renderDemoShowcase()) + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
@@ -398,22 +402,26 @@ function renderSubmissionsPage() {
     '<section class="section-block">' + (state.isAdmin ? renderAdminSubmissions() : renderUserSubmissions()) + '</section>';
 }
 function renderInboxPage() {
-  if (state.isAdmin) {
-    const pending = state.submissions.filter(function (item) { return item.status === "pending"; });
-    return pageHeading("Inbox", "New creator submissions and review updates.") +
-      '<section class="section-block"><div class="section-heading"><div><h2>Needs your review</h2><p>' + pending.length + ' submissions waiting</p></div></div>' +
-      (pending.length ? renderAdminSubmissions(pending) : emptyState("All caught up", "There are no submissions waiting for review.")) +
-      '</section><section class="section-block"><div class="section-heading"><div><h2>Recent submissions</h2></div></div>' + renderAdminSubmissions() + '</section>';
-  }
-  const items = state.submissions.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
-  if (!items.length) return pageHeading("Inbox", "Updates about your recreations and reviews.") + emptyState("Your inbox is clear", "When you submit a recreation, its review status and feedback will appear here.");
-  return pageHeading("Inbox", "Updates about your recreations and reviews.") +
-    '<div class="submission-list">' + items.map(function(item) {
-      const video = state.videos.find(function(v){return v.id===item.video_id;});
-      const label = item.status === "approved" ? "Your recreation was approved" : item.status === "rejected" ? "Your recreation was not approved" : item.status === "revision_requested" ? "Revision requested" : "Your recreation is under review";
-      return '<article class="submission-card inbox-message"><div class="submission-icon">' + icon("bell") + '</div><div class="submission-info"><strong>' + esc(label) + '</strong><span>' + esc(video ? video.title : "RichGo video") + ' · ' + esc(dateText(item.updated_at || item.created_at)) + '</span>' + (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '<p class="muted-text">We will notify you when the review is updated.</p>') + '</div><div class="submission-status">' + statusBadge(item.status) + '</div></article>';
-    }).join("") + '</div>';
+  const threads = state.inboxThreads.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
+  const active = threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0];
+  const messages = active ? state.inboxMessages.filter(function(m){return m.thread_id===active.id;}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at);}) : [];
+  const threadList = threads.length ? threads.map(function(t){
+    const last=state.inboxMessages.filter(function(m){return m.thread_id===t.id;}).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);})[0];
+    const profile=state.profiles.find(function(p){return p.id===t.user_id;});
+    return '<button class="inbox-thread-row '+(active&&active.id===t.id?'is-active':'')+'" data-action="select-inbox-thread" data-id="'+esc(t.id)+'"><span class="inbox-thread-avatar">'+icon(t.thread_type==='promotion'?'tag':'message-circle')+'</span><span class="inbox-thread-copy"><strong>'+esc(state.isAdmin?(profile&&profile.full_name||'Creator'):t.subject)+'</strong><small>'+esc(t.subject)+' · '+esc(last?last.body:'No messages yet')+'</small></span><span class="inbox-thread-date">'+esc(dateText(last&&last.created_at||t.created_at))+'</span></button>';
+  }).join("") : '<div class="inbox-empty"><div class="empty-symbol">'+icon("mail")+'</div><h3>No messages yet</h3><p>Messages from RichGo and your conversations will appear here.</p></div>';
+  const conversation = active ? '<section class="inbox-conversation"><header class="inbox-conversation-head"><div><span class="eyebrow">'+(active.thread_type==='promotion'?'RICHGO OFFER':'RICHGO SUPPORT')+'</span><h2>'+esc(active.subject)+'</h2></div>'+(state.isAdmin?'<small>'+esc((state.profiles.find(function(p){return p.id===active.user_id;})||{}).full_name||'Creator')+'</small>':'')+'</header><div class="inbox-message-list">'+messages.map(function(m){const mine=m.sender_id===state.user.id;return '<article class="chat-bubble '+(mine?'mine':'theirs')+'"><p>'+esc(m.body)+'</p><small>'+(mine?'You':(state.isAdmin?'Creator':'RichGo Admin'))+' · '+esc(dateText(m.created_at))+'</small></article>';}).join("")+'</div><form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="2" maxlength="5000" placeholder="'+(state.isAdmin?'Write a reply to this creator…':'Message the RichGo admin…')+'" required></textarea><button class="btn btn-primary" type="submit" aria-label="Send message">'+icon("send")+' Send</button></form></section>' : '<section class="inbox-conversation inbox-no-selection"><div class="empty-symbol">'+icon("messages-square")+'</div><h2>Select a conversation</h2><p>Choose a message to read and reply.</p></section>';
+  const adminNew = state.isAdmin ? '<button class="btn btn-primary" data-action="new-admin-message">'+icon("plus")+' New message</button>' : '<button class="btn btn-primary" data-action="new-support-message">'+icon("pen-line")+' Message admin</button>';
+  const shortcuts = !state.isAdmin ? '<section class="inbox-shortcuts"><button data-action="navigate" data-page="submissions"><span>'+icon("clipboard-list")+'</span><strong>My orders</strong><small>Track your submitted work</small></button><button data-action="navigate" data-page="wallet"><span>'+icon("wallet")+'</span><strong>Rewards & wallet</strong><small>Balance and payout history</small></button><button data-action="navigate" data-page="videos"><span>'+icon("gift")+'</span><strong>Upcoming rewards</strong><small>Explore current reward tasks</small></button></section>' : '';
+  return pageHeading("Inbox",state.isAdmin?"Private creator conversations, offers and support replies.":"Messages, offers and personal updates from the RichGo team.",adminNew)+shortcuts+'<section class="inbox-layout"><aside class="inbox-thread-list">'+threadList+'</aside>'+conversation+'</section>';
 }
+function renderNotificationsPage() {
+  const rows=state.notifications.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+  const adminForm=state.isAdmin?'<section class="panel notification-compose-panel"><div class="section-heading"><div><h2>Send notification</h2><p>Publish an alert to one creator or everyone.</p></div></div><form id="notification-form" class="form-stack"><label>Recipient<select name="recipient" required><option value="all">All users</option>'+state.profiles.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||shortId(p.id))+'</option>';}).join("")+'</select></label><label>Title<input name="title" maxlength="140" required placeholder="Notification title"></label><label>Message<textarea name="body" rows="3" maxlength="1200" required placeholder="Write your notification"></textarea></label><label>Open destination<select name="target_page"><option value="inbox">Inbox</option><option value="wallet">Wallet</option><option value="submissions">My orders</option><option value="videos">Home</option></select></label><button class="btn btn-primary" type="submit">Publish notification</button></form></section>':'';
+  const list=rows.length?'<div class="notification-list">'+rows.map(function(n){return '<article class="notification-card '+(n.read_at?'':'unread')+'"><span class="notification-symbol">'+icon(n.notification_type==='promotion'?'tag':'bell')+'</span><div><strong>'+esc(n.title)+'</strong><p>'+esc(n.body)+'</p><small>'+esc(dateText(n.created_at))+'</small>'+(n.target_page?'<button class="text-button" data-action="open-notification-target" data-id="'+esc(n.id)+'">View details →</button>':'')+'</div>'+(n.read_at?'<span class="status-badge">Read</span>':'<span class="status-badge status-open">New</span>')+'</article>';}).join("")+'</div>':emptyState("You’re all caught up","Important account alerts and updates will appear here.");
+  return pageHeading("Notifications",state.isAdmin?"Publish account alerts and promotional announcements.":"System alerts, account updates and important announcements.")+adminForm+'<section class="section-block">'+list+'</section>';
+}
+
 function renderWalletPage() {
   const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status) && (item.currency || "USD") === "USD"; });
   const earningRows = state.earnings.map(function (item) {
@@ -566,6 +574,7 @@ function renderPageContent() {
   if (state.page === "create") return renderCreatePage();
   if (state.page === "submissions") return renderSubmissionsPage();
   if (state.page === "inbox") return renderInboxPage();
+  if (state.page === "notifications") return renderNotificationsPage();
   if (state.page === "wallet") return renderWalletPage();
   if (state.page === "leaderboard") return renderLeaderboardPage();
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
@@ -942,6 +951,20 @@ async function loadData() {
     state.adminAllWithdrawals = state.withdrawals.slice();
   }
   state.profiles = results[4].data || [];
+  const threadQuery = supabase.from("inbox_threads").select("*").order("updated_at", {ascending:false});
+  const notificationQuery = supabase.from("user_notifications").select("*").order("created_at", {ascending:false}).limit(100);
+  const inboxResult = await threadQuery;
+  if (inboxResult.error) console.error("RichGo inbox:", inboxResult.error);
+  state.inboxThreads = (inboxResult.data || []).filter(function(t){return state.isAdmin ? true : t.user_id===state.user.id;});
+  if (state.isAdminAccount && state.adminViewAsUser) state.inboxThreads = state.inboxThreads.filter(function(t){return t.user_id===state.user.id;});
+  const threadIds=state.inboxThreads.map(function(t){return t.id;});
+  const messageResult=threadIds.length?await supabase.from("inbox_messages").select("*").in("thread_id",threadIds).order("created_at",{ascending:true}):{data:[],error:null};
+  if(messageResult.error) console.error("RichGo inbox messages:",messageResult.error);
+  state.inboxMessages=messageResult.data||[];
+  const notificationResult=await notificationQuery;
+  if(notificationResult.error) console.error("RichGo notifications:",notificationResult.error);
+  state.notifications=(notificationResult.data||[]).filter(function(n){return state.isAdmin ? true : n.user_id===state.user.id;});
+  if(state.isAdminAccount && state.adminViewAsUser) state.notifications=state.notifications.filter(function(n){return n.user_id===state.user.id;});
   const socialResults = await Promise.all([
     supabase.from("video_history").select("*, reference_videos(*)").eq("user_id", state.user.id).order("last_viewed_at", { ascending: false }).limit(50),
     supabase.from("user_follows").select("following_id").eq("follower_id", state.user.id),
@@ -1393,6 +1416,45 @@ async function dispatchForm(form, event) {
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
     if (form.id === "withdrawal-form") return await requestWithdrawal(form);
+    if (form.id === "new-support-form") {
+      const d=new FormData(form), subject=String(d.get("subject")||"Message to RichGo").trim(), body=String(d.get("body")||"").trim();
+      setBusy(form,true,"Sending…");
+      const t=await supabase.from("inbox_threads").insert({user_id:state.user.id,subject:subject,thread_type:"support",created_by:state.user.id}).select("*").single();
+      if(t.error)throw t.error;
+      const m=await supabase.from("inbox_messages").insert({thread_id:t.data.id,sender_id:state.user.id,body:body});
+      if(m.error)throw m.error;
+      closeModal();state.activeThreadId=t.data.id;await loadData();state.page="inbox";render();toast("Message sent to RichGo admin.","success");return;
+    }
+    if (form.id === "new-admin-message-form") {
+      if(!state.isAdmin)throw new Error("Admin access required.");
+      const d=new FormData(form), userId=String(d.get("user_id")||""), subject=String(d.get("subject")||"").trim(), body=String(d.get("body")||"").trim(), type=String(d.get("thread_type")||"support");
+      setBusy(form,true,"Sending…");
+      const t=await supabase.from("inbox_threads").insert({user_id:userId,subject:subject,thread_type:type,created_by:state.user.id}).select("*").single();
+      if(t.error)throw t.error;
+      const m=await supabase.from("inbox_messages").insert({thread_id:t.data.id,sender_id:state.user.id,body:body});
+      if(m.error)throw m.error;
+      closeModal();state.activeThreadId=t.data.id;await loadData();state.page="inbox";render();toast("Personal message sent.","success");return;
+    }
+    if (form.id === "inbox-reply-form") {
+      const d=new FormData(form), threadId=String(d.get("thread_id")||""), body=String(d.get("body")||"").trim();
+      if(!body)return;
+      setBusy(form,true,"Sending…");
+      const m=await supabase.from("inbox_messages").insert({thread_id:threadId,sender_id:state.user.id,body:body});
+      if(m.error)throw m.error;
+      await supabase.from("inbox_threads").update({updated_at:new Date().toISOString()}).eq("id",threadId);
+      state.activeThreadId=threadId;await loadData();state.page="inbox";render();return;
+    }
+    if (form.id === "notification-form") {
+      if(!state.isAdmin)throw new Error("Admin access required.");
+      const d=new FormData(form), recipient=String(d.get("recipient")||"all"), title=String(d.get("title")||"").trim(), body=String(d.get("body")||"").trim(), target=String(d.get("target_page")||"inbox");
+      setBusy(form,true,"Publishing…");
+      const recipients=recipient==="all"?state.profiles.map(function(p){return p.id;}):[recipient];
+      if(!recipients.length)throw new Error("No recipient accounts found.");
+      const payload=recipients.map(function(id){return {user_id:id,title:title,body:body,notification_type:"general",target_page:target,created_by:state.user.id};});
+      const result=await supabase.from("user_notifications").insert(payload);
+      if(result.error)throw result.error;
+      await loadData();state.page="notifications";render();toast("Notification published.","success");return;
+    }
     if (form.id === "profile-form") return await saveProfile(form);
     if (form.id === "search-form") { state.search = String(new FormData(form).get("query") || "").trim(); state.page = "videos"; closeModal(); render(); return; }
   } catch (error) {
@@ -1477,6 +1539,16 @@ async function dispatchAction(button) {
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
     render();
+  } else if (action === "select-inbox-thread") {
+    state.activeThreadId=button.dataset.id||""; render();
+    await supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null);
+  } else if (action === "new-support-message") {
+    modal('<span class="eyebrow">RICHGO SUPPORT</span><h2>Message the admin</h2><form id="new-support-form" class="form-stack"><label>Subject<input name="subject" maxlength="140" value="Message to RichGo" required></label><label>Your message<textarea name="body" rows="4" maxlength="5000" required placeholder="How can we help?"></textarea></label><button class="btn btn-primary btn-full" type="submit">Send message</button></form>',false,true);
+  } else if (action === "new-admin-message") {
+    modal('<span class="eyebrow">CREATOR MESSAGING</span><h2>Send a personal message</h2><form id="new-admin-message-form" class="form-stack"><label>Creator<select name="user_id" required><option value="">Choose a creator</option>'+state.profiles.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||shortId(p.id))+'</option>';}).join("")+'</select></label><label>Message type<select name="thread_type"><option value="support">Personal message</option><option value="promotion">Promotion / special offer</option></select></label><label>Subject<input name="subject" maxlength="140" required placeholder="Subject"></label><label>Message<textarea name="body" rows="4" maxlength="5000" required placeholder="Write your message"></textarea></label><button class="btn btn-primary btn-full" type="submit">Send to creator</button></form>',false,true);
+  } else if (action === "open-notification-target") {
+    const n=state.notifications.find(function(x){return x.id===button.dataset.id;});
+    if(n){await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id);if(n.target_page){state.page=n.target_page;render();}}
   } else if (action === "logout") {
     await supabase.auth.signOut();
   } else if (action === "toggle-admin-view") {
