@@ -267,7 +267,7 @@ function navItem(page, label, glyph) {
     iconMarkup + '<span>' + label + '</span></button>';
 }
 function pageHeading(title, subtitle, action) {
-  return '<div class="page-heading"><div><span class="eyebrow">RICHGO WORKSPACE</span><h1>' + title + '</h1><p>' + subtitle + '</p></div>' + (action || '') + '</div>';
+  return '<div class="page-heading"><div><h1>' + title + '</h1></div>' + (action || '') + '</div>';
 }
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
@@ -278,7 +278,7 @@ function shellMarkup() {
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>' + (state.page === "profile" ? '<button class="header-icon-btn" data-action="open-profile-settings" aria-label="Settings" title="Settings">' + icon("settings") + '</button>' : '') + '</div>' +
     
-    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + (state.page === "videos" ? "" : renderDemoShowcase()) + '</div></main>' +
+    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
 }
@@ -340,7 +340,7 @@ function renderOverview() {
     const pendingWithdrawals = state.withdrawals.filter(function (item) { return item.status === "pending"; }).length;
     const published = state.videos.filter(function (item) { return item.status === "published"; }).length;
     const members = state.profiles.length;
-    return pageHeading("Overview", "A clear view of the RichGo creator community.") +
+    return pageHeading("Overview", "") +
       '<section class="stats-grid">' +
         statCard("Total members", String(members), "Registered accounts", "users") +
         statCard("Published tasks", String(published), "Available reference videos", "video") +
@@ -353,7 +353,7 @@ function renderOverview() {
   }
   const pending = state.submissions.filter(function (item) { return item.status === "pending"; }).length;
   const completed = state.submissions.filter(function (item) { return item.status === "approved"; }).length;
-  return pageHeading("Welcome, " + esc(state.profile && state.profile.full_name || "creator") + "!", "Your next great recreation starts with a reference.") +
+  return pageHeading("Welcome, " + esc(state.profile && state.profile.full_name || "creator"), "") +
     '<section class="hero-panel"><div><span class="eyebrow">YOUR CREATOR JOURNEY</span><h2>Make it yours.<br><em>Earn for your effort.</em></h2><p>Choose a task, study the reference, upload your recreation and follow its review progress.</p><button class="btn btn-light" data-action="navigate" data-page="videos">Explore video tasks <span>→</span></button></div>' +
     '<div class="hero-art"><div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-play">' + icon("play") + '</div><span class="hero-caption">CREATE<br>REPEAT<br>GROW</span></div></section>' +
     '<section class="stats-grid">' +
@@ -398,8 +398,7 @@ function renderAdminSubmissions(sourceItems) {
   return '<div class="table-wrap"><table><thead><tr><th>Reference task</th><th>Creator</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 function renderSubmissionsPage() {
-  return pageHeading(state.isAdmin ? "Submission review" : "My submissions",
-    state.isAdmin ? "Watch creator submissions and record a fair review." : "Track every submission and read feedback from the admin.") +
+  return pageHeading(state.isAdmin ? "Submission review" : "My submissions", "") +
     '<section class="section-block">' + (state.isAdmin ? renderAdminSubmissions() : renderUserSubmissions()) + '</section>';
 }
 function renderInboxPage() {
@@ -414,13 +413,13 @@ function renderInboxPage() {
   }).join("") : '<div class="inbox-empty"><div class="empty-symbol">'+icon("message-circle")+'</div><h3>No conversations yet</h3><p>Your messages with RichGo will appear here.</p></div>';
   const conversation = active ? '<section class="inbox-conversation"><header class="inbox-conversation-head"><button class="inbox-back-btn" data-action="inbox-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><div><span class="eyebrow">MESSAGES</span><h2>'+esc(state.isAdmin?((state.profiles.find(function(p){return p.id===active.user_id;})||{}).full_name||'Creator'):active.subject)+'</h2></div></header><div class="inbox-message-list">'+messages.map(function(m){const mine=m.sender_id===state.user.id;return '<article class="chat-bubble '+(mine?'mine':'theirs')+'"><p>'+esc(m.body)+'</p><small>'+(mine?'You':(state.isAdmin?'Creator':'RichGo'))+' · '+esc(dateText(m.created_at))+'</small></article>';}).join("")+'</div><form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="Write a message…" required></textarea><button class="btn btn-primary" type="submit" aria-label="Send message">'+icon("send")+'</button></form></section>' : '<section class="inbox-conversation inbox-no-selection"><div class="empty-symbol">'+icon("messages-square")+'</div><h2>Your messages</h2><p>Select a conversation to start chatting.</p></section>';
   const newMessage = state.isAdmin ? '<button class="btn btn-primary" data-action="new-admin-message">'+icon("plus")+' New message</button>' : '<button class="btn btn-primary" data-action="new-support-message">'+icon("plus")+' New message</button>';
-  return pageHeading("Messages","Your conversations with the RichGo team.",newMessage)+'<section class="inbox-layout '+(active?'has-active-thread':'')+'"><aside class="inbox-thread-list">'+threadList+'</aside>'+conversation+'</section>';
+  return pageHeading("Inbox","",newMessage)+'<section class="inbox-layout '+(active?'has-active-thread':'')+'"><aside class="inbox-thread-list">'+threadList+'</aside>'+conversation+'</section>';
 }
 function renderNotificationsPage() {
   const rows=state.notifications.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   const adminForm=state.isAdmin?'<section class="panel notification-compose-panel"><div class="section-heading"><div><h2>Send notification</h2><p>Publish an alert to one creator or everyone.</p></div></div><form id="notification-form" class="form-stack"><label>Recipient<select name="recipient" required><option value="all">All users</option>'+state.profiles.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name||p.email||shortId(p.id))+'</option>';}).join("")+'</select></label><label>Title<input name="title" maxlength="140" required placeholder="Notification title"></label><label>Message<textarea name="body" rows="3" maxlength="1200" required placeholder="Write your notification"></textarea></label><label>Open destination<select name="target_page"><option value="inbox">Inbox</option><option value="wallet">Wallet</option><option value="submissions">My orders</option><option value="videos">Home</option></select></label><button class="btn btn-primary" type="submit">Publish notification</button></form></section>':'';
   const list=rows.length?'<div class="notification-list">'+rows.map(function(n){return '<article class="notification-card '+(n.read_at?'':'unread')+'"><span class="notification-symbol">'+icon(n.notification_type==='promotion'?'tag':'bell')+'</span><div><strong>'+esc(n.title)+'</strong><p>'+esc(n.body)+'</p><small>'+esc(dateText(n.created_at))+'</small>'+(n.target_page?'<button class="text-button" data-action="open-notification-target" data-id="'+esc(n.id)+'">View details →</button>':'')+'</div>'+(n.read_at?'<span class="status-badge">Read</span>':'<span class="status-badge status-open">New</span>')+'</article>';}).join("")+'</div>':emptyState("You’re all caught up","Important account alerts and updates will appear here.");
-  return pageHeading("Notifications",state.isAdmin?"Publish account alerts and promotional announcements.":"System alerts, account updates and important announcements.")+adminForm+'<section class="section-block">'+list+'</section>';
+  return pageHeading("Notifications","")+adminForm+'<section class="section-block">'+list+'</section>';
 }
 
 function renderWalletPage() {
@@ -428,7 +427,7 @@ function renderWalletPage() {
     const source = item.description || "Creator reward";
     return '<article class="wallet-earning-row"><span class="wallet-earning-icon">' + icon("play-circle") + '</span><span class="wallet-earning-copy"><strong>' + esc(source) + '</strong><small>' + esc(dateText(item.created_at)) + '</small></span><strong class="wallet-earning-amount">+' + money(item.amount, item.currency || "USD") + '</strong></article>';
   }).join("");
-  return pageHeading("My wallet", "Your earnings in one simple place.") +
+  return pageHeading("Wallet", "") +
     '<section class="wallet-simple-card"><div><span class="eyebrow">AVAILABLE BALANCE</span><strong>' + money(balance(), "USD") + '</strong><small>Ready to withdraw</small></div><span class="wallet-symbol">' + icon("wallet") + '</span></section>' +
     '<section class="wallet-history"><div class="section-heading"><div><h2>Income history</h2><p>See which videos earned you money.</p></div></div>' +
     (earningRows ? '<div class="wallet-earning-list">' + earningRows + '</div>' : '<div class="wallet-empty"><span>' + icon("wallet") + '</span><p>Your video earnings will appear here.</p></div>') +
@@ -451,7 +450,7 @@ function renderAdminWithdrawals() {
 }
 function renderWithdrawalsPage() {
   const pending = state.withdrawals.filter(function (item) { return item.status === "pending"; }).length;
-  return pageHeading("Withdrawals", "Review payment details and update each request after processing.") +
+  return pageHeading("Withdrawals", "") +
     '<section class="stats-grid stats-grid-three">' +
       statCard("Pending", String(pending), "New requests", "wallet") +
       statCard("Processing", String(state.withdrawals.filter(function (item) { return item.status === "processing"; }).length), "Being handled", "list") +
@@ -464,7 +463,7 @@ function renderEarningsPage() {
     return '<tr><td><strong>' + esc(profile && profile.full_name || "Member") + '</strong><small>' + esc(shortId(item.user_id)) + '</small></td>' +
       '<td>' + esc(item.description || "Creator reward") + '</td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
   }).join("");
-  return pageHeading("Earnings", "Rewards generated from approved creator submissions.") +
+  return pageHeading("Earnings", "") +
     '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Description</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No rewards recorded", "Approved submissions with a reward will appear here.")) + '</section>';
 }
 function renderMembersPage() {
@@ -473,7 +472,7 @@ function renderMembersPage() {
       '<td>' + (item.role === "admin" ? '<span class="status-badge status-approved">admin</span>' : '<span class="status-badge status-open">member</span>') + '</td>' +
       '<td>' + esc(dateText(item.created_at)) + '</td></tr>';
   }).join("");
-  return pageHeading("Members", "Registered RichGo accounts and access roles.") +
+  return pageHeading("Members", "") +
     '<section class="section-block">' + (rows ? '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Joined</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("No members yet", "New accounts will appear here.")) + '</section>';
 }
 function renderProfilePage() {
@@ -495,50 +494,27 @@ function renderProfilePage() {
   return '<section class="creator-profile-page">'+viewSwitcher+'<div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div><section class="creator-profile-header"><div class="creator-avatar">'+avatar+'</div><div class="creator-identity"><h1>'+esc(name)+'</h1><p>@'+esc(state.user.id.slice(0,8))+' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>'+state.socialStats.followers+'</strong> followers</span><span><strong>'+state.socialStats.following+'</strong> following</span><span><strong>'+state.submissions.length+'</strong> uploads</span></div></div></section><section class="creator-stat-strip"><article><span class="creator-stat-icon">'+icon("wallet")+'</span><small>Total earned</small><strong>'+money(totalEarned,"USD")+'</strong></article><article><span class="creator-stat-icon">'+icon("trophy")+'</span><small>Creator points</small><strong>'+points.toLocaleString("en-US")+'</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">'+icon("video")+'</span><small>Approved videos</small><strong>'+approved.length+'</strong></article></section><section class="creator-profile-content">'+tabBar+'<div class="creator-profile-tab-content">'+content+'</div></section></section>';
 }
 function renderSettingsPage() {
-  return pageHeading("Settings","Manage your account and preferences.")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
+  return pageHeading("Settings","")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
 }
 function renderLeaderboardPage() {
-  const realMembers = state.leaderboard || [];
-  const demoMode = realMembers.length < 3;
-  const members = demoMode ? [
-    {creator_id:"demo-creator-01",display_name:"Ayesha Rahman",follower_count:128,total_earned:485.50},
-    {creator_id:"demo-creator-02",display_name:"Tanvir Ahmed",follower_count:96,total_earned:362.00},
-    {creator_id:"demo-creator-03",display_name:"Nusrat Jahan",follower_count:74,total_earned:248.75}
-  ] : realMembers;
-  const podium = members.slice(0, 3);
-  const ranked = members.slice(3);
+  const members = state.leaderboard || [];
   function creatorMarkup(member, rank, featured) {
     const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
     const isSelf = member.creator_id === state.user.id;
     const following = state.followingIds.includes(member.creator_id);
-    return '<article class="leaderboard-row' + (featured ? ' leaderboard-row-featured' : '') + '"><span class="leader-rank">' + rank + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (demoMode ? '<span class="leader-you-tag">DEMO</span>' : (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>')) + '</article>';
+    return '<article class="leaderboard-row' + (featured ? ' leaderboard-row-featured' : '') + '"><span class="leader-rank">' + rank + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>') + '</article>';
   }
-  const podiumMarkup = podium.map(function(member, index) {
-    const rank = index + 1;
-    const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
-    return '<article class="leaderboard-podium-card leaderboard-podium-' + rank + '"><div class="leaderboard-podium-avatar">' + esc(initials) + '<span>' + rank + '</span></div><strong>' + esc(member.display_name || "Creator") + '</strong><b>' + money(member.total_earned, "USD") + '</b></article>';
+  const podium = members.slice(0,3);
+  const podiumMarkup = podium.map(function(member,index) {
+    const rank=index+1;
+    const initials=String(member.display_name||"Creator").trim().charAt(0).toUpperCase();
+    return '<article class="leaderboard-podium-card leaderboard-podium-'+rank+'"><div class="leaderboard-podium-avatar">'+esc(initials)+'<span>'+rank+'</span></div><strong>'+esc(member.display_name||"Creator")+'</strong><b>'+money(member.total_earned,"USD")+'</b></article>';
   }).join("");
-  return '<section class="leaderboard-page">' +
-    '<header class="leaderboard-page-head"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Leaderboard</h1><p>Top creators ranked by approved rewards.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></header>' +
-    (podium.length ? '<section class="leaderboard-podium" aria-label="Top three creators">' + podiumMarkup + '</section>' : '') +
-    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><div><h2>' + (ranked.length ? 'More top creators' : 'Creator rankings') + '</h2><p>Lifetime approved rewards · USD</p></div><span class="leaderboard-sort-label">' + icon("trophy") + ' TOP EARNERS</span></div>' +
-    (members.length ? '<div class="leaderboard-list">' + ranked.map(function(member,index){ return creatorMarkup(member,index+4,false); }).join("") + (podium.length ? '' : members.map(function(member,index){ return creatorMarkup(member,index+1,false); }).join("")) + '</div>' : '<div class="leaderboard-empty"><span class="leader-empty-icon">' + icon("trophy") + '</span><strong>The leaderboard is warming up</strong><p>Once creators receive approved rewards, their progress will appear here.</p></div>') +
-    '<p class="leaderboard-footnote">Earnings reflect approved rewards only. Pending submissions are not included.</p></section></section>';
-}
-function renderDemoShowcase() {
-  const demos = {
-    videos: '<div class="demo-video-row"><div class="demo-video-thumb"><span>▶</span><small>00:18</small></div><div><strong>Product Showcase Transition</strong><small>Creator task · Example reward</small><b>$12.00 <em>DEMO</em></b></div></div>',
-    create: '<div class="demo-action-row"><span class="demo-action-icon">＋</span><div><strong>Record your recreation</strong><small>Camera · Upload · Preview · Submit</small></div><span class="demo-mini-button">Start</span></div>',
-    submissions: '<div class="demo-action-row"><span class="demo-status-dot"></span><div><strong>Sample recreation upload</strong><small>Submitted just now · Review example</small></div><span class="demo-pill">Pending</span></div>',
-    leaderboard: '<div class="demo-rank-row"><strong>01</strong><span class="demo-rank-avatar">R</span><div><b>RichGo Creator</b><small>Example creator profile</small></div><strong>$240 <em>DEMO</em></strong></div>',
-    profile: '<div class="demo-channel-row"><img src="/assets/mark.svg" alt=""><div><strong>Your channel preview</strong><small>Avatar · Followers · Uploads · Creator points</small></div><span class="demo-pill">Channel</span></div>',
-    wallet: '<div class="demo-wallet-row"><small>AVAILABLE BALANCE</small><strong>$48.50</strong><span>Example only · USD wallet card</span></div>',
-    overview: '<div class="demo-stats-row"><span><b>24</b><small>Members</small></span><span><b>08</b><small>Tasks</small></span><span><b>03</b><small>Pending</small></span></div>',
-    withdrawals: '<div class="demo-action-row"><span class="demo-action-icon">$</span><div><strong>Sample payout request</strong><small>bKash · Example amount $25.00</small></div><span class="demo-pill">Pending</span></div>',
-    earnings: '<div class="demo-action-row"><span class="demo-action-icon">$</span><div><strong>Creator reward example</strong><small>Approved recreation · Example transaction</small></div><b>$12.00</b></div>',
-    members: '<div class="demo-channel-row"><img src="/assets/mark.svg" alt=""><div><strong>Sample RichGo member</strong><small>Member role · Joined recently</small></div><span class="demo-pill">Member</span></div>'
-  };
-  return '<section class="demo-showcase"><div class="demo-showcase-head"><div><span class="eyebrow">UI PREVIEW</span><h2>Demo component</h2></div><span class="demo-label">SAMPLE ONLY</span></div>' + (demos[state.page] || demos.videos) + '<p>এই নমুনাগুলো শুধু ডিজাইন দেখানোর জন্য; এগুলো বাস্তব অ্যাকাউন্ট, আয় বা লেনদেন নয়।</p></section>';
+  return '<section class="leaderboard-page"><header class="leaderboard-page-head"><h1>Leaderboard</h1><span class="leaderboard-live-tag"><i></i> LIVE</span></header>' +
+    (podium.length?'<section class="leaderboard-podium" aria-label="Top creators">'+podiumMarkup+'</section>':'') +
+    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><h2>Top creators</h2></div>' +
+    (members.length?'<div class="leaderboard-list">'+members.slice(3).map(function(member,index){return creatorMarkup(member,index+4,false);}).join("")+(podium.length?'':members.map(function(member,index){return creatorMarkup(member,index+1,false);}).join(""))+'</div>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>No rankings yet</strong></div>')+
+    '</section></section>';
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
