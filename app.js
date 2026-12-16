@@ -733,6 +733,35 @@ function openCreateMenu() {
       (available.length ? '<div class="create-suggested-list"><span class="eyebrow">SUGGESTED TO RECREATE</span>' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "You can still upload your own original video.")), false, true);
   }
 }
+function openOwnUploadModal() {
+  modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Upload your original video</h2><p class="panel-intro">Share your own video with the RichGo community. This is not a recreation task.</p>' +
+    '<form id="own-video-form" class="form-stack simple-upload-form">' +
+    '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon("upload-cloud") + '</span><strong>Choose your video</strong><small>MP4, WebM or MOV · maximum 1 GB</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required></label>' +
+    '<div class="upload-selected-preview" hidden></div><label>Video title<input name="title" maxlength="140" required placeholder="Give your video a title"></label>' +
+    '<label>Description<textarea name="description" rows="3" maxlength="1000" placeholder="Tell the community about your video"></textarea></label>' +
+    '<button class="btn btn-primary btn-full" type="submit">Publish my video</button></form>', true, true);
+}
+async function createOwnVideo(form) {
+  const data = new FormData(form), file = data.get("video_file");
+  if (!(file instanceof File) || !getVideoMimeType(file)) throw new Error("Choose an MP4, WebM or MOV video.");
+  if (file.size > 1024 * 1024 * 1024) throw new Error("Video must be 1 GB or smaller.");
+  const title = String(data.get("title") || "").trim();
+  if (!title) throw new Error("Add a title for your video.");
+  setBusy(form, true, "Publishing video…");
+  const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+  const path = state.user.id + "/" + crypto.randomUUID() + "." + ext;
+  try {
+    await uploadVideoFile("reference-videos", path, file, form, "Uploading your video");
+    const inserted = await supabase.from("reference_videos").insert({
+      title: title, description: String(data.get("description") || "").trim(),
+      instructions: "", storage_path: path, reward_amount: 0, currency: "USD",
+      status: "published", created_by: state.user.id, media_type: "video"
+    }).select("*").single();
+    if (inserted.error) { await supabase.storage.from("reference-videos").remove([path]); throw inserted.error; }
+    closeModal(); await loadData(); state.page = "videos"; state.feedFilter = "all"; state.feedMedia = "all"; render();
+    toast("Your original video is now in the RichGo feed.", "success");
+  } finally { setBusy(form, false); }
+}
 function openImageUploadModal() {
   modal('<span class="eyebrow">OFFICIAL ADMIN · IMAGE STUDIO</span><h2>Publish a reference image</h2><p class="panel-intro">Creators will recreate this image and submit their own version for review.</p>' +
     '<form id="image-task-form" class="form-stack"><label>Image title<input name="title" maxlength="140" required placeholder="Image task title"></label>' +
@@ -1348,6 +1377,7 @@ async function dispatchForm(form, event) {
     if (form.id === "auth-form") return await submitAuth(form);
     if (form.id === "reset-form") return await submitResetPassword(form);
     if (form.id === "video-form") return await createVideo(form);
+    if (form.id === "own-video-form") return await createOwnVideo(form);
     if (form.id === "image-task-form") return await createImageTask(form);
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
@@ -1463,7 +1493,8 @@ async function dispatchAction(button) {
   } else if (action === "browse-recreate") {
     closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
   } else if (action === "open-own-upload") {
-    toast("Original video upload is being prepared for your creator library.", "info");
+    if (state.isAdmin) { toast("Use the admin upload option to publish an official reference.", "info"); return; }
+    closeModal(); openOwnUploadModal();
   } else if (action === "open-upload") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     await openUploadModal();
@@ -1531,7 +1562,7 @@ root.addEventListener("submit", function (event) {
   dispatchForm(form, event);
 });
 root.addEventListener("change", function (event) {
-  if (event.target.matches('#video-form [name="video_file"]')) {
+  if (event.target.matches('#video-form [name="video_file"], #own-video-form [name="video_file"]')) {
     const input = event.target, form = input.closest("#video-form"), file = input.files && input.files[0];
     const preview = form && form.querySelector(".upload-selected-preview");
     if (preview) {
