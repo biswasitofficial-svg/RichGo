@@ -2106,3 +2106,5 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .richgo-reduce-motion *, .richgo-reduce-motion *::before, .richgo-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 .richgo-compact-feed .video-grid{gap:1px!important}
 .richgo-compact-feed .video-card-body{padding-top:5px!important;padding-bottom:7px!important}
+
+@media(min-width:821px){.main-container:has(.feed-unified-tabs){padding-top:0!important}.inbox-dock{bottom:24px}}
