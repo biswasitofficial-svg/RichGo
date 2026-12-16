@@ -1341,6 +1341,7 @@ async function dispatchAction(button) {
     const query = window.prompt("Search videos", state.search || "");
     if (query !== null) { state.search = query.trim(); state.page = "videos"; render(); }
   } else if (action === "navigate") {
+    closeModal();
     state.page = button.dataset.page;
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
