@@ -2594,3 +2594,13 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
     border-radius: 11px !important;
   }
 }
+
+
+/* Creator feed reward + action row */
+.home-video-cta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+.home-video-cta-row .home-reward{font-size:15px;font-weight:850;letter-spacing:-.2px;color:#79aaff;white-space:nowrap}
+.home-earn-button{min-height:34px;border:1px solid rgba(57,121,237,.42);border-radius:999px;padding:0 15px;color:#fff;background:linear-gradient(135deg,#3979ed,#2865d8);font-size:11px;font-weight:850;letter-spacing:.1px;box-shadow:0 5px 14px rgba(57,121,237,.2)}
+.home-earn-button:active{transform:scale(.97)}
+.for-you-image-section .home-video-cta-row{margin-top:8px;padding-top:8px}
+.for-you-image-section .home-video-cta-row .home-reward{font-size:12px}
+.for-you-image-section .home-earn-button{min-height:30px;padding:0 10px;font-size:10px}
