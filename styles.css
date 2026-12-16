@@ -1952,3 +1952,7 @@ input:focus,textarea:focus,select:focus{
  .leaderboard-row .btn{min-height:29px;padding:0 7px;font-size:9px}
  .leaderboard-motivation{padding:17px}
 }
+
+.video-cover.image-cover{cursor:pointer}
+.video-cover.image-cover .video-placeholder,.home-image-cover .video-placeholder{background:linear-gradient(145deg,rgba(190,48,91,.15),rgba(255,255,255,.025)),#171218}
+.image-placeholder{display:grid;place-items:center;min-height:120px;color:#c99cac;font-size:10px;font-weight:800;letter-spacing:1.5px}
