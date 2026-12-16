@@ -1153,8 +1153,11 @@ async function dispatchAction(button) {
       clearSubmissionPreview(form);
     }
   } else if (action === "feed-filter") {
-    state.feedFilter = button.dataset.filter || "all";\n    render();
-  } else if (action === "focus-search") {\n    const search = root.querySelector("#video-search");\n    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
+    state.feedFilter = button.dataset.filter || "all";
+    render();
+  } else if (action === "focus-search") {
+    const search = root.querySelector("#video-search");
+    if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
   } else if (action === "navigate") {
     state.page = button.dataset.page;
     state.search = "";
