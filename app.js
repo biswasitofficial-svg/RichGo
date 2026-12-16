@@ -786,9 +786,13 @@ function openReviewModal(id) {
   const video = state.videos.find(function (row) { return row.id === item.video_id; });
   const profile = state.profiles.find(function (row) { return row.id === item.user_id; });
   const url = state.submissionUrls[id];
+  const preview = !url ? '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>' :
+    (item.media_type === "image" ? '<img class="protected-image" src="' + esc(url) + '" alt="Creator image submission">' :
+    '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload" playsinline preload="metadata"></video>');
+  const adminActions = url ? '<div class="admin-modal-tools"><a class="btn btn-soft btn-small" href="' + esc(url) + '" download="richgo-creator-submission">Download</a><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
   modal('<span class="eyebrow">ADMIN REVIEW</span><h2>Review creator submission</h2>' +
     '<div class="review-context"><strong>' + esc(video ? video.title : "Reference task") + '</strong><span>Submitted by ' + esc(profile && profile.full_name || shortId(item.user_id)) + ' · ' + esc(dateText(item.created_at)) + '</span></div>' +
-    '<div class="modal-player protected-media">' + (url ? (item.media_type === "image" ? '<img class="protected-image" src="' + esc(url) + '" alt="Creator image submission">' : '<video class="video-player" src="' + esc(url) + '" controls playsinline preload="metadata"></video>') : '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>') + '</div>' +
+    '<div class="modal-player protected-media">' + preview + '</div>' + adminActions +
     '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p><p><strong>Requested reward:</strong> ' + money(item.requested_reward_amount || (video && video.reward_amount) || 0, video && video.currency || "USD") + '</p></div>' +
     '<form id="review-form" class="form-stack" data-submission-id="' + esc(id) + '">' +
       '<label>Approved reward (USD)<input name="approved_reward_amount" type="number" min="0" max="1000" step="0.01" value="' + Number(item.requested_reward_amount || (video && video.reward_amount) || 0).toFixed(2) + '" required></label>' +
