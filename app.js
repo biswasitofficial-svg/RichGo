@@ -227,8 +227,16 @@ function authMarkup() {
 }
 
 function navItem(page, label, glyph) {
+  const iconAssets = {
+    house: "home", grid: "home", video: "library", list: "library",
+    trophy: "medal", "user-round": "profile", user: "profile"
+  };
+  const asset = iconAssets[glyph];
+  const iconMarkup = asset
+    ? '<img class="nav-icon-image" src="/assets/asikon-' + asset + '.svg" alt="" aria-hidden="true">'
+    : icon(glyph);
   return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '">' +
-    icon(glyph) + '<span>' + label + '</span></button>';
+    iconMarkup + '<span>' + label + '</span></button>';
 }
 function pageHeading(title, subtitle, action) {
   return '<div class="page-heading"><div><span class="eyebrow">RICHGO WORKSPACE</span><h1>' + title + '</h1><p>' + subtitle + '</p></div>' + (action || '') + '</div>';
