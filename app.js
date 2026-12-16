@@ -351,6 +351,25 @@ function homeFeedCard(video) {
     (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</article>';
 }
+function renderForYouFeed(items) {
+  const videos = items.filter(function(item){ return (item.media_type || "video") !== "image"; });
+  const images = items.filter(function(item){ return item.media_type === "image"; });
+  const sections = [];
+  let videoIndex = 0, imageIndex = 0;
+  while (videoIndex < videos.length || imageIndex < images.length) {
+    if (videoIndex < videos.length) {
+      const videoBatch = videos.slice(videoIndex, videoIndex + 2);
+      sections.push('<section class="for-you-video-section" aria-label="Videos">' + videoBatch.map(homeFeedCard).join("") + '</section>');
+      videoIndex += videoBatch.length;
+    }
+    if (imageIndex < images.length) {
+      const imageBatch = images.slice(imageIndex, imageIndex + 2);
+      sections.push('<section class="for-you-image-section" aria-label="Images">' + imageBatch.map(homeFeedCard).join("") + '</section>');
+      imageIndex += imageBatch.length;
+    }
+  }
+  return '<div class="for-you-feed">' + sections.join("") + '</div>';
+}
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
@@ -360,6 +379,7 @@ function renderVideoGrid() {
   if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
   if (state.feedFilter === "submitted") items = items.filter(function(video){return !getVideoSubmission(video.id);});
   if (!items.length) return emptyState(state.feedMedia === "image" ? "No images found" : "No posts found", query ? "Try another search term." : (state.feedMedia === "image" ? "New image tasks will appear here when published." : "New reference tasks will appear here when published."));
+  if (state.feedMedia === "all" && state.feedFilter === "all") return renderForYouFeed(items);
   return '<div class="video-grid home-video-grid">' + items.map(homeFeedCard).join("") + '</div>';
 }
 function renderOverview() {
