@@ -16,6 +16,11 @@ const state = {
   user: null,
   profile: null,
   isAdmin: false,
+  isAdminAccount: false,
+  adminViewAsUser: false,
+  adminAllSubmissions: null,
+  adminAllEarnings: null,
+  adminAllWithdrawals: null,
   page: "videos",
   authMode: "signin",
   authEmail: "",
@@ -481,6 +486,7 @@ function renderProfilePage() {
   const points = approved.length * 100;
   const tab = state.profileTab || "home";
   const name = state.profile && state.profile.full_name || "RichGo Creator";
+  const viewSwitcher = state.isAdminAccount ? '<section class="admin-view-switcher"><div><span class="eyebrow">PREVIEW MODE</span><strong>' + (state.adminViewAsUser ? "User view is active" : "Admin view is active") + '</strong><small>' + (state.adminViewAsUser ? "You are seeing the app as a regular creator." : "Switch to see exactly what creators see.") + '</small></div><button class="btn ' + (state.adminViewAsUser ? "btn-primary" : "btn-soft") + '" data-action="toggle-admin-view" aria-pressed="' + (state.adminViewAsUser ? "true" : "false") + '">' + (state.adminViewAsUser ? "Switch to Admin" : "Switch to User") + '</button></section>';
   const avatar = state.profile && state.profile.avatar_url
     ? '<img src="' + esc(state.profile.avatar_url) + '" alt="' + esc(name) + '">'
     : '<img src="/assets/mark.svg" alt="RichGo logo">';
@@ -502,7 +508,7 @@ function renderProfilePage() {
     : tab === "about"
       ? '<div class="creator-about-card"><span class="eyebrow">PROFILE SETTINGS</span><h3>About your channel</h3><p>Keep your creator identity up to date.</p><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="' + esc(state.profile && state.profile.full_name || "") + '" required></label><label>Email address<input type="email" value="' + esc(state.user.email) + '" disabled></label><button class="btn btn-primary" type="submit">Save profile</button></form><button class="btn btn-soft" data-action="navigate" data-page="wallet">' + icon("wallet") + ' Open wallet</button></div>'
       : '<div class="creator-home-grid"><section class="creator-feature-card"><div class="creator-feature-head"><div><span class="eyebrow">CREATOR LIBRARY</span><h3>Your latest uploads</h3></div><button class="text-button" data-action="profile-tab" data-tab="videos">See all</button></div>' + (uploadItems.length ? '<div class="creator-mini-list">' + uploadItems.slice(0,3).map(function(item){const v=state.videos.find(function(x){return x.id===item.video_id;});return '<button class="creator-mini-row" data-action="view-submission" data-id="' + esc(item.id) + '"><span class="creator-mini-thumb">' + icon("video") + '</span><span><strong>' + esc(v ? v.title : "Creator upload") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></span>' + statusBadge(item.status) + '</button>';}).join("") + '</div>' : '<p class="muted-text">Your submitted recreations will appear here.</p>') + '</section><section class="creator-feature-card"><div class="creator-feature-head"><div><span class="eyebrow">RECENT ACTIVITY</span><h3>Watch history</h3></div><button class="text-button" data-action="profile-tab" data-tab="history">See all</button></div>' + (historyItems ? '<div class="creator-mini-list">' + historyRows.slice(0,3).join("") + '</div>' : '<p class="muted-text">Videos you open will appear here.</p>') + '</section></div>';
-  return '<section class="creator-profile-page"><div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div>' +
+  return '<section class="creator-profile-page">' + viewSwitcher + '<div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div>' +
     '<section class="creator-profile-header"><div class="creator-avatar">' + avatar + '</div><div class="creator-identity"><h1>' + esc(name) + '</h1><p>@' + esc(state.user.id.slice(0,8)) + ' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>' + state.socialStats.followers + '</strong> followers</span><span><strong>' + state.socialStats.following + '</strong> following</span><span><strong>' + state.submissions.length + '</strong> uploads</span></div></div><div class="creator-header-actions"><button class="btn btn-soft" data-action="navigate" data-page="wallet">' + icon("wallet") + ' Wallet</button><button class="btn btn-primary" data-action="profile-tab" data-tab="about">Edit profile</button></div></section>' +
     '<section class="creator-stat-strip"><article><span class="creator-stat-icon">' + icon("wallet") + '</span><small>Total earned</small><strong>' + money(totalEarned,"USD") + '</strong></article><article><span class="creator-stat-icon">' + icon("trophy") + '</span><small>Creator points</small><strong>' + points.toLocaleString("en-US") + '</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">' + icon("video") + '</span><small>Approved recreations</small><strong>' + approved.length + '</strong></article></section>' +
     '<nav class="creator-profile-tabs" aria-label="Creator profile sections">' +
@@ -867,7 +873,9 @@ async function loadProfile() {
   if (result.error) throw result.error;
   if (!result.data) throw new Error("Your profile is still being created. Please sign out and sign in again.");
   state.profile = result.data;
-  state.isAdmin = result.data.role === "admin";
+  state.isAdminAccount = result.data.role === "admin";
+  state.adminViewAsUser = false;
+  state.isAdmin = state.isAdminAccount;
   state.page = state.isAdmin ? "overview" : "videos";
 }
 async function loadData() {
@@ -889,6 +897,11 @@ async function loadData() {
   state.submissions = results[1].data || [];
   state.earnings = results[2].data || [];
   state.withdrawals = results[3].data || [];
+  if (state.isAdminAccount) {
+    state.adminAllSubmissions = state.submissions.slice();
+    state.adminAllEarnings = state.earnings.slice();
+    state.adminAllWithdrawals = state.withdrawals.slice();
+  }
   state.profiles = results[4].data || [];
   const socialResults = await Promise.all([
     supabase.from("video_history").select("*, reference_videos(*)").eq("user_id", state.user.id).order("last_viewed_at", { ascending: false }).limit(50),
@@ -931,6 +944,11 @@ async function acceptSession(session) {
     state.user = null;
     state.profile = null;
     state.isAdmin = false;
+    state.isAdminAccount = false;
+    state.adminViewAsUser = false;
+    state.adminAllSubmissions = null;
+    state.adminAllEarnings = null;
+    state.adminAllWithdrawals = null;
     state.videos = [];
     state.submissions = [];
     state.earnings = [];
@@ -1390,6 +1408,26 @@ async function dispatchAction(button) {
     render();
   } else if (action === "logout") {
     await supabase.auth.signOut();
+  } else if (action === "toggle-admin-view") {
+    if (!state.isAdminAccount || !state.user) { toast("Admin access required.", "error"); return; }
+    closeModal();
+    state.adminViewAsUser = !state.adminViewAsUser;
+    state.isAdmin = !state.adminViewAsUser;
+    if (state.adminViewAsUser) {
+      state.submissions = (state.adminAllSubmissions || state.submissions).filter(function(x){return x.user_id === state.user.id;});
+      state.earnings = (state.adminAllEarnings || state.earnings).filter(function(x){return x.user_id === state.user.id;});
+      state.withdrawals = (state.adminAllWithdrawals || state.withdrawals).filter(function(x){return x.user_id === state.user.id;});
+      state.page = "videos";
+    } else {
+      state.submissions = (state.adminAllSubmissions || state.submissions).slice();
+      state.earnings = (state.adminAllEarnings || state.earnings).slice();
+      state.withdrawals = (state.adminAllWithdrawals || state.withdrawals).slice();
+      state.page = "overview";
+    }
+    state.profileTab = "home";
+    state.search = "";
+    render();
+    toast(state.adminViewAsUser ? "User preview enabled." : "Admin view restored.", "success");
   } else if (action === "open-create-menu") {
     openCreateMenu();
   } else if (action === "open-upload") {
