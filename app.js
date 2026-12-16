@@ -323,11 +323,11 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  return '<section class="feed-heading"><div><span class="eyebrow">R!CHGO FEED</span><h1>Discover videos</h1><p>Pick a video. Recreate it. Earn USD rewards.</p></div><button class="feed-search-btn" data-action="focus-search" aria-label="Search videos">⌕</button></section>' +
+  return '<section class="feed-heading"><div><span class="eyebrow">R!CHGO</span><h1>Home</h1><p>Discover creator tasks, recreate videos and earn rewards.</p></div><button class="feed-search-btn" data-action="focus-search" aria-label="Search videos">' + icon("search") + '</button></section>' +
     '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
-      [['all','For you'],['new','New'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
-    '</div><section class="feed-section"><div class="feed-section-title"><h2>Shorts</h2><span>' + state.videos.length + ' videos</span></div>' +
-    '<div class="toolbar feed-toolbar"><div class="search-box"><span>⌕</span><input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
+      [['all','All'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
+    '</div><section class="feed-section"><div class="feed-section-title"><h2>Recommended videos</h2><span>' + state.videos.length + ' videos</span></div>' +
+    '<div class="toolbar feed-toolbar"><div class="search-box">' + icon("search") + '<input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
     (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
