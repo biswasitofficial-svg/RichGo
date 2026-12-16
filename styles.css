@@ -1626,3 +1626,117 @@ a:hover .icon-dual{transform:scale(1.06)}
 .page-heading>div{display:flex;align-items:center;min-height:34px}
 .page-heading h1{margin:0;font-size:clamp(20px,3vw,26px);line-height:1.15;letter-spacing:-.5px}
 .page-heading p,.page-heading .eyebrow{display:none}
+
+
+/* RichGo liquid-glass system + persistent navigation tabs */
+:root{
+  --rg-glass-bg:rgba(22,16,21,.68);
+  --rg-glass-bg-strong:rgba(28,18,24,.84);
+  --rg-glass-border:rgba(255,225,235,.13);
+  --rg-glass-highlight:rgba(255,255,255,.16);
+  --rg-glass-shadow:0 16px 42px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.075);
+  --rg-glass-blur: blur(24px) saturate(165%);
+  --rg-accent: #d83c62;
+}
+/* Keep horizontal tab rows pinned immediately below the sticky header. */
+.feed-toolbar{
+  position:sticky;
+  top:68px;
+  z-index:35;
+  margin:0 -10px 10px;
+  padding:5px 10px 0;
+  background:linear-gradient(180deg,rgba(8,7,10,.94),rgba(8,7,10,.78));
+  border-bottom:1px solid rgba(255,255,255,.07);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);
+  backdrop-filter:blur(22px) saturate(160%);
+}
+.feed-categories.feed-unified-tabs{padding-top:8px;padding-bottom:10px}
+.creator-profile-tabs{
+  position:sticky;
+  top:68px;
+  z-index:35;
+  margin-top:0;
+  background:rgba(10,9,12,.82);
+  border:1px solid rgba(255,255,255,.09);
+  border-left:0;border-right:0;
+  -webkit-backdrop-filter:blur(26px) saturate(175%);
+  backdrop-filter:blur(26px) saturate(175%);
+  box-shadow:0 10px 26px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.creator-profile-tab.active:after{background:linear-gradient(90deg,#a91f49,#ff6687);box-shadow:0 0 14px rgba(216,60,98,.38)}
+/* Consistent translucent glass surfaces across every app section. */
+.topbar{
+  background:rgba(9,8,11,.76);
+  border-bottom:1px solid var(--rg-glass-border);
+  box-shadow:0 8px 30px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  backdrop-filter:blur(28px) saturate(180%);
+}
+.bottom-nav{
+  background:rgba(16,12,17,.78);
+  border:1px solid rgba(255,230,238,.12);
+  box-shadow:0 -8px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.11);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  backdrop-filter:blur(28px) saturate(180%);
+}
+.stat-card,.wallet-simple-card,.wallet-earning-list,.wallet-empty,
+.inbox-thread-list,.inbox-conversation,.inbox-shortcuts button,
+.notification-card,.creator-stat-strip article,.creator-mini-row,
+.creator-history-row,.creator-profile-page .empty-state,
+.leaderboard-row,.leaderboard-panel,.create-glass,.create-menu,
+.modal,.modal-sheet,.table-wrap,.settings-hub .creator-about-card,
+.admin-view-switcher,.upload-dropzone,.search-panel,.filter-panel{
+  background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.025)),var(--rg-glass-bg);
+  border:1px solid var(--rg-glass-border);
+  box-shadow:var(--rg-glass-shadow);
+  -webkit-backdrop-filter:var(--rg-glass-blur);
+  backdrop-filter:var(--rg-glass-blur);
+}
+.video-card,.creator-library-card,.creator-feature-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.055);
+}
+.feed-chip,.btn-soft,.header-icon-btn,.header-balance,.creator-profile-tab,
+.nav-item,.inbox-thread-row,.notification-symbol,.wallet-symbol,.wallet-earning-icon{
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.feed-chip{
+  background:rgba(255,255,255,.075);
+  border-color:rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+}
+.feed-chip.active{
+  background:linear-gradient(135deg,rgba(216,60,98,.34),rgba(119,22,57,.25));
+  border-color:rgba(255,105,143,.42);
+  box-shadow:0 5px 18px rgba(170,35,75,.18),inset 0 1px 0 rgba(255,255,255,.15);
+}
+.modal-backdrop,.modal-sheet-backdrop{background:rgba(0,0,0,.58);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.modal,.modal-sheet{
+  background:linear-gradient(155deg,rgba(48,31,42,.96),rgba(17,14,19,.96));
+  border-color:rgba(255,225,235,.16);
+  box-shadow:0 26px 80px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.12);
+}
+input,textarea,select{
+  background:rgba(255,255,255,.055);
+  border-color:rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.2);
+}
+input:focus,textarea:focus,select:focus{
+  border-color:rgba(235,91,130,.68);
+  box-shadow:0 0 0 3px rgba(216,60,98,.14),inset 0 1px 3px rgba(0,0,0,.18);
+}
+.btn-primary{
+  background:linear-gradient(135deg,#e34b70,#a91e4b);
+  border:1px solid rgba(255,190,207,.25);
+  box-shadow:0 8px 24px rgba(177,34,77,.28),inset 0 1px 0 rgba(255,255,255,.22);
+}
+@media(max-width:760px){
+  .feed-toolbar,.creator-profile-tabs{top:68px}
+  .feed-toolbar{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+  .creator-profile-tabs{margin-left:-10px;margin-right:-10px;border-radius:0}
+}
+@supports not ((backdrop-filter:blur(2px))){
+  .topbar,.bottom-nav,.feed-toolbar,.creator-profile-tabs{background:rgba(15,11,16,.97)}
+}
