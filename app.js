@@ -574,11 +574,11 @@ function render() {
   }
   root.innerHTML = shellMarkup();
 }
-function modal(content, wide) {
+function modal(content, wide, sheet) {
   clearSubmissionPreview();
   const holder = root.querySelector("#modal-root");
   if (!holder) return;
-  holder.innerHTML = '<div class="modal-backdrop"><section class="modal ' + (wide ? "modal-wide" : "") + '" role="dialog" aria-modal="true">' +
+  holder.innerHTML = '<div class="modal-backdrop ' + (sheet ? "modal-sheet-backdrop" : "") + '"><section class="modal ' + (wide ? "modal-wide" : "") + (sheet ? " modal-sheet" : "") + '" role="dialog" aria-modal="true">' +
     '<button class="modal-close" type="button" data-action="close-modal" aria-label="Close">×</button>' + content + '</section></div>';
 }
 function closeModal() {
@@ -719,14 +719,14 @@ async function openVideoModal(id) {
 }
 function openCreateMenu() {
   if (state.isAdmin) {
-    modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Official tools for managing the creator feed.</p>' +
-      '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload official video</strong><small>Add a reference video and set its reward</small></span><span>›</span></button>' +
+    modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose what you want to do.</p>' +
+      '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload video or photo</strong><small>Choose a file, description and reward</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="open-image-upload"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload official image</strong><small>Publish an image recreation task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="navigate" data-page="inbox"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve recreations and confirm rewards</small></span><span>›</span></button></div>', false);
   } else {
     const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);});
     modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to create?</h2><p class="panel-intro">Choose a published video or image to recreate. Set your proposed reward when you submit.</p>' +
-      (available.length ? '<div class="create-menu-list">' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Proposed reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "Explore the home feed and come back when new videos are published.")), false);
+      (available.length ? '<div class="create-menu-list">' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Proposed reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "Explore the home feed and come back when new videos are published.")), false, true);
   }
 }
 function openImageUploadModal() {
