@@ -28,7 +28,7 @@ jobs:
   deploy:
     name: Deploy static assets to Workers
     runs-on: ubuntu-latest
-    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -54,11 +54,11 @@ jobs:
           command: deploy --config wrangler.jsonc
 
   credentials-required:
-    name: Cloudflare credentials setup required
+    name: Waiting for Cloudflare account ID
     runs-on: ubuntu-latest
-    if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || vars.CLOUDFLARE_ACCOUNT_ID == '' }}
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' }}
     steps:
       - name: Explain required repository settings
         run: |
-          echo "::notice::Automatic deployment is configured but paused until CLOUDFLARE_API_TOKEN (Actions secret) and CLOUDFLARE_ACCOUNT_ID (Actions variable) are added."
-          echo "Add both repository settings, then push to main or run this workflow manually."
+          echo "::notice::Automatic deployment is configured but paused. Add the CLOUDFLARE_API_TOKEN Actions secret and CLOUDFLARE_ACCOUNT_ID Actions variable, then push to main or run this workflow manually."
+          echo "No Cloudflare deployment was attempted because the account ID is not configured."
