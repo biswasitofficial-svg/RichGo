@@ -651,31 +651,36 @@ function renderLeaderboardPage() {
     {creator_id:"demo-10",display_name:"James Ellis",follower_count:510,approved_videos:9,total_earned:39.6}
   ];
   const members = realMembers.slice(0,10);
-  if (members.length < 10) {
-    const usedIds = new Set(members.map(function(member){return member.creator_id;}));
-    demoMembers.forEach(function(member){
-      if(members.length<10 && !usedIds.has(member.creator_id)) members.push(Object.assign({isDemo:true},member));
-    });
+  if(members.length<10){
+    const usedIds=new Set(members.map(function(m){return m.creator_id;}));
+    demoMembers.forEach(function(m){if(members.length<10&&!usedIds.has(m.creator_id))members.push(Object.assign({isDemo:true},m));});
   }
-  const featured = members;
-  function profileLink(member, html, extra) {
-    if(member.isDemo) return '<span class="leaderboard-simple-profile '+(extra||'')+'">'+html+'</span>';
+  members.sort(function(a,b){return Number(b.total_earned||0)-Number(a.total_earned||0);});
+  const myRank=members.findIndex(function(m){return m.creator_id===selfId;});
+  function profileLink(member,html,extra){
+    if(member.isDemo)return '<span class="leaderboard-simple-profile '+(extra||'')+'">'+html+'</span>';
     return '<button class="leaderboard-simple-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
   }
-  const cards = featured.map(function(member){
+  function creatorRow(member,index,top){
     const self=member.creator_id===selfId;
-    const following=!member.isDemo && (state.followingIds||[]).includes(member.creator_id);
-    return '<article class="leaderboard-simple-card'+(member.isDemo?' leaderboard-demo-card':'')+'">'+
+    const following=!member.isDemo&&(state.followingIds||[]).includes(member.creator_id);
+    return '<article class="leaderboard-simple-card'+(member.isDemo?' leaderboard-demo-card':'')+(self?' leaderboard-self-row':'')+'">'+
+      '<span class="leaderboard-position">'+(index+1)+'</span>'+
       profileLink(member,creatorAvatarMarkup(member,"leaderboard-simple-avatar"),'avatar-link')+
       '<div class="leaderboard-simple-info">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
       '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved posts</small></div>'+
       '<strong class="leaderboard-simple-earned">'+money(member.total_earned,"USD")+'</strong>'+
       (member.isDemo?'<span class="leaderboard-demo-tag">DEMO</span>':(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>'))+
       '</article>';
-  }).join("");
-  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Discover creators in the RichGo community.</p><span class="leaderboard-preview-note">UI PREVIEW · DEMO PROFILES ARE SAMPLE DATA</span></header>'+
-    (cards?'<div class="leaderboard-simple-list">'+cards+'</div>':'<div class="leaderboard-pro-empty">Creators will appear here when they join RichGo.</div>')+
-    '</section>';
+  }
+  const topThree=members.slice(0,3);
+  const topMarkup=topThree.map(function(m,i){return '<div class="leaderboard-top-card rank-'+(i+1)+'"><span class="leaderboard-top-rank">#'+(i+1)+'</span>'+profileLink(m,creatorAvatarMarkup(m,"leaderboard-top-avatar"))+'<strong>'+esc(m.display_name||"Creator")+'</strong><small>'+money(m.total_earned,"USD")+' earned</small>'+(m.isDemo?'<em>DEMO</em>':'')+'</div>';}).join("");
+  const list=members.map(function(m,i){return creatorRow(m,i,false);}).join("");
+  const myRankCard=myRank>=0?'<div class="leaderboard-my-rank"><div><small>YOUR CURRENT RANK</small><strong>#'+(myRank+1)+' <span>of '+members.length+'</span></strong></div><div class="leaderboard-my-rank-name">'+esc(members[myRank].display_name||"You")+'</div><strong>'+money(members[myRank].total_earned,"USD")+'</strong></div>':'<div class="leaderboard-my-rank leaderboard-not-ranked"><div><small>YOUR CURRENT RANK</small><strong>Not ranked yet</strong></div><span>Start earning to appear here.</span></div>';
+  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Top creators ranked by total earnings.</p><span class="leaderboard-preview-note">UI PREVIEW · DEMO PROFILES ARE SAMPLE DATA</span></header>'+
+    '<section class="leaderboard-top-section"><h2>Top 3 Creators</h2><div class="leaderboard-top-grid">'+topMarkup+'</div></section>'+
+    myRankCard+
+    '<section class="leaderboard-all-section"><h2>All Creators</h2><div class="leaderboard-simple-list">'+list+'</div></section></section>';
 }
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
