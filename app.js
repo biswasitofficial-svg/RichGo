@@ -727,7 +727,7 @@ function openCreateMenu() {
   if (state.isAdmin) {
     modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose what you want to do.</p>' +
       '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload video or photo</strong><small>Choose a file, description and reward</small></span><span>›</span></button>' +
-      '<button class="create-menu-option" data-action="open-image-upload"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload official image</strong><small>Publish an image recreation task</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="open-image-upload"><span class="create-menu-icon">' + 
       '<button class="create-menu-option" data-action="navigate" data-page="inbox"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve recreations and confirm rewards</small></span><span>›</span></button></div>', false);
   } else {
     const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);});
