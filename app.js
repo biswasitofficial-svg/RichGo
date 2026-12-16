@@ -1529,6 +1529,20 @@ root.addEventListener("submit", function (event) {
   dispatchForm(form, event);
 });
 root.addEventListener("change", function (event) {
+  if (event.target.matches('#video-form [name="video_file"]')) {
+    const input = event.target, form = input.closest("#video-form"), file = input.files && input.files[0];
+    const preview = form && form.querySelector(".upload-selected-preview");
+    if (preview) {
+      if (input.dataset.previewUrl) URL.revokeObjectURL(input.dataset.previewUrl);
+      if (file) {
+        const url = URL.createObjectURL(file); input.dataset.previewUrl = url;
+        preview.innerHTML = file.type.startsWith("image/")
+          ? '<img alt="Selected photo preview" src="' + url + '">'
+          : '<video controls playsinline preload="metadata" src="' + url + '"></video>';
+        preview.hidden = false;
+      } else { preview.innerHTML = ""; preview.hidden = true; }
+    }
+  }
   if (event.target.matches("#submission-image-input")) { const form=event.target.closest("#submission-form"); const submit=form&&form.querySelector('button[type="submit"]'); if(submit) submit.disabled=!(event.target.files&&event.target.files[0]); }
   if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
     handleSubmissionFileInput(event.target);
