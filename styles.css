@@ -1451,3 +1451,14 @@ a:hover .icon-dual{transform:scale(1.06)}
 .inbox-message .submission-info{gap:7px}
 .inbox-message .submission-status{align-items:flex-end}
 .nav-plus-item{cursor:pointer}
+
+
+/* RichGo image tasks and protected media presentation */
+.feed-media-tabs { display:flex; gap:8px; margin:0 0 14px; }
+.feed-media-tabs .feed-chip { min-width:94px; }
+.protected-media, .protected-media * { -webkit-user-select:none; user-select:none; }
+.protected-image-stage { position:relative; display:grid; place-items:center; overflow:hidden; border-radius:16px; background:#101322; }
+.protected-image { display:block; max-width:100%; max-height:min(68vh,720px); object-fit:contain; }
+.media-watermark { position:absolute; right:14px; bottom:14px; padding:7px 10px; border:1px solid rgba(255,255,255,.24); border-radius:8px; color:#fff; background:rgba(10,12,24,.48); font-size:10px; font-weight:850; letter-spacing:1px; pointer-events:none; }
+.protected-media video { -webkit-user-select:none; user-select:none; }
+@media (max-width:600px) { .feed-media-tabs { margin-bottom:10px; } .protected-image { max-height:58vh; } }
