@@ -251,7 +251,7 @@ function shellMarkup() {
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-settings-btn" data-action="navigate" data-page="profile" data-profile-tab="about" aria-label="Settings" title="Settings">' + icon("settings") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button><button class="channel-avatar-btn" data-action="navigate" data-page="profile" aria-label="Open your channel">' + (state.profile && state.profile.avatar_url ? '<img src="' + esc(state.profile.avatar_url) + '" alt="">' : '<img src="/assets/mark.svg" alt="">') + '</button></div>' +
-    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
+    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + renderDemoShowcase() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
 }
@@ -478,6 +478,21 @@ function renderLeaderboardPage() {
     '<section class="leaderboard-panel"><div class="section-heading"><div><h2>Top creators</h2><p>Ranked by approved USD rewards earned.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></div>' +
     (rows ? '<div class="leaderboard-list">' + rows + '</div>' : '<div class="leaderboard-empty"><span class="leader-empty-icon">' + icon("trophy") + '</span><strong>The leaderboard is warming up</strong><p>Once creators receive approved rewards, their progress will appear here.</p></div>') +
     '<p class="leaderboard-footnote">Only first names and last initials are shown. Earnings reflect approved rewards, not pending submissions.</p></section>';
+}
+function renderDemoShowcase() {
+  const demos = {
+    videos: '<div class="demo-video-row"><div class="demo-video-thumb"><span>▶</span><small>00:18</small></div><div><strong>Product Showcase Transition</strong><small>Creator task · Example reward</small><b>$12.00 <em>DEMO</em></b></div></div>',
+    create: '<div class="demo-action-row"><span class="demo-action-icon">＋</span><div><strong>Record your recreation</strong><small>Camera · Upload · Preview · Submit</small></div><span class="demo-mini-button">Start</span></div>',
+    submissions: '<div class="demo-action-row"><span class="demo-status-dot"></span><div><strong>Sample recreation upload</strong><small>Submitted just now · Review example</small></div><span class="demo-pill">Pending</span></div>',
+    leaderboard: '<div class="demo-rank-row"><strong>01</strong><span class="demo-rank-avatar">R</span><div><b>RichGo Creator</b><small>Example creator profile</small></div><strong>$240 <em>DEMO</em></strong></div>',
+    profile: '<div class="demo-channel-row"><img src="/assets/mark.svg" alt=""><div><strong>Your channel preview</strong><small>Avatar · Followers · Uploads · Creator points</small></div><span class="demo-pill">Channel</span></div>',
+    wallet: '<div class="demo-wallet-row"><small>AVAILABLE BALANCE</small><strong>$48.50</strong><span>Example only · USD wallet card</span></div>',
+    overview: '<div class="demo-stats-row"><span><b>24</b><small>Members</small></span><span><b>08</b><small>Tasks</small></span><span><b>03</b><small>Pending</small></span></div>',
+    withdrawals: '<div class="demo-action-row"><span class="demo-action-icon">$</span><div><strong>Sample payout request</strong><small>bKash · Example amount $25.00</small></div><span class="demo-pill">Pending</span></div>',
+    earnings: '<div class="demo-action-row"><span class="demo-action-icon">$</span><div><strong>Creator reward example</strong><small>Approved recreation · Example transaction</small></div><b>$12.00</b></div>',
+    members: '<div class="demo-channel-row"><img src="/assets/mark.svg" alt=""><div><strong>Sample RichGo member</strong><small>Member role · Joined recently</small></div><span class="demo-pill">Member</span></div>'
+  };
+  return '<section class="demo-showcase"><div class="demo-showcase-head"><div><span class="eyebrow">UI PREVIEW</span><h2>Demo component</h2></div><span class="demo-label">SAMPLE ONLY</span></div>' + (demos[state.page] || demos.videos) + '<p>এই নমুনাগুলো শুধু ডিজাইন দেখানোর জন্য; এগুলো বাস্তব অ্যাকাউন্ট, আয় বা লেনদেন নয়।</p></section>';
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
