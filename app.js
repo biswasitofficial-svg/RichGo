@@ -226,9 +226,12 @@ function shellMarkup() {
   const nav = state.isAdmin
     ? navItem("overview", "Home", "grid") + navItem("videos", "Videos", "video") + navItem("create", "Create", "plus") + navItem("withdrawals", "Payouts", "wallet") + navItem("profile", "Profile", "user")
     : navItem("videos", "Home", "grid") + navItem("create", "Create", "plus") + navItem("wallet", "Wallet", "wallet") + navItem("profile", "Profile", "user");
+  const desktopNav = state.isAdmin
+    ? navItem("overview", "Overview", "grid") + navItem("videos", "Videos", "video") + navItem("submissions", "Submissions", "list") + navItem("withdrawals", "Withdrawals", "wallet") + navItem("earnings", "Earnings", "wallet") + navItem("members", "Members", "users")
+    : navItem("videos", "Explore", "video") + navItem("submissions", "Submissions", "list") + navItem("wallet", "Wallet", "wallet") + navItem("profile", "Profile", "user");
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions"><button class="feed-search-btn desktop-search" data-action="focus-search" aria-label="Search videos">⌕</button><div class="topbar-user"><button class="avatar avatar-button" data-action="navigate" data-page="profile" aria-label="Open profile">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</button><button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div></div>' +
+    '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="feed-search-btn desktop-search" data-action="focus-search" aria-label="Search videos">⌕</button><div class="topbar-user"><button class="avatar avatar-button" data-action="navigate" data-page="profile" aria-label="Open profile">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</button><button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div></div>' +
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav><footer class="app-footer"><span>© ' + new Date().getFullYear() + ' RichGo</span><span>Create. Recreate. Earn.</span></footer>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
