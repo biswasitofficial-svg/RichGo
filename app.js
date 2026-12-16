@@ -32,6 +32,7 @@ const state = {
   withdrawals: [],
   profiles: [],
   leaderboard: [],
+  publicCreatorId: "",
   history: [],
   followingIds: [],
   socialStats: { followers: 0, following: 0 },
@@ -496,25 +497,50 @@ function renderProfilePage() {
 function renderSettingsPage() {
   return pageHeading("Settings","")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
 }
+function creatorAvatarMarkup(member, className) {
+  const name = member.display_name || "Creator";
+  const photo = member.avatar_url
+    ? '<img src="' + esc(member.avatar_url) + '" alt="' + esc(name) + '" loading="lazy">'
+    : '<span aria-hidden="true">' + esc(name.trim().charAt(0).toUpperCase()) + '</span>';
+  return '<span class="' + className + '">' + photo + '</span>';
+}
 function renderLeaderboardPage() {
   const members = state.leaderboard || [];
-  function creatorMarkup(member, rank, featured) {
-    const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
-    const isSelf = member.creator_id === state.user.id;
-    const following = state.followingIds.includes(member.creator_id);
-    return '<article class="leaderboard-row' + (featured ? ' leaderboard-row-featured' : '') + '"><span class="leader-rank">' + rank + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>') + '</article>';
+  function openProfileButton(member, label) {
+    return '<button class="leaderboard-profile-link" data-action="open-creator-profile" data-creator-id="' + esc(member.creator_id) + '">' + label + '</button>';
   }
-  const podium = members.slice(0,3);
-  const podiumMarkup = podium.map(function(member,index) {
+  const podiumMarkup = members.slice(0,3).map(function(member,index) {
     const rank=index+1;
-    const initials=String(member.display_name||"Creator").trim().charAt(0).toUpperCase();
-    return '<article class="leaderboard-podium-card leaderboard-podium-'+rank+'"><div class="leaderboard-podium-avatar">'+esc(initials)+'<span>'+rank+'</span></div><strong>'+esc(member.display_name||"Creator")+'</strong><b>'+money(member.total_earned,"USD")+'</b></article>';
+    const isSelf=member.creator_id===state.user.id;
+    return '<article class="leaderboard-podium-card leaderboard-podium-'+rank+'">' +
+      openProfileButton(member, creatorAvatarMarkup(member,"leaderboard-podium-avatar") + '<span class="leaderboard-podium-rank">'+rank+'</span>') +
+      '<strong>'+esc(member.display_name||"Creator")+(isSelf?' <small>You</small>':'')+'</strong>' +
+      '<b>'+money(member.total_earned,"USD")+'</b><small>'+Number(member.follower_count||0)+' followers</small></article>';
   }).join("");
-  return '<section class="leaderboard-page"><header class="leaderboard-page-head"><h1>Leaderboard</h1><span class="leaderboard-live-tag"><i></i> LIVE</span></header>' +
-    (podium.length?'<section class="leaderboard-podium" aria-label="Top creators">'+podiumMarkup+'</section>':'') +
-    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><h2>Top creators</h2></div>' +
-    (members.length?'<div class="leaderboard-list">'+members.slice(3).map(function(member,index){return creatorMarkup(member,index+4,false);}).join("")+(podium.length?'':members.map(function(member,index){return creatorMarkup(member,index+1,false);}).join(""))+'</div>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>No rankings yet</strong></div>')+
-    '</section></section>';
+  const historyMarkup=members.map(function(member,index){
+    const isSelf=member.creator_id===state.user.id;
+    const following=state.followingIds.includes(member.creator_id);
+    return '<article class="leaderboard-row">' +
+      '<span class="leader-rank">'+(index+1)+'</span>' +
+      openProfileButton(member,creatorAvatarMarkup(member,"leader-avatar")) +
+      '<span class="leader-details">'+openProfileButton(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
+      '<small>'+Number(member.follower_count||0)+' followers · '+Number(member.approved_videos||0)+' videos</small></span>' +
+      '<strong class="leader-amount">'+money(member.total_earned,"USD")+'</strong>' +
+      (isSelf?'<span class="leader-you-tag">You</span>':'<button class="btn '+(following?'btn-soft':'btn-primary')+' btn-small" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
+      '</article>';
+  }).join("");
+  return '<section class="leaderboard-page"><header class="leaderboard-page-head"><h1>Leaderboard</h1></header>' +
+    (members.length?'<section class="leaderboard-podium" aria-label="Top three creators">'+podiumMarkup+'</section>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>Creators will appear here</strong></div>')+
+    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><h2>Creator history</h2><span>'+members.length+' creators</span></div>' +
+    (members.length?'<div class="leaderboard-list">'+historyMarkup+'</div>':'')+
+    '</section><section class="leaderboard-motivation"><span class="eyebrow">YOUR TURN</span><blockquote>“Your next video could be the one that inspires everyone.”</blockquote><p>Start creating. Your name could be on this leaderboard.</p><button class="btn btn-primary" data-action="navigate" data-page="create">Try it yourself '+icon("arrow-right")+'</button></section></section>';
+}
+function renderPublicCreatorPage() {
+  const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
+  if(!member){state.page="leaderboard";return renderLeaderboardPage();}
+  const isSelf=member.creator_id===state.user.id;
+  const avatar=member.avatar_url?'<img src="'+esc(member.avatar_url)+'" alt="'+esc(member.display_name||"Creator")+'">':'<span>'+esc((member.display_name||"Creator").trim().charAt(0).toUpperCase())+'</span>';
+  return '<section class="public-creator-page"><button class="text-button" data-action="navigate" data-page="leaderboard">← Leaderboard</button><div class="public-creator-hero"><div class="public-creator-avatar">'+avatar+'</div><div><h1>'+esc(member.display_name||"Creator")+'</h1><p>RichGo creator'+(isSelf?' · You':'')+'</p></div></div><div class="public-creator-stats"><article><strong>'+money(member.total_earned,"USD")+'</strong><small>Total earned</small></article><article><strong>'+Number(member.follower_count||0).toLocaleString("en-US")+'</strong><small>Followers</small></article><article><strong>'+Number(member.approved_videos||0).toLocaleString("en-US")+'</strong><small>Approved videos</small></article></div>'+(isSelf?'':'<button class="btn btn-primary" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(state.followingIds.includes(member.creator_id)?'Following':'Follow creator')+'</button>')+'</section>';
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
@@ -526,6 +552,7 @@ function renderPageContent() {
   if (state.page === "settings") return renderSettingsPage();
   if (state.page === "wallet") return renderWalletPage();
   if (state.page === "leaderboard") return renderLeaderboardPage();
+  if (state.page === "public-creator") return renderPublicCreatorPage();
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
   if (state.page === "earnings" && state.isAdmin) return renderEarningsPage();
   if (state.page === "members" && state.isAdmin) return renderMembersPage();
@@ -1425,6 +1452,10 @@ async function dispatchAction(button) {
   if (action === "profile-tab") { state.profileTab = button.dataset.tab || "videos"; render();
   } else if (action === "open-profile-settings") { state.page = "settings"; render();
   } else if (action === "inbox-back") { state.inboxListOnly = true; render();
+  } else if (action === "open-creator-profile") {
+    state.publicCreatorId = button.dataset.creatorId || "";
+    state.page = "public-creator";
+    render();
   } else if (action === "toggle-follow") {
     const creatorId = button.dataset.creatorId;
     if (!creatorId || creatorId === state.user.id) return;
