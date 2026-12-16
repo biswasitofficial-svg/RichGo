@@ -349,7 +349,7 @@ function renderSubmissionsPage() {
     '<section class="section-block">' + (state.isAdmin ? renderAdminSubmissions() : renderUserSubmissions()) + '</section>';
 }
 function renderWalletPage() {
-  const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status); });
+  const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status) && (item.currency || "USD") === "USD"; });
   const earningRows = state.earnings.map(function (item) {
     return '<tr><td><strong>' + esc(item.description || "Creator reward") + '</strong><small>' + esc(dateText(item.created_at)) + '</small></td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td></tr>';
   }).join("");
@@ -357,7 +357,7 @@ function renderWalletPage() {
     return '<tr><td><strong>' + esc(item.payment_method.toUpperCase()) + '</strong><small>' + esc(item.account_number) + '</small></td><td>' + money(item.amount, item.currency || "USD") + '</td><td>' + statusBadge(item.status) + '</td><td>' + esc(dateText(item.created_at)) + '</td></tr>';
   }).join("");
   return pageHeading("My wallet", "See your approved rewards and request a withdrawal.") +
-    '<section class="wallet-hero"><div><span class="eyebrow">AVAILABLE TO WITHDRAW</span><strong>' + money(balance()) + '</strong><p>Pending or processing requests: ' + money(pending, "USD") + '</p></div><div class="wallet-symbol">' + icon("wallet") + '</div></section>' +
+    '<section class="wallet-hero"><div><span class="eyebrow">AVAILABLE TO WITHDRAW</span><strong>' + money(balance(), "USD") + '</strong><p>Pending or processing requests: ' + money(pending, "USD") + '</p></div><div class="wallet-symbol">' + icon("wallet") + '</div></section>' +
     '<section class="wallet-grid"><div class="panel"><div class="section-heading"><div><h2>Request a withdrawal</h2><p>Choose where you want to receive your payment.</p></div></div>' +
       '<form id="withdrawal-form" class="form-stack">' +
         '<label>Amount (USD)<input name="amount" type="number" min="0.01" step="0.01" max="' + balance().toFixed(2) + '" placeholder="0.00" required></label>' +
