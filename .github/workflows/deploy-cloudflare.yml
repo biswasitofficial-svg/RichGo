@@ -28,7 +28,7 @@ jobs:
   deploy:
     name: Deploy static assets to Workers
     runs-on: ubuntu-latest
-    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -56,9 +56,9 @@ jobs:
   credentials-required:
     name: Waiting for Cloudflare account ID
     runs-on: ubuntu-latest
-    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID == '' }}
+    if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || vars.CLOUDFLARE_ACCOUNT_ID == '' }}
     steps:
       - name: Explain required repository settings
         run: |
-          echo "::notice::Automatic deployment is configured but paused. Add the CLOUDFLARE_API_TOKEN Actions secret and CLOUDFLARE_ACCOUNT_ID Actions variable, then push to main or run this workflow manually."
-          echo "No Cloudflare deployment was attempted because the account ID is not configured."
+          echo "::notice::The optional GitHub Actions deploy is paused because CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID is missing. Cloudflare Git integration can deploy independently using its managed build connection."
+          echo "No GitHub Actions deployment was attempted; this does not block Cloudflare Workers Builds."
