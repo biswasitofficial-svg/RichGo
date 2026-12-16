@@ -497,18 +497,25 @@ function renderProfilePage() {
     '</nav><section class="creator-profile-content">' + tabContent + '</section></section>';
 }
 function renderLeaderboardPage() {
-  const rows = state.leaderboard.map(function (member, index) {
-    const rank = index + 1;
-    const rankClass = rank <= 3 ? "leader-rank leader-rank-top leader-rank-" + rank : "leader-rank";
+  const members = state.leaderboard || [];
+  const podium = members.slice(0, 3);
+  const ranked = members.slice(3);
+  function creatorMarkup(member, rank, featured) {
     const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
     const isSelf = member.creator_id === state.user.id;
     const following = state.followingIds.includes(member.creator_id);
-    return '<article class="leaderboard-row"><span class="' + rankClass + '">' + (rank <= 3 ? icon("medal") : rank) + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + (rank === 1 ? "Top creator" : "Creator") + ' · ' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>') + '</article>';
+    return '<article class="leaderboard-row' + (featured ? ' leaderboard-row-featured' : '') + '"><span class="leader-rank">' + rank + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>') + '</article>';
+  }
+  const podiumMarkup = podium.map(function(member, index) {
+    const rank = index + 1;
+    const initials = String(member.display_name || "Creator").trim().charAt(0).toUpperCase();
+    return '<article class="leaderboard-podium-card leaderboard-podium-' + rank + '"><div class="leaderboard-podium-avatar">' + esc(initials) + '<span>' + rank + '</span></div><strong>' + esc(member.display_name || "Creator") + '</strong><b>' + money(member.total_earned, "USD") + '</b></article>';
   }).join("");
   return '<section class="leaderboard-page">' +
-    '<header class="leaderboard-page-head"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Leaderboard</h1><p>Discover top creators and see who is leading this week.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></header>' +
-    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><div><h2>Top creators</h2><p>Ranked by approved rewards earned</p></div><span class="leaderboard-sort-label">' + icon("trophy") + ' TOP EARNERS</span></div>' +
-    (rows ? '<div class="leaderboard-list">' + rows + '</div>' : '<div class="leaderboard-empty"><span class="leader-empty-icon">' + icon("trophy") + '</span><strong>The leaderboard is warming up</strong><p>Once creators receive approved rewards, their progress will appear here.</p></div>') +
+    '<header class="leaderboard-page-head"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Leaderboard</h1><p>Top creators ranked by approved rewards.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></header>' +
+    (podium.length ? '<section class="leaderboard-podium" aria-label="Top three creators">' + podiumMarkup + '</section>' : '') +
+    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><div><h2>' + (ranked.length ? 'More top creators' : 'Creator rankings') + '</h2><p>Lifetime approved rewards · USD</p></div><span class="leaderboard-sort-label">' + icon("trophy") + ' TOP EARNERS</span></div>' +
+    (members.length ? '<div class="leaderboard-list">' + ranked.map(function(member,index){ return creatorMarkup(member,index+4,false); }).join("") + (podium.length ? '' : members.map(function(member,index){ return creatorMarkup(member,index+1,false); }).join("")) + '</div>' : '<div class="leaderboard-empty"><span class="leader-empty-icon">' + icon("trophy") + '</span><strong>The leaderboard is warming up</strong><p>Once creators receive approved rewards, their progress will appear here.</p></div>') +
     '<p class="leaderboard-footnote">Earnings reflect approved rewards only. Pending submissions are not included.</p></section></section>';
 }
 function renderDemoShowcase() {
