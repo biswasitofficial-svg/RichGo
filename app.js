@@ -31,7 +31,8 @@ const state = {
   submissionUrls: {},
   submissionPreviewUrl: "",
   search: "",
-  loading: false
+  loading: false,
+  usdWalletReady: false
 };
 
 const esc = function (value) {
@@ -363,7 +364,7 @@ function renderWalletPage() {
         '<label>Amount (USD)<input name="amount" type="number" min="0.01" step="0.01" max="' + balance().toFixed(2) + '" placeholder="0.00" required></label>' +
         '<label>Payment method<select name="payment_method" required><option value="">Select a method</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank transfer</option></select></label>' +
         '<label>Account number / details<input name="account_number" type="text" minlength="5" maxlength="120" placeholder="Enter your payment account" required></label>' +
-        '<button class="btn btn-primary btn-full" type="submit" ' + (balance() <= 0 ? "disabled" : "") + '>Submit withdrawal request</button>' +
+        '<button class="btn btn-primary btn-full" type="submit" ' + (balance() <= 0 || !state.usdWalletReady ? "disabled" : "") + '>Submit withdrawal request</button>' +
         '<small class="form-hint">You can request any time from your available USD balance. Local payouts are processed manually by the RichGo admin.</small>' +
       '</form></div><div class="panel"><div class="section-heading"><div><h2>Withdrawal history</h2><p>Recent requests and their status.</p></div></div>' +
       (withdrawalRows ? '<div class="table-wrap"><table><thead><tr><th>Method</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' + withdrawalRows + '</tbody></table></div>' : '<p class="muted-text">No withdrawal requests yet.</p>') +
@@ -704,6 +705,8 @@ async function loadData() {
   state.earnings = results[2].data || [];
   state.withdrawals = results[3].data || [];
   state.profiles = results[4].data || [];
+  const walletCurrency = await supabase.rpc("richgo_wallet_currency");
+  state.usdWalletReady = !walletCurrency.error && walletCurrency.data === "USD";
   const videoSigned = await Promise.all(state.videos.map(async function (video) {
     return [video.id, await signedUrl("reference-videos", video.storage_path)];
   }));
@@ -1013,6 +1016,7 @@ async function reviewSubmission(form, submitter) {
   }
 }
 async function requestWithdrawal(form) {
+  if (!state.usdWalletReady) throw new Error("The USD wallet is not activated yet. Please try again after the wallet migration is applied.");
   const data = new FormData(form);
   const amount = Number(data.get("amount"));
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter a valid amount.");
