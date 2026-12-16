@@ -4155,3 +4155,33 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
   .for-you-feed .home-video-cta-row .home-reward{font-size:10px!important}
   .for-you-feed .home-earn-button{min-height:23px!important;padding:0 7px!important}
 }
+
+
+/* Two-line feed card layout: title + reward, then action */
+.for-you-feed .home-video-heading{
+  display:flex!important;align-items:center!important;
+  justify-content:space-between!important;gap:6px!important;
+  min-width:0!important;width:100%!important;
+}
+.for-you-feed .home-video-heading .home-video-title{
+  flex:1 1 auto!important;min-width:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+  white-space:nowrap!important;-webkit-line-clamp:unset!important;
+  min-height:0!important;
+}
+.for-you-feed .home-video-heading .home-reward{
+  flex:0 0 auto!important;white-space:nowrap!important;
+  color:#a8c9ff!important;font-size:10px!important;
+  font-weight:900!important;line-height:1.2!important;
+}
+.for-you-feed .home-video-cta-row{
+  justify-content:flex-end!important;
+  margin-top:3px!important;padding-top:0!important;
+}
+.for-you-feed .home-video-description,
+.for-you-feed .home-video-meta{display:none!important}
+@media(max-width:560px){
+  .for-you-feed .home-video-heading{gap:4px!important}
+  .for-you-feed .home-video-heading .home-video-title{font-size:9.5px!important}
+  .for-you-feed .home-video-heading .home-reward{font-size:9.5px!important}
+}
