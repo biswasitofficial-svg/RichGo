@@ -3140,3 +3140,25 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
  .inbox-fullscreen .inbox-message-list{padding:14px 12px 92px!important}
  .inbox-fullscreen .inbox-reply-form{left:12px!important;right:12px!important;bottom:10px!important}
 }
+
+
+/* Compact YouTube-inspired admin video task composer */
+.admin-video-form{gap:11px!important;padding-bottom:8px}
+.admin-video-form .admin-video-dropzone{min-height:116px!important;padding:15px!important;border:1px dashed rgba(57,121,237,.55)!important;border-radius:15px!important;background:linear-gradient(145deg,rgba(57,121,237,.12),rgba(14,20,32,.92))!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;text-align:center!important}
+.admin-video-form .admin-video-dropzone .upload-drop-icon{width:36px!important;height:36px!important;margin:0 0 3px!important}
+.admin-video-form .admin-video-dropzone strong{font-size:13px!important}
+.admin-video-form .admin-video-dropzone small{font-size:10px!important;color:#9eacc1!important}
+.admin-video-form .upload-selected-preview{max-height:180px!important;margin-top:-4px!important}
+.admin-video-form .upload-selected-preview video{width:100%!important;max-height:170px!important;object-fit:contain!important;border-radius:10px!important;background:#05080e!important}
+.admin-video-link{padding:10px 12px!important;border:1px solid rgba(57,121,237,.2)!important;border-radius:12px!important;background:rgba(57,121,237,.055)!important;display:flex!important;flex-direction:column!important;gap:6px!important}
+.admin-video-link .detail-label{font-size:9px!important;letter-spacing:.09em!important;color:#80aaff!important;font-weight:800!important}
+.admin-video-link label{gap:5px!important}
+.admin-video-link input{min-height:39px!important}
+.admin-video-link>small{font-size:10px!important;line-height:1.4!important;color:#8998ad!important}
+.admin-video-fields{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(110px,.42fr)!important;gap:10px!important;align-items:end!important}
+.admin-video-form label{min-width:0!important;gap:5px!important;font-size:11px!important}
+.admin-video-form input:not([type=file]),.admin-video-form textarea,.admin-video-form select{min-height:39px!important;padding:9px 11px!important;font-size:12px!important}
+.admin-video-form textarea{min-height:58px!important}
+.admin-video-form .upload-progress{margin:2px 0!important}
+.admin-video-form .btn[type=submit]{min-height:44px!important}
+@media(max-width:420px){.admin-video-fields{grid-template-columns:minmax(0,1fr) minmax(98px,.42fr)!important;gap:8px!important}.admin-video-form{gap:9px!important}}
