@@ -938,8 +938,10 @@ async function createImageTask(form) {
   try {
     const uploaded=await supabase.storage.from("reference-videos").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(uploaded.error) throw uploaded.error;
-    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:Number(data.get("reward_amount")||0),currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path}).select("*").single();
-    if(inserted.error){await supabase.storage.from("reference-videos").remove([path]);throw inserted.error;}
+    const thumbPath=id+"/"+crypto.randomUUID()+"."+ext;
+    const thumbUpload=await supabase.storage.from("thumbnails").upload(thumbPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:Number(data.get("reward_amount")||0),currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath}).select("*").single();
+    if(inserted.error){await supabase.storage.from("reference-videos").remove([path]);if(!thumbUpload.error)await supabase.storage.from("thumbnails").remove([thumbPath]);throw inserted.error;}
     closeModal(); await loadData(); toast("Image task published.","success");
   } finally { setBusy(form,false); }
 }
@@ -949,11 +951,12 @@ async function openUploadModal() {
       '<input type="hidden" name="media_type" value="video">' +
       '<label class="upload-dropzone admin-video-dropzone"><span class="upload-drop-icon">' + icon("video") + '</span><strong>Choose video from device</strong><small>MP4, WebM or MOV · up to 1 GB</small><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>' +
       '<div class="upload-selected-preview" hidden></div>' +
+      '<div class="admin-auto-thumbnail" hidden><span class="detail-label">AUTO-GENERATED THUMBNAIL</span><img alt="Automatic video thumbnail preview"><small>This thumbnail is saved automatically. You can still upload a custom one below.</small></div>' +
       '<div class="admin-video-link"><span class="detail-label">ADMIN-ONLY ONLINE REFERENCE</span><label>Embed video URL<input name="external_video_url" type="url" placeholder="Paste YouTube or supported video link"></label><small>Creators can watch supported links embedded in RichGo. Members cannot submit links.</small></div>' +
       '<div class="admin-video-fields"><label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label></div>' +
       '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>' +
       '<label>Creator instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators recreate?"></textarea></label>' +
-      '<div class="admin-video-fields"><label>Thumbnail <span class="optional">Optional</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
+      '<div class="admin-video-fields"><label>Custom thumbnail <span class="optional">Optional · auto-generated if empty</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
       '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
       '<button class="btn btn-primary btn-full" type="submit">Publish video task</button></form>', true, true);
 }
@@ -1409,6 +1412,13 @@ async function createVideo(form) {
     let thumbnail = thumb instanceof File && thumb.size > 0 ? thumb : null;
     if (!thumbnail && isImage) thumbnail = file;
     if (!thumbnail && !isImage && file instanceof File) thumbnail = await generateVideoThumbnail(file);
+    if (!thumbnail && externalUrl) {
+      const yt = externalUrl.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+      if (yt) {
+        try { const response = await fetch("https://img.youtube.com/vi/" + yt[1] + "/hqdefault.jpg"); if (response.ok) thumbnail = await response.blob(); }
+        catch (error) { console.warn("External thumbnail unavailable:", error); }
+      }
+    }
     if (thumbnail) {
       const ext = thumbnail.type === "image/png" ? "png" : "jpg";
       uploadedThumbPath = videoId + "/" + crypto.randomUUID() + "." + ext;
@@ -1884,6 +1894,11 @@ root.addEventListener("change", function (event) {
           ? '<img alt="Selected photo preview" src="' + url + '">'
           : '<video controls playsinline preload="metadata" src="' + url + '"></video>';
         preview.hidden = false;
+        if(form.id==="video-form") {
+          const thumbBox=form.querySelector(".admin-auto-thumbnail"), thumbImg=thumbBox&&thumbBox.querySelector("img");
+          const showThumb=function(blob){if(!blob||!thumbImg||!form.isConnected)return;if(thumbImg.dataset.previewUrl)URL.revokeObjectURL(thumbImg.dataset.previewUrl);thumbImg.dataset.previewUrl=URL.createObjectURL(blob);thumbImg.src=thumbImg.dataset.previewUrl;thumbBox.hidden=false;};
+          if(file.type.startsWith("image/"))showThumb(file);else generateVideoThumbnail(file).then(showThumb);
+        }
       } else { preview.innerHTML = ""; preview.hidden = true; }
     }
   }
