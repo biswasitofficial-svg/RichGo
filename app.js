@@ -167,12 +167,7 @@ function authMarkup() {
       '</span><h2>' + title + '</h2><p>' + description + '</p></div>' +
       authNoticeMarkup();
 
-    if (!forgot) {
-      content += '<div class="auth-tabs" role="tablist" aria-label="Authentication">' +
-        '<button class="auth-tab ' + (!signup ? "active" : "") + '" type="button" data-action="set-auth-mode" data-mode="signin" role="tab" aria-selected="' + (!signup) + '">Sign in</button>' +
-        '<button class="auth-tab ' + (signup ? "active" : "") + '" type="button" data-action="set-auth-mode" data-mode="signup" role="tab" aria-selected="' + signup + '">Create account</button>' +
-      '</div>';
-    }
+
 
     content += '<form id="auth-form" class="form-stack">';
     if (signup) {
@@ -191,14 +186,16 @@ function authMarkup() {
       (signup ? "Create account" : (forgot ? "Send reset link" : "Sign in")) + '</button></form>';
 
     if (!signup && !forgot) {
-      content += '<button class="text-button forgot-button" type="button" data-action="forgot-password">Forgot password?</button>';
+      content += '<button class="text-button forgot-button" type="button" data-action="forgot-password">Forgot password?</button><div class="auth-separate-switch">New to RichGo? <button class="text-button" type="button" data-action="set-auth-mode" data-mode="signup">Create account</button></div>';
+    } else if (signup) {
+      content += '<div class="auth-separate-switch">Already have an account? <button class="text-button" type="button" data-action="set-auth-mode" data-mode="signin">Sign in</button></div>';
     }
     if (forgot) {
       content += '<div class="auth-switch"><button class="text-button" type="button" data-action="back-to-signin">Back to sign in</button></div>';
     }
   }
 
-  return '<div class="auth-shell">' +
+  return '<div class="auth-shell auth-shell-mobile">' +
     '<section class="auth-story">' +
       '<a class="brand brand-large" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       '<div class="story-copy"><span class="eyebrow">THE CREATOR REWARD PLATFORM</span>' +
@@ -213,7 +210,7 @@ function authMarkup() {
     '<section class="auth-panel"><div class="auth-card">' +
       '<a class="brand auth-card-brand" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       content +
-      '<div class="auth-note">Protected by secure email authentication.</div>' +
+      '<div class="auth-note">A secure RichGo account experience.</div>' +
     '</div><div class="auth-copyright">© ' + new Date().getFullYear() + ' RichGo</div></section>' +
     '<div class="toast-region"></div></div>';
 }
