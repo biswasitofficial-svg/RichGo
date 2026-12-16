@@ -378,9 +378,10 @@ function renderUserSubmissions() {
       (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div><div class="submission-status">' + statusBadge(item.status) + '<button class="text-button" data-action="view-submission" data-id="' + esc(item.id) + '">View details</button></div></article>';
   }).join("") + '</div>';
 }
-function renderAdminSubmissions() {
-  if (!state.submissions.length) return emptyState("No submissions to review", "Member recreations will appear here once they are submitted.");
-  const rows = state.submissions.map(function (item) {
+function renderAdminSubmissions(sourceItems) {
+  const list = sourceItems || state.submissions;
+  if (!list.length) return emptyState("No submissions to review", "Member recreations will appear here once they are submitted.");
+  const rows = list.map(function (item) {
     const video = state.videos.find(function (v) { return v.id === item.video_id; });
     const profile = state.profiles.find(function (p) { return p.id === item.user_id; });
     return '<tr><td><strong>' + esc(video ? video.title : "Reference video") + '</strong><small>' + esc(shortId(item.id)) + '</small></td>' +
@@ -400,7 +401,7 @@ function renderInboxPage() {
     const pending = state.submissions.filter(function (item) { return item.status === "pending"; });
     return pageHeading("Inbox", "New creator submissions and review updates.") +
       '<section class="section-block"><div class="section-heading"><div><h2>Needs your review</h2><p>' + pending.length + ' submissions waiting</p></div></div>' +
-      (pending.length ? renderAdminSubmissions() : emptyState("All caught up", "There are no submissions waiting for review.")) +
+      (pending.length ? renderAdminSubmissions(pending) : emptyState("All caught up", "There are no submissions waiting for review.")) +
       '</section><section class="section-block"><div class="section-heading"><div><h2>Recent submissions</h2></div></div>' + renderAdminSubmissions() + '</section>';
   }
   const items = state.submissions.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
@@ -1144,6 +1145,8 @@ async function createSubmission(form) {
   if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
   if (!getVideoMimeType(file)) throw new Error("Use an MP4, WebM or MOV video.");
   if (file.size > 1024 * 1024 * 1024) throw new Error("The selected video is larger than the 1 GB upload limit.");
+  const proposedReward = Number(data.get("requested_reward_amount"));
+  if (!Number.isFinite(proposedReward) || proposedReward < 0 || proposedReward > 1000) throw new Error("Choose a proposed reward between 0 and 1000 USD.");
   setBusy(form, true, "Uploading submission…");
   const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
   const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
