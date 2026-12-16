@@ -3042,3 +3042,46 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .inbox-fullscreen .inbox-thread-date{display:none!important}
 .inbox-fullscreen .chat-bubble{max-width:90%!important}
 }
+
+
+/* Inbox refinement: clean canvas, no extra page frame or redundant heading. */
+.inbox-fullscreen{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.inbox-fullscreen .inbox-dock-head{display:none!important}
+.inbox-fullscreen .inbox-dock-body{border:0!important;outline:0!important;box-shadow:none!important}
+.inbox-fullscreen .inbox-conversation,
+.inbox-fullscreen .inbox-message-list{border:0!important;outline:0!important;box-shadow:none!important}
+.inbox-fullscreen .chat-bubble{
+  border:0!important;
+  box-shadow:none!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:3px!important;
+}
+.inbox-fullscreen .chat-sender-label{
+  display:block!important;
+  align-self:flex-start!important;
+  margin:0 0 1px!important;
+  font-size:10px!important;
+  line-height:1.25!important;
+  font-weight:700!important;
+  opacity:.78!important;
+}
+.inbox-fullscreen .chat-bubble p{
+  margin:0!important;
+  order:2!important;
+}
+.inbox-fullscreen .chat-message-time{
+  display:block!important;
+  order:3!important;
+  align-self:flex-end!important;
+  margin-top:2px!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+  opacity:.72!important;
+}
