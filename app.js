@@ -645,7 +645,7 @@ function renderLeaderboardPage() {
     for (let i=0;i<source.length;i++) hash = ((hash << 5) - hash + source.charCodeAt(i)) | 0;
     return Math.abs(hash);
   }
-  const featured = members.slice().sort(function(a,b){return dailyKey(a)-dailyKey(b);}).slice(0,3);
+  const featured = members.slice().sort(function(a,b){return dailyKey(a)-dailyKey(b);}).slice(0,10);
   function profileLink(member, html, extra) {
     return '<button class="leaderboard-simple-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
   }
