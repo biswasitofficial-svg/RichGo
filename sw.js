@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v14";
+const CACHE_NAME = "richgo-workers-v15";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -13,7 +13,11 @@ const APP_SHELL = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(APP_SHELL);
+      return Promise.allSettled(APP_SHELL.map(function (path) {
+        return cache.add(path).catch(function (error) {
+          console.warn("RichGo shell asset could not be cached:", path, error);
+        });
+      }));
     })
   );
   self.skipWaiting();
