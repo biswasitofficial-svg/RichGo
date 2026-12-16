@@ -347,7 +347,10 @@ function homeFeedCard(video) {
     '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
     '<div class="home-video-copy"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button>' +
     '<div class="home-video-description">' + esc(video.description || (isImage ? "Explore this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</div>' +
-    '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span><span class="home-meta-dot">·</span><span class="home-reward">' + money(video.reward_amount, video.currency || "USD") + ' reward</span><span class="home-meta-dot">·</span>' + status + '</div></div></div>' +
+    '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span></div>' +
+    '<div class="home-video-cta-row"><strong class="home-reward">' + money(video.reward_amount, video.currency || "USD") + '</strong>' +
+    (state.isAdmin ? '' : '<button class="home-earn-button" data-action="open-video" data-id="' + esc(video.id) + '">' + (submitted ? "View Status" : (isImage ? "Earn Now" : "Recreate Now")) + '</button>') +
+    '</div></div></div>' +
     (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</article>';
 }
