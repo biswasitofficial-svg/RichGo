@@ -505,11 +505,11 @@ function renderLeaderboardPage() {
     const following = state.followingIds.includes(member.creator_id);
     return '<article class="leaderboard-row"><span class="' + rankClass + '">' + (rank <= 3 ? icon("medal") : rank) + '</span><span class="leader-avatar">' + esc(initials) + '</span><span class="leader-details"><strong>' + esc(member.display_name || "Creator") + '</strong><small>' + (rank === 1 ? "Top creator" : "Creator") + ' · ' + Number(member.follower_count || 0) + ' followers</small></span><strong class="leader-amount">' + money(member.total_earned, "USD") + '</strong>' + (isSelf ? '<span class="leader-you-tag">You</span>' : '<button class="btn ' + (following ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(member.creator_id) + '">' + (following ? 'Following' : 'Follow') + '</button>') + '</article>';
   }).join("");
-  return pageHeading("Leaderboard", "See how the RichGo creator community is earning.") +
-    '<section class="leaderboard-hero"><div class="leaderboard-hero-icon">' + icon("trophy") + '</div><span class="eyebrow">CREATOR COMMUNITY</span><h2>Creators are making moves.</h2><p>Earn rewards by recreating videos and climb the leaderboard.</p></section>' +
-    '<section class="leaderboard-panel"><div class="section-heading"><div><h2>Top creators</h2><p>Ranked by approved USD rewards earned.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></div>' +
+  return '<section class="leaderboard-page">' +
+    '<header class="leaderboard-page-head"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Leaderboard</h1><p>Discover top creators and see who is leading this week.</p></div><span class="leaderboard-live-tag"><i></i> LIVE RANKING</span></header>' +
+    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><div><h2>Top creators</h2><p>Ranked by approved rewards earned</p></div><span class="leaderboard-sort-label">' + icon("trophy") + ' TOP EARNERS</span></div>' +
     (rows ? '<div class="leaderboard-list">' + rows + '</div>' : '<div class="leaderboard-empty"><span class="leader-empty-icon">' + icon("trophy") + '</span><strong>The leaderboard is warming up</strong><p>Once creators receive approved rewards, their progress will appear here.</p></div>') +
-    '<p class="leaderboard-footnote">Only first names and last initials are shown. Earnings reflect approved rewards, not pending submissions.</p></section>';
+    '<p class="leaderboard-footnote">Earnings reflect approved rewards only. Pending submissions are not included.</p></section></section>';
 }
 function renderDemoShowcase() {
   const demos = {
