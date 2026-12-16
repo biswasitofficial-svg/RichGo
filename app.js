@@ -38,7 +38,8 @@ const state = {
   search: "",
   loading: false,
   usdWalletReady: false,
-  feedFilter: "all"
+  feedFilter: "all",
+  feedMedia: "video"
 };
 
 const esc = function (value) {
@@ -319,7 +320,7 @@ function homeFeedCard(video) {
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
-    return !query || (video.title + " " + video.description).toLowerCase().includes(query);
+    return (video.media_type || "video") === state.feedMedia && (!query || (video.title + " " + video.description).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
@@ -359,7 +360,8 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  return '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
+  return '<div class="feed-media-tabs" role="tablist" aria-label="Media type"><button class="feed-chip ' + (state.feedMedia === "video" ? "active" : "") + '" data-action="feed-media" data-media="video">Videos</button><button class="feed-chip ' + (state.feedMedia === "image" ? "active" : "") + '" data-action="feed-media" data-media="image">Images</button></div>' +
+    '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
       [['all','All'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
     '</div><section class="feed-section"><div class="feed-toolbar">' +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
@@ -599,7 +601,8 @@ function embedUrl(url) {
   return "";
 }
 function playerMarkup(video, signedUrl) {
-  if (signedUrl) return '<video class="video-player" src="' + esc(signedUrl) + '" controls playsinline preload="metadata"></video>';
+  if (video.media_type === "image" && signedUrl) return '<div class="protected-image-stage"><img class="protected-image" src="' + esc(signedUrl) + '" alt="' + esc(video.title) + '"><span class="media-watermark">RICHGO · ' + esc(state.profile && state.profile.full_name || "CREATOR") + '</span></div>';
+  if (signedUrl) return '<video class="video-player" src="' + esc(signedUrl) + '" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline preload="metadata"></video>';
   if (video.external_video_url) {
     const embed = embedUrl(video.external_video_url);
     if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
@@ -1337,6 +1340,8 @@ async function dispatchAction(button) {
       if (uploadInput) uploadInput.value = "";
       clearSubmissionPreview(form);
     }
+  } else if (action === "feed-media") {
+    state.feedMedia = button.dataset.media === "image" ? "image" : "video"; state.feedFilter = "all"; render();
   } else if (action === "feed-filter") {
     state.feedFilter = button.dataset.filter || "all";
     render();
@@ -1373,6 +1378,8 @@ async function dispatchAction(button) {
   }
 }
 
+root.addEventListener("contextmenu", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover")) event.preventDefault(); });
+root.addEventListener("dragstart", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover")) event.preventDefault(); });
 root.addEventListener("click", function (event) {
   if (event.target.classList && event.target.classList.contains("modal-backdrop")) {
     closeModal();
