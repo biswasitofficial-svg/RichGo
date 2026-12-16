@@ -1433,3 +1433,21 @@ a:hover .icon-dual{transform:scale(1.06)}
 .upload-howto span { display: block; }
 .upload-file-field { padding: 12px; border: 1px dashed #9bbcf0; border-radius: 12px; background: #f8fbff; }
 .upload-file-field input { margin-top: 4px; }
+
+
+/* Unified creator and admin app shell */
+.bottom-nav .nav-plus-item{position:relative;color:#fff;background:rgba(57,121,237,.18);border:1px solid rgba(57,121,237,.36)}
+.bottom-nav .nav-plus-item .icon{width:25px;height:25px;color:#8dbaff}
+.create-menu-list{display:grid;gap:9px;margin:18px 0 4px}
+.create-menu-option{width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;text-align:left;border:1px solid rgba(255,255,255,.10);border-radius:14px;background:rgba(255,255,255,.045);color:#f5f7fb}
+.create-menu-option:active{background:rgba(57,121,237,.14);border-color:rgba(57,121,237,.4)}
+.create-menu-option>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.create-menu-option strong{font-size:13px;font-weight:750;color:#fff}
+.create-menu-option small{font-size:11px;line-height:1.45;color:#9ca3af}
+.create-menu-option>span:last-child{font-size:24px;color:#8dbaff}
+.create-menu-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:rgba(57,121,237,.16);color:#8dbaff}
+.create-menu-icon .icon{width:20px;height:20px}
+.inbox-message{align-items:flex-start}
+.inbox-message .submission-info{gap:7px}
+.inbox-message .submission-status{align-items:flex-end}
+.nav-plus-item{cursor:pointer}
