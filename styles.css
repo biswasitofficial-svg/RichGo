@@ -1532,3 +1532,39 @@ a:hover .icon-dual{transform:scale(1.06)}
 }
 .simple-upload-form .upload-dropzone{min-height:112px}
 .simple-upload-form .upload-selected-preview{margin-top:-3px}
+
+
+/* RichGo private inbox + separate notifications */
+.inbox-layout{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:16px;min-height:520px;margin-top:18px}
+.inbox-thread-list,.inbox-conversation{background:var(--surface,rgba(255,255,255,.035));border:1px solid var(--border,rgba(255,255,255,.09));border-radius:18px;overflow:hidden;min-width:0}
+.inbox-thread-row{display:flex;align-items:center;gap:11px;width:100%;padding:14px;border:0;border-bottom:1px solid var(--border,rgba(255,255,255,.08));background:transparent;color:inherit;text-align:left;cursor:pointer}
+.inbox-thread-row.is-active{background:rgba(170,35,66,.13)}
+.inbox-thread-avatar,.notification-symbol{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:13px;background:rgba(190,42,76,.14);color:var(--brand,#d83c62)}
+.inbox-thread-copy{display:grid;gap:4px;min-width:0;flex:1}
+.inbox-thread-copy strong,.inbox-thread-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox-thread-copy small,.inbox-thread-date{font-size:11px;color:var(--muted,#9b9ba8)}
+.inbox-thread-date{white-space:nowrap}
+.inbox-conversation{display:flex;flex-direction:column;min-height:520px}
+.inbox-conversation-head{padding:17px 19px;border-bottom:1px solid var(--border,rgba(255,255,255,.08));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.inbox-conversation-head h2{font-size:17px;margin:5px 0 0}
+.inbox-message-list{display:flex;flex-direction:column;gap:12px;padding:18px;flex:1;overflow:auto;max-height:440px}
+.chat-bubble{max-width:min(82%,520px);padding:12px 14px;border-radius:15px;background:rgba(255,255,255,.07);align-self:flex-start}
+.chat-bubble.mine{align-self:flex-end;background:rgba(175,36,69,.2)}
+.chat-bubble p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.chat-bubble small{display:block;margin-top:7px;color:var(--muted,#a2a2ad);font-size:10px}
+.inbox-reply-form{display:flex;align-items:flex-end;gap:9px;padding:13px;border-top:1px solid var(--border,rgba(255,255,255,.08))}
+.inbox-reply-form textarea{flex:1;min-width:0;resize:vertical;border-radius:13px}
+.inbox-empty,.inbox-no-selection{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted,#a2a2ad)}
+.inbox-empty h3,.inbox-no-selection h2{color:var(--text,#fff);margin:12px 0 4px}
+.inbox-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.inbox-shortcuts button{display:grid;gap:6px;text-align:left;padding:15px;border:1px solid var(--border,rgba(255,255,255,.09));border-radius:15px;background:var(--surface,rgba(255,255,255,.03));color:inherit}
+.inbox-shortcuts button>span{color:var(--brand,#d83c62)}
+.inbox-shortcuts button small{color:var(--muted,#9b9ba8);font-size:11px}
+.notification-list{display:grid;gap:10px}
+.notification-card{display:flex;align-items:flex-start;gap:13px;padding:16px;border:1px solid var(--border,rgba(255,255,255,.09));border-radius:16px;background:var(--surface,rgba(255,255,255,.03))}
+.notification-card.unread{border-color:rgba(211,57,91,.45);background:rgba(170,35,66,.07)}
+.notification-card>div{min-width:0;flex:1}
+.notification-card p{margin:5px 0 8px;line-height:1.5}
+.notification-card small{display:block;color:var(--muted,#9b9ba8);font-size:11px}
+.notification-compose-panel{margin:12px 0 20px}
+@media(max-width:760px){.inbox-layout{grid-template-columns:1fr;min-height:0}.inbox-thread-list{max-height:230px;overflow:auto}.inbox-conversation{min-height:420px}.inbox-shortcuts{grid-template-columns:1fr}.inbox-thread-date{display:none}.inbox-reply-form{padding:10px}.inbox-reply-form .btn{min-height:42px}}
