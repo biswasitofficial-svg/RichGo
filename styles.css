@@ -4477,3 +4477,28 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
   .inbox-fullscreen .inbox-reply-form{position:absolute!important;left:14px!important;right:14px!important;bottom:10px!important}
   .inbox-fullscreen .inbox-message-list{padding-bottom:90px!important}
 }
+
+
+/* Bottom navigation icons: keep every icon white, including the active tab. */
+.bottom-nav .nav-item .icon,
+.bottom-nav .nav-item svg,
+.bottom-nav .nav-plus-item .icon,
+.bottom-nav .nav-plus-item svg{
+  color:#fff!important;
+  stroke:#fff!important;
+}
+.bottom-nav .nav-item .icon svg,
+.bottom-nav .nav-item svg path,
+.bottom-nav .nav-item svg line,
+.bottom-nav .nav-item svg polyline,
+.bottom-nav .nav-item svg polygon,
+.bottom-nav .nav-plus-item svg path,
+.bottom-nav .nav-plus-item svg line,
+.bottom-nav .nav-plus-item svg polyline,
+.bottom-nav .nav-plus-item svg polygon{
+  stroke:#fff!important;
+}
+.bottom-nav .nav-item svg [fill]:not([fill="none"]),
+.bottom-nav .nav-plus-item svg [fill]:not([fill="none"]){
+  fill:#fff!important;
+}
