@@ -689,24 +689,24 @@ async function openVideoModal(id) {
     ? '<section class="submission-chooser">' +
       '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>On a phone, record directly with your camera. You can also choose a saved video from any device.</p></div>' +
       '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
-        '<div class="submission-methods">' +
+        (video.media_type === "image" ? '<label class="upload-file-field">Choose your recreated image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input id="submission-image-input" name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' : '<div class="submission-methods">' +
           '<button class="submission-method" type="button" data-action="choose-camera"><span class="method-icon">📷</span><strong>Record with camera</strong><small>Open your phone camera to record</small></button>' +
           '<button class="submission-method" type="button" data-action="choose-upload"><span class="method-icon">📁</span><strong>Upload a video</strong><small>Choose MP4, WebM or MOV</small></button>' +
-        '</div>' +
+        '</div>') +
         '<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment" aria-label="Record a video with your camera">' +
         '<input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" aria-label="Choose a video from your device">' +
         '<div class="selected-video" data-role="submission-preview" hidden></div>' +
         '<label>Your requested reward (USD)<input name="requested_reward_amount" type="number" min="0" max="1000" step="0.01" value="' + Number(video.reward_amount || 0).toFixed(2) + '" required><small class="form-hint">This is your proposed amount. RichGo admin will confirm the final reward during review.</small></label>' +
         '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="2" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
         '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
-        '<button class="btn btn-primary btn-full" type="submit" disabled>Submit video for review</button>' +
+        '<button class="btn btn-primary btn-full" type="submit" ' + (video.media_type === "image" ? "" : "disabled") + '>Submit ' + (video.media_type === "image" ? "image" : "video") + ' for review</button>' +
         '<small class="form-hint">Accepted formats: MP4, WebM and MOV. Maximum file size: 1 GB. Your video is private and visible to you and the RichGo review team.</small>' +
       '</form></section>'
     : (!state.isAdmin && existing ? '<div class="existing-submission"><strong>Your submission</strong>' + statusBadge(existing.status) +
       (existing.reviewer_note ? '<p>' + esc(existing.reviewer_note) + '</p>' : '<p>We will show reviewer feedback here when available.</p>') + '</div>' : '');
   const followTools = !state.isAdmin && video.created_by && video.created_by !== state.user.id
     ? '<div class="creator-follow-row"><span class="creator-follow-avatar">' + icon("user-round") + '</span><span><strong>RichGo Creator</strong><small>Task publisher</small></span><button class="btn ' + (state.followingIds.includes(video.created_by) ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(video.created_by) + '">' + (state.followingIds.includes(video.created_by) ? 'Following' : 'Follow') + '</button></div>' : '';
-  const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) +
+  const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) + (state.videoUrls[id] ? '<a class="btn btn-soft btn-small" href="' + esc(state.videoUrls[id]) + '" download="' + esc(video.title || "richgo-media") + '">Download</a><button class="btn btn-soft btn-small" data-action="share-media" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-media" data-id="' + esc(id) + '">Screenshot</button>' : '') +
     '<button class="btn btn-soft btn-small" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive task" : "Publish task") + '</button></div>' : '';
   modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
     '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
@@ -1394,6 +1394,15 @@ async function dispatchAction(button) {
   } else if (action === "open-image-upload") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     openImageUploadModal();
+  } else if (action === "share-media") {
+    if (!state.isAdmin) return;
+    const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
+    if(v&&u&&navigator.share) await navigator.share({title:v.title,url:u}); else if(u&&navigator.clipboard){await navigator.clipboard.writeText(u);toast("Media link copied.","success");}
+  } else if (action === "capture-media") {
+    if (!state.isAdmin) return;
+    const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
+    if(v&&u&&v.media_type==="image"){const im=new Image();im.onload=function(){const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const a=document.createElement("a");a.download="richgo-image-screenshot.png";a.href=cv.toDataURL("image/png");a.click();};im.src=u;}
+    else {const p=root.querySelector(".modal-player video");if(p&&p.readyState>=2){const cv=document.createElement("canvas");cv.width=p.videoWidth;cv.height=p.videoHeight;cv.getContext("2d").drawImage(p,0,0);const a=document.createElement("a");a.download="richgo-video-screenshot.png";a.href=cv.toDataURL("image/png");a.click();}else toast("Play the video first, then capture a frame.","info");}
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
   } else if (action === "close-modal") {
