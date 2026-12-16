@@ -247,7 +247,7 @@ function shellMarkup() {
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-settings-btn" data-action="navigate" data-page="profile" data-profile-tab="about" aria-label="Settings" title="Settings">' + icon("settings") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button><button class="channel-avatar-btn" data-action="navigate" data-page="profile" aria-label="Open your channel">' + (state.profile && state.profile.avatar_url ? '<img src="' + esc(state.profile.avatar_url) + '" alt="">' : '<img src="/assets/mark.svg" alt="">') + '</button></div>' +
-    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + renderDemoShowcase() + '</div></main>' +
+    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + (state.page === "videos" ? "" : renderDemoShowcase()) + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
 }
