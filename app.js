@@ -669,8 +669,9 @@ function renderLeaderboardPage() {
       profileLink(member,creatorAvatarMarkup(member,"leaderboard-simple-avatar"),'avatar-link')+
       '<div class="leaderboard-simple-info">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
       '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved posts</small></div>'+
+      (self?'<span class="leaderboard-pro-you">YOU</span>':'')+
       '<strong class="leaderboard-simple-earned">'+money(member.total_earned,"USD")+'</strong>'+
-      (member.isDemo?'':(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>'))+
+      (member.isDemo||self?'':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
       '</article>';
   }
   const topThree=members.slice(0,3);
