@@ -51,7 +51,8 @@ const state = {
   inboxMessages: [],
   notifications: [],
   activeThreadId: "",
-  inboxListOnly: false
+  inboxListOnly: false,
+  preferences: { showWalletBalance: true, reduceMotion: false, compactFeed: false }
 };
 
 const esc = function (value) {
@@ -131,7 +132,8 @@ const icon = function (name) {
     wallet: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h2"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     settings: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 0l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0 0-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3 0l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 0 3Z"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/>',
-    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>'
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+    "message-circle": '<path d="M21 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.7A8.5 8.5 0 1 1 21 11.5Z"/>'
   };
   const filled = {
     grid: '<rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.6"/>',
@@ -152,7 +154,8 @@ const icon = function (name) {
     wallet: '<path d="M4 4h16a2 2 0 0 1 2 2v2H4a2 2 0 0 0-2 2v8a3 3 0 0 0 3 3h15a2 2 0 0 0 2-2V9H5a1 1 0 0 1-1-1z"/><path d="M16 13h5v4h-5a2 2 0 0 1 0-4"/>',
     search: '<path d="M10.8 2a8.8 8.8 0 1 0 5.4 15.7l5.1 5.1 1.4-1.4-5.1-5.1A8.8 8.8 0 0 0 10.8 2m0 2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6"/>',
     settings: '<path d="m19.4 13.5 1.4 1.1-2 3.5-1.7-.7a7.8 7.8 0 0 1-1.8 1l-.3 1.8h-4l-.3-1.8a7.8 7.8 0 0 1-1.8-1l-1.7.7-2-3.5 1.4-1.1a7.5 7.5 0 0 1 0-2l-1.4-1.1 2-3.5 1.7.7a7.8 7.8 0 0 1 1.8-1l.3-1.8h4l.3 1.8a7.8 7.8 0 0 1 1.8 1l1.7-.7 2 3.5-1.4 1.1a7.5 7.5 0 0 1 0 2M13 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/>',
-    bell: '<path d="M12 2a6 6 0 0 0-6 6c0 7-3 7-3 9h18c0-2-3-2-3-9a6 6 0 0 0-6-6m-2 18h4a2 2 0 0 1-4 0"/>'
+    bell: '<path d="M12 2a6 6 0 0 0-6 6c0 7-3 7-3 9h18c0-2-3-2-3-9a6 6 0 0 0-6-6m-2 18h4a2 2 0 0 1-4 0"/>',
+    "message-circle": '<path d="M21 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.2-4.7A8.5 8.5 0 1 1 21 11.5Z"/>'
   };
   outline["sliders-horizontal"] = '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>';
   filled["sliders-horizontal"] = '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>';
@@ -279,11 +282,11 @@ function pageHeading(title, subtitle, action) {
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
-    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "mail") + navItem("profile", "Profile", "user-round");
+    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "message-circle") + navItem("profile", "Profile", "user-round");
   const desktopNav = nav;
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions"><button class="header-balance" data-action="navigate" data-page="wallet" title="Open wallet" aria-label="Open wallet, available balance">' + money(balance(), state.walletCurrency || "USD") + '</button><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>' + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("sliders-horizontal") + '</button>' : '') + '</div>' +
+    '<div class="topbar-actions">' + (state.preferences.showWalletBalance ? '<button class="header-balance" data-action="navigate" data-page="wallet" title="Open wallet" aria-label="Open wallet, available balance">' + money(balance(), state.walletCurrency || "USD") + '</button>' : '') + '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>' + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("sliders-horizontal") + '</button>' : '') + '</div>' +
     
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
@@ -426,17 +429,23 @@ function renderSubmissionsPage() {
 }
 function renderInboxPage() {
   const threads = state.inboxThreads.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
-  const active = state.inboxListOnly ? null : (threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0]);
+  const active = threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0] || null;
   const messages = active ? state.inboxMessages.filter(function(m){return m.thread_id===active.id;}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at);}) : [];
-  const threadList = threads.length ? threads.map(function(t){
-    const last=state.inboxMessages.filter(function(m){return m.thread_id===t.id;}).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);})[0];
+  const activeProfile = active ? state.profiles.find(function(p){return p.id===active.user_id;}) : null;
+  const title = state.isAdmin ? (activeProfile&&activeProfile.full_name||"Creator conversation") : "RichGo Support";
+  const threadList = state.isAdmin ? (threads.length ? threads.map(function(t){
+    const last=state.inboxMessages.filter(function(m){return m.thread_id===t.id;}).slice(-1)[0];
     const profile=state.profiles.find(function(p){return p.id===t.user_id;});
-    const title=state.isAdmin?(profile&&profile.full_name||'Creator'):t.subject;
-    return '<button class="inbox-thread-row '+(active&&active.id===t.id?'is-active':'')+'" data-action="select-inbox-thread" data-id="'+esc(t.id)+'"><span class="inbox-thread-avatar">'+icon('message-circle')+'</span><span class="inbox-thread-copy"><strong>'+esc(title)+'</strong><small>'+esc(last?last.body:t.subject)+'</small></span><span class="inbox-thread-date">'+esc(dateText(last&&last.created_at||t.created_at))+'</span></button>';
-  }).join("") : '<div class="inbox-empty"><div class="empty-symbol">'+icon("message-circle")+'</div><h3>No conversations yet</h3><p>Your messages with RichGo will appear here.</p></div>';
-  const conversation = active ? '<section class="inbox-conversation"><header class="inbox-conversation-head"><button class="inbox-back-btn" data-action="inbox-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><div><span class="eyebrow">MESSAGES</span><h2>'+esc(state.isAdmin?((state.profiles.find(function(p){return p.id===active.user_id;})||{}).full_name||'Creator'):active.subject)+'</h2></div></header><div class="inbox-message-list">'+messages.map(function(m){const mine=m.sender_id===state.user.id;return '<article class="chat-bubble '+(mine?'mine':'theirs')+'"><p>'+esc(m.body)+'</p><small>'+(mine?'You':(state.isAdmin?'Creator':'RichGo'))+' · '+esc(dateText(m.created_at))+'</small></article>';}).join("")+'</div><form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="Write a message…" required></textarea><button class="btn btn-primary" type="submit" aria-label="Send message">'+icon("send")+'</button></form></section>' : '<section class="inbox-conversation inbox-no-selection"><div class="empty-symbol">'+icon("messages-square")+'</div><h2>Your messages</h2><p>Select a conversation to start chatting.</p></section>';
-  const newMessage = state.isAdmin ? '<button class="btn btn-primary" data-action="new-admin-message">'+icon("plus")+' New message</button>' : '<button class="btn btn-primary" data-action="new-support-message">'+icon("plus")+' New message</button>';
-  return pageHeading("Inbox","",newMessage)+'<section class="inbox-layout '+(active?'has-active-thread':'')+'"><aside class="inbox-thread-list">'+threadList+'</aside>'+conversation+'</section>';
+    return '<button class="inbox-thread-row '+(active&&active.id===t.id?'is-active':'')+'" data-action="select-inbox-thread" data-id="'+esc(t.id)+'"><span class="inbox-thread-avatar">'+icon("user-round")+'</span><span class="inbox-thread-copy"><strong>'+esc(profile&&profile.full_name||"Creator")+'</strong><small>'+esc(last?last.body:t.subject)+'</small></span><span class="inbox-thread-date">'+esc(dateText(last&&last.created_at||t.created_at))+'</span></button>';
+  }).join("") : '<div class="inbox-empty"><div class="empty-symbol">'+icon("message-circle")+'</div><h3>No conversations yet</h3><p>New creator conversations will appear here.</p></div>') : "";
+  const bubbles = messages.map(function(m){
+    const mine=m.sender_id===state.user.id;
+    return '<article class="chat-bubble '+(mine?'mine':'theirs')+'"><p>'+esc(m.body)+'</p><small>'+(mine?(state.isAdmin?'RichGo Admin':'You'):(state.isAdmin?'Creator':'RichGo Admin'))+' · '+esc(dateText(m.created_at))+'</small></article>';
+  }).join("");
+  const conversation = active
+    ? '<section class="inbox-conversation"><header class="inbox-conversation-head"><span class="inbox-brand-avatar">'+icon("message-circle")+'</span><div><span class="eyebrow">'+(state.isAdmin?'CREATOR SUPPORT':'OFFICIAL RICHGO SUPPORT')+'</span><h2>'+esc(title)+'</h2><small>'+(state.isAdmin?'Reply to creator messages':'Messages from the RichGo admin team')+'</small></div></header><div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Your RichGo messages will appear here.</p></div>')+'</div>'+(state.isAdmin?'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="Reply as RichGo Admin…" required></textarea><button class="btn btn-primary" type="submit" aria-label="Send reply">'+icon("send")+'</button></form>':'<div class="inbox-readonly-note">'+icon("shield-check")+' Official updates and guidance from RichGo Admin</div>')+'</section>'
+    : '<section class="inbox-conversation inbox-no-selection"><div class="inbox-brand-avatar">'+icon("message-circle")+'</div><h2>RichGo Inbox</h2><p>Creator conversations will appear here as users join.</p></section>';
+  return '<section class="inbox-dock '+(state.isAdmin?'inbox-admin':'inbox-member')+'"><header class="inbox-dock-head"><div><span class="eyebrow">RICHGO MESSAGES</span><h1>Inbox</h1></div><button class="inbox-close-btn" data-action="close-inbox" aria-label="Close inbox">×</button></header><div class="inbox-dock-body">'+(state.isAdmin?'<aside class="inbox-thread-list">'+threadList+'</aside>':'')+conversation+'</div></section>';
 }
 function renderNotificationsPage() {
   const rows=state.notifications.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
@@ -517,7 +526,21 @@ function renderProfilePage() {
   return '<section class="creator-profile-page">'+viewSwitcher+'<div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div><section class="creator-profile-header"><div class="creator-avatar">'+avatar+'</div><div class="creator-identity"><h1>'+esc(name)+'</h1><p>@'+esc(state.user.id.slice(0,8))+' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>'+state.socialStats.followers+'</strong> followers</span><span><strong>'+state.socialStats.following+'</strong> following</span><span><strong>'+state.submissions.length+'</strong> uploads</span></div></div></section><section class="creator-stat-strip"><button class="creator-wallet-stat" data-action="navigate" data-page="wallet" aria-label="Open wallet"><span class="creator-stat-icon">'+icon("wallet")+'</span><small>Wallet balance</small><strong>'+money(balance(),state.walletCurrency||"USD")+'</strong><em>View wallet &amp; withdrawals →</em></button><article><span class="creator-stat-icon">'+icon("trophy")+'</span><small>Creator points</small><strong>'+points.toLocaleString("en-US")+'</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">'+icon("video")+'</span><small>Approved videos</small><strong>'+approved.length+'</strong></article></section><section class="creator-profile-content">'+tabBar+'<div class="creator-profile-tab-content">'+content+'</div></section></section>';
 }
 function renderSettingsPage() {
-  return pageHeading("Settings","")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Profile photo<input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="form-hint">JPG, PNG or WebP · Max 5 MB</small><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
+  const profile = state.profile || {};
+  const avatar = profile.avatar_url ? '<img src="'+esc(profile.avatar_url)+'" alt="Profile avatar">' : '<span>'+esc((profile.full_name||"R").trim().charAt(0).toUpperCase())+'</span>';
+  function settingRow(key,title,description,enabled) {
+    return '<div class="settings-toggle-row"><span><strong>'+title+'</strong><small>'+description+'</small></span><button type="button" class="settings-switch '+(enabled?'is-on':'')+'" role="switch" aria-checked="'+(enabled?'true':'false')+'" aria-label="'+title+'" data-action="toggle-preference" data-setting="'+key+'"><i></i></button></div>';
+  }
+  return '<section class="rich-settings-page"><header class="rich-settings-head"><span class="eyebrow">RICHGO PREFERENCES</span><h1>Settings</h1><p>Manage your account and app experience.</p></header>'+
+    '<section class="rich-settings-card rich-account-card"><div class="rich-settings-section-head"><div><span class="eyebrow">ACCOUNT</span><h2>Personal information</h2></div><button class="settings-edit-btn" data-action="edit-account">'+icon("edit")+' Edit</button></div><div class="rich-account-summary">'+avatar+'<div><strong>'+esc(profile.full_name||"RichGo Creator")+'</strong><small>'+esc(state.user.email||"")+'</small><small>Member since '+esc(dateText(profile.created_at||state.user.created_at))+'</small></div></div></section>'+
+    '<section class="rich-settings-card"><div class="rich-settings-section-head"><div><span class="eyebrow">PREFERENCES</span><h2>App experience</h2></div></div>'+
+      settingRow("showWalletBalance","Show wallet balance","Display your balance in the top header.",state.preferences.showWalletBalance)+
+      settingRow("compactFeed","Compact feed","Reduce spacing in the Home feed.",state.preferences.compactFeed)+
+      settingRow("reduceMotion","Reduce motion","Minimize interface animations.",state.preferences.reduceMotion)+
+    '</section>'+
+    '<section class="rich-settings-card rich-settings-link-row"><span class="rich-settings-link-icon">'+icon("wallet")+'</span><span><strong>Wallet & withdrawals</strong><small>Available balance: '+money(balance(),state.walletCurrency||"USD")+'</small></span><button data-action="navigate" data-page="wallet" aria-label="Open wallet">›</button></section>'+
+    '<section class="rich-settings-card rich-settings-link-row"><span class="rich-settings-link-icon">'+icon("lock")+'</span><span><strong>Password & security</strong><small>Receive a secure password reset link by email.</small></span><button data-action="change-password" aria-label="Change password">›</button></section>'+
+    '<section class="rich-settings-card rich-settings-link-row signout-row"><span class="rich-settings-link-icon">'+icon("logout")+'</span><span><strong>Sign out</strong><small>Sign out of RichGo on this device.</small></span><button data-action="logout" aria-label="Sign out">›</button></section>';
 }
 function creatorAvatarMarkup(member, className) {
   const name = member.display_name || "Creator";
@@ -528,38 +551,20 @@ function creatorAvatarMarkup(member, className) {
 }
 function renderLeaderboardPage() {
   const members = state.leaderboard || [];
-  function openProfileButton(member, label) {
-    return '<button class="leaderboard-profile-link" data-action="open-creator-profile" data-creator-id="' + esc(member.creator_id) + '">' + label + '</button>';
+  function profileLink(member, html, extra) {
+    return '<button class="leaderboard-pro-link '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
   }
-  const podiumOrder = members.length >= 3 ? [members[1], members[0], members[2]] : members.slice(0,3);
-  const podiumMarkup = podiumOrder.map(function(member) {
-    const index = members.indexOf(member);
-    const rank = index + 1;
-    const isSelf=member.creator_id===state.user.id;
-    return '<article class="leaderboard-podium-card leaderboard-podium-'+rank+'">' +
-      openProfileButton(member, creatorAvatarMarkup(member,"leaderboard-podium-avatar") + '<span class="leaderboard-podium-rank">'+rank+'</span>') +
-      '<strong>'+esc(member.display_name||"Creator")+(isSelf?' <small>You</small>':'')+'</strong>' +
-      '<b>'+money(member.total_earned,"USD")+'</b><small>'+Number(member.follower_count||0)+' followers</small></article>';
+  const topThree = members.slice(0,3);
+  const podium = topThree.length ? '<div class="leaderboard-pro-podium">'+topThree.map(function(member,index){
+    const rank=index+1, self=member.creator_id===state.user.id;
+    return '<article class="leaderboard-pro-podium-card rank-'+rank+'">'+profileLink(member,creatorAvatarMarkup(member,"leaderboard-pro-avatar")+'<span class="leaderboard-pro-medal">'+rank+'</span>','avatar-link')+'<div class="leaderboard-pro-person">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+(self?'<small class="leaderboard-pro-you">YOU</small>':'')+'</div><b>'+money(member.total_earned,"USD")+'</b><small>'+Number(member.follower_count||0)+' followers</small></article>';
+  }).join("")+'</div>' : '<div class="leaderboard-pro-empty">The top creators will appear here as the community grows.</div>';
+  const rows=members.map(function(member,index){
+    const self=member.creator_id===state.user.id, following=state.followingIds.includes(member.creator_id);
+    return '<article class="leaderboard-pro-row"><span class="leaderboard-pro-rank">'+String(index+1).padStart(2,"0")+'</span>'+profileLink(member,creatorAvatarMarkup(member,"leaderboard-pro-row-avatar"),'avatar-link')+'<span class="leaderboard-pro-details">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+'<small>'+Number(member.approved_videos||0)+' approved posts · '+Number(member.follower_count||0)+' followers</small></span><strong class="leaderboard-pro-earnings">'+money(member.total_earned,"USD")+'</strong>'+(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+'</article>';
   }).join("");
-  const historyMarkup=members.map(function(member,index){
-    const isSelf=member.creator_id===state.user.id;
-    const following=state.followingIds.includes(member.creator_id);
-    return '<article class="leaderboard-row">' +
-      '<span class="leader-rank">'+(index+1)+'</span>' +
-      openProfileButton(member,creatorAvatarMarkup(member,"leader-avatar")) +
-      '<span class="leader-details">'+openProfileButton(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
-      '<small>'+Number(member.follower_count||0)+' followers · '+Number(member.approved_videos||0)+' videos</small></span>' +
-      '<strong class="leader-amount">'+money(member.total_earned,"USD")+'</strong>' +
-      (isSelf?'<span class="leader-you-tag">You</span>':'<button class="btn '+(following?'btn-soft':'btn-primary')+' btn-small" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
-      '</article>';
-  }).join("");
-  const selfRank = members.findIndex(function(member){return member.creator_id === state.user.id;}) + 1;
-  return '<section class="leaderboard-page"><header class="leaderboard-page-head"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Creator leaderboard</h1><p>Discover creators, follow their journey and track the community rankings.</p></div><span class="leaderboard-live-pill"><i></i> LIVE RANKINGS</span></header>' +
-    '<section class="leaderboard-summary-strip"><div><strong>'+members.length+'</strong><span>Creators ranked</span></div><div><strong>'+Number(state.socialStats.followers||0).toLocaleString("en-US")+'</strong><span>Your followers</span></div><div><strong>'+Number(state.socialStats.following||0).toLocaleString("en-US")+'</strong><span>Following</span></div>'+(selfRank?'<div><strong>#'+selfRank+'</strong><span>Your rank</span></div>':'')+'</section>' +
-    (members.length?'<section class="leaderboard-feature"><div class="leaderboard-section-title"><div><span class="eyebrow">THE TOP CREATORS</span><h2>Hall of fame</h2></div><span>Top 3</span></div><section class="leaderboard-podium" aria-label="Top three creators">'+podiumMarkup+'</section></section>':'<div class="leaderboard-empty"><span class="leader-empty-icon">'+icon("trophy")+'</span><strong>Creators will appear here</strong><p>As real creators join RichGo, they will be ranked here.</p></div>')+
-    '<section class="leaderboard-panel"><div class="leaderboard-panel-head"><div><span class="eyebrow">COMMUNITY DIRECTORY</span><h2>All creator history</h2></div><span>'+members.length+' total · full list</span></div>' +
-    (members.length?'<div class="leaderboard-list">'+historyMarkup+'</div>':'')+
-    '</section><section class="leaderboard-motivation"><span class="eyebrow">YOUR NEXT MILESTONE</span><blockquote>“Create consistently. Build your audience. Make your mark.”</blockquote><p>Follow creators you admire and let the community discover your work too.</p><button class="btn btn-primary" data-action="navigate" data-page="create">Start creating →</button></section></section>';
+  const rank=members.findIndex(function(member){return member.creator_id===state.user.id;})+1;
+  return '<section class="leaderboard-pro"><header class="leaderboard-pro-header"><div><span class="eyebrow">RICHGO COMMUNITY</span><h1>Leaderboard</h1><p>Recognizing creators, consistency and community growth.</p></div><span class="leaderboard-pro-live"><i></i> LIVE</span></header><div class="leaderboard-pro-stats"><div><strong>'+members.length+'</strong><small>Creators</small></div><div><strong>'+Number(state.socialStats.followers||0).toLocaleString("en-US")+'</strong><small>Your followers</small></div><div><strong>'+Number(state.socialStats.following||0).toLocaleString("en-US")+'</strong><small>Following</small></div><div><strong>'+(rank?'#'+rank:'—')+'</strong><small>Your rank</small></div></div><section class="leaderboard-pro-section"><div class="leaderboard-pro-section-title"><div><span class="eyebrow">TOP PERFORMERS</span><h2>Hall of fame</h2></div><span>TOP 3</span></div>'+podium+'</section><section class="leaderboard-pro-directory"><div class="leaderboard-pro-section-title"><div><span class="eyebrow">THE COMMUNITY</span><h2>All creators</h2></div><span>'+members.length+' TOTAL</span></div>'+(rows?'<div class="leaderboard-pro-list">'+rows+'</div>':'<div class="leaderboard-pro-empty">Creators will appear here when they join RichGo.</div>')+'</section><footer class="leaderboard-pro-footer"><span>'+icon("trophy")+'</span><div><strong>Your next milestone starts with one great post.</strong><small>Keep creating, earn rewards and grow your audience.</small></div><button data-action="navigate" data-page="create">Create</button></footer></section>';
 }
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
@@ -586,7 +591,18 @@ function renderPageContent() {
   state.page = "videos";
   return renderPageContent();
 }
+function applyPreferences() {
+  try { state.preferences = Object.assign({}, state.preferences, JSON.parse(localStorage.getItem("richgo-preferences") || "{}")); } catch (error) {}
+  document.documentElement.classList.toggle("richgo-reduce-motion", !!state.preferences.reduceMotion);
+  document.documentElement.classList.toggle("richgo-compact-feed", !!state.preferences.compactFeed);
+}
+function savePreferences() {
+  try { localStorage.setItem("richgo-preferences", JSON.stringify(state.preferences)); } catch (error) {}
+  document.documentElement.classList.toggle("richgo-reduce-motion", !!state.preferences.reduceMotion);
+  document.documentElement.classList.toggle("richgo-compact-feed", !!state.preferences.compactFeed);
+}
 function render() {
+  applyPreferences();
   if (!state.user || state.authMode === "reset") {
     root.innerHTML = authMarkup();
     return;
@@ -1473,6 +1489,7 @@ async function dispatchForm(form, event) {
       closeModal();state.activeThreadId=t.data.id;await loadData();state.page="inbox";render();toast("Personal message sent.","success");return;
     }
     if (form.id === "inbox-reply-form") {
+      if (!state.isAdmin) throw new Error("Only the RichGo admin team can send Inbox messages.");
       const d=new FormData(form), threadId=String(d.get("thread_id")||""), body=String(d.get("body")||"").trim();
       if(!body)return;
       setBusy(form,true,"Sending…");
@@ -1492,7 +1509,7 @@ async function dispatchForm(form, event) {
       if(result.error)throw result.error;
       await loadData();state.page="notifications";render();toast("Notification published.","success");return;
     }
-    if (form.id === "profile-form") return await saveProfile(form);
+    if (form.id === "profile-form") { closeModal(); return await saveProfile(form);}
     if (form.id === "search-form") { state.search = String(new FormData(form).get("query") || "").trim(); state.page = "videos"; closeModal(); render(); return; }
   } catch (error) {
     console.error(error);
@@ -1504,6 +1521,15 @@ async function dispatchAction(button) {
   const action = button.dataset.action;
   if (action === "profile-tab") { state.profileTab = button.dataset.tab || "videos"; render();
   } else if (action === "open-profile-settings") { state.page = "settings"; render();
+  } else if (action === "close-inbox") { state.page = "videos"; render();
+  } else if (action === "edit-account") {
+    modal('<span class="eyebrow">ACCOUNT SETTINGS</span><h2>Edit profile</h2><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Profile photo<input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="form-hint">JPG, PNG or WebP · Max 5 MB</small><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary btn-full" type="submit">Save changes</button></form>',false,true);
+  } else if (action === "change-password") {
+    const result = await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:authRedirectUrl("reset")});
+    if (result.error) toast(result.error.message||"Could not send password reset email.","error"); else toast("Password reset link sent to your email.","success");
+  } else if (action === "toggle-preference") {
+    const key=button.dataset.setting; if (!Object.prototype.hasOwnProperty.call(state.preferences,key)) return;
+    state.preferences[key]=!state.preferences[key]; savePreferences(); render();
   } else if (action === "inbox-back") { state.inboxListOnly = true; render();
   } else if (action === "open-creator-profile") {
     state.publicCreatorId = button.dataset.creatorId || "";
@@ -1588,6 +1614,7 @@ async function dispatchAction(button) {
   } else if (action === "navigate") {
     closeModal();
     state.page = button.dataset.page;
+    if (state.page === "inbox") { state.inboxListOnly=false; if (!state.activeThreadId && state.inboxThreads.length) state.activeThreadId=state.inboxThreads[0].id; }
     if (state.page === "notifications") { supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("user_id",state.user.id).is("read_at",null).then(function(){}); state.notifications=state.notifications.map(function(n){return Object.assign({},n,{read_at:n.read_at||new Date().toISOString()});}); }
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
