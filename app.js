@@ -802,7 +802,7 @@ function openCreateMenu() {
       '<div class="create-menu-list create-media-choices">' +
       '<button class="create-menu-option" data-action="open-upload-video"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>MP4, WebM or MOV · video-only task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="open-upload-image"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>JPG, PNG or WebP · image-only task</small></span><span>›</span></button>' +
-      '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false);
+      '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false, true);
   } else {
     const available = state.videos.filter(function(v){return v.status === "published" && (v.media_type || "video") === "video" && !getVideoSubmission(v.id);}).slice(0,6);
     modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Choose what to create</h2><p class="panel-intro">Photos and videos are separate post types, so your upload is categorized correctly from the start.</p>' +
@@ -860,7 +860,7 @@ function openImageUploadModal() {
     '<label>Instructions<textarea name="instructions" rows="3" maxlength="2000"></textarea></label>' +
     '<div class="form-two"><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label><label>Publish setting<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
     '<label>Reference image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' +
-    '<button class="btn btn-primary btn-full" type="submit">Publish image task</button></form>', true);
+    '<button class="btn btn-primary btn-full" type="submit">Publish image task</button></form>', true, true);
 }
 async function createImageTask(form) {
   const data = new FormData(form), file = data.get("image_file");
@@ -890,7 +890,7 @@ async function openUploadModal() {
       '<label>Thumbnail <span class="optional">Optional · video thumbnail</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
       '<label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label>' +
       '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
-      '<button class="btn btn-primary btn-full" type="submit">Publish video task</button></form>', true);
+      '<button class="btn btn-primary btn-full" type="submit">Publish video task</button></form>', true, true);
 }
 async function openSubmissionModal(id) {
   const item = state.submissions.find(function (row) { return row.id === id; });
