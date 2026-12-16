@@ -259,15 +259,13 @@ function pageHeading(title, subtitle, action) {
   return '<div class="page-heading"><div><span class="eyebrow">RICHGO WORKSPACE</span><h1>' + title + '</h1><p>' + subtitle + '</p></div>' + (action || '') + '</div>';
 }
 function shellMarkup() {
-  const nav = state.isAdmin
-    ? navItem("overview", "Home", "grid") + navItem("videos", "Videos", "video") + navItem("create", "Create", "plus-circle") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round")
-    : navItem("videos", "Home", "house") + navItem("create", "Create", "plus-circle") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round");
-  const desktopNav = state.isAdmin
-    ? navItem("overview", "Overview", "grid") + navItem("videos", "Videos", "video") + navItem("submissions", "Submissions", "list") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("withdrawals", "Withdrawals", "wallet") + navItem("earnings", "Earnings", "wallet") + navItem("members", "Members", "users")
-    : navItem("videos", "Explore", "house") + navItem("submissions", "Submissions", "list") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round");
+  const nav = navItem("videos", "Home", "house") +
+    '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
+    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "bell") + navItem("profile", "Profile", "user-round");
+  const desktopNav = nav;
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button></div>' +
+    '<div class="topbar-actions"><span class="header-balance" title="Available USD balance">' + money(balance(), "USD") + '</span><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="inbox" aria-label="Inbox" title="Inbox">' + icon("bell") + '</button></div>' +
     
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + (state.page === "videos" ? "" : renderDemoShowcase()) + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
@@ -364,7 +362,6 @@ function renderVideosPage() {
   return '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
       [['all','All'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
     '</div><section class="feed-section"><div class="feed-toolbar">' +
-    (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
 function renderCreatePage() {
@@ -397,6 +394,23 @@ function renderSubmissionsPage() {
   return pageHeading(state.isAdmin ? "Submission review" : "My submissions",
     state.isAdmin ? "Watch creator submissions and record a fair review." : "Track every submission and read feedback from the admin.") +
     '<section class="section-block">' + (state.isAdmin ? renderAdminSubmissions() : renderUserSubmissions()) + '</section>';
+}
+function renderInboxPage() {
+  if (state.isAdmin) {
+    const pending = state.submissions.filter(function (item) { return item.status === "pending"; });
+    return pageHeading("Inbox", "New creator submissions and review updates.") +
+      '<section class="section-block"><div class="section-heading"><div><h2>Needs your review</h2><p>' + pending.length + ' submissions waiting</p></div></div>' +
+      (pending.length ? renderAdminSubmissions() : emptyState("All caught up", "There are no submissions waiting for review.")) +
+      '</section><section class="section-block"><div class="section-heading"><div><h2>Recent submissions</h2></div></div>' + renderAdminSubmissions() + '</section>';
+  }
+  const items = state.submissions.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
+  if (!items.length) return pageHeading("Inbox", "Updates about your recreations and reviews.") + emptyState("Your inbox is clear", "When you submit a recreation, its review status and feedback will appear here.");
+  return pageHeading("Inbox", "Updates about your recreations and reviews.") +
+    '<div class="submission-list">' + items.map(function(item) {
+      const video = state.videos.find(function(v){return v.id===item.video_id;});
+      const label = item.status === "approved" ? "Your recreation was approved" : item.status === "rejected" ? "Your recreation was not approved" : item.status === "revision_requested" ? "Revision requested" : "Your recreation is under review";
+      return '<article class="submission-card inbox-message"><div class="submission-icon">' + icon("bell") + '</div><div class="submission-info"><strong>' + esc(label) + '</strong><span>' + esc(video ? video.title : "RichGo video") + ' · ' + esc(dateText(item.updated_at || item.created_at)) + '</span>' + (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '<p class="muted-text">We will notify you when the review is updated.</p>') + '</div><div class="submission-status">' + statusBadge(item.status) + '</div></article>';
+    }).join("") + '</div>';
 }
 function renderWalletPage() {
   const pending = sum(state.withdrawals, function (item) { return ["pending", "processing"].includes(item.status) && (item.currency || "USD") === "USD"; });
@@ -538,6 +552,7 @@ function renderPageContent() {
   if (state.page === "videos") return renderVideosPage();
   if (state.page === "create") return renderCreatePage();
   if (state.page === "submissions") return renderSubmissionsPage();
+  if (state.page === "inbox") return renderInboxPage();
   if (state.page === "wallet") return renderWalletPage();
   if (state.page === "leaderboard") return renderLeaderboardPage();
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
@@ -677,6 +692,7 @@ async function openVideoModal(id) {
         '<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment" aria-label="Record a video with your camera">' +
         '<input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" aria-label="Choose a video from your device">' +
         '<div class="selected-video" data-role="submission-preview" hidden></div>' +
+        '<label>Your requested reward (USD)<input name="requested_reward_amount" type="number" min="0" max="1000" step="0.01" value="' + Number(video.reward_amount || 0).toFixed(2) + '" required><small class="form-hint">This is your proposed amount. RichGo admin will confirm the final reward during review.</small></label>' +
         '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="2" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
         '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
         '<button class="btn btn-primary btn-full" type="submit" disabled>Submit video for review</button>' +
@@ -694,6 +710,17 @@ async function openVideoModal(id) {
     '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
     '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
     followTools + adminTools + userForm, true);
+}
+function openCreateMenu() {
+  if (state.isAdmin) {
+    modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Official tools for managing the creator feed.</p>' +
+      '<div class="create-menu-list"><button class="create-menu-option" data-action="open-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload official video</strong><small>Add a reference video and set its reward</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="navigate" data-page="inbox"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve recreations and confirm rewards</small></span><span>›</span></button></div>', false);
+  } else {
+    const available = state.videos.filter(function(v){return v.status === "published" && !getVideoSubmission(v.id);});
+    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>What would you like to create?</h2><p class="panel-intro">Choose a published video to recreate. Set your proposed reward when you submit.</p>' +
+      (available.length ? '<div class="create-menu-list">' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Proposed reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("No videos to recreate", "Explore the home feed and come back when new videos are published.")), false);
+  }
 }
 async function openUploadModal() {
   modal('<span class="eyebrow">OFFICIAL ADMIN · VIDEO STUDIO</span><h2>Upload a RichGo video</h2><p class="panel-intro">Choose a video from your phone, add its details, then publish it to the RichGo feed.</p>' +
@@ -733,8 +760,9 @@ function openReviewModal(id) {
   modal('<span class="eyebrow">ADMIN REVIEW</span><h2>Review creator submission</h2>' +
     '<div class="review-context"><strong>' + esc(video ? video.title : "Reference task") + '</strong><span>Submitted by ' + esc(profile && profile.full_name || shortId(item.user_id)) + ' · ' + esc(dateText(item.created_at)) + '</span></div>' +
     '<div class="modal-player">' + (url ? '<video class="video-player" src="' + esc(url) + '" controls playsinline preload="metadata"></video>' : '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>') + '</div>' +
-    '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p></div>' +
+    '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p><p><strong>Requested reward:</strong> ' + money(item.requested_reward_amount || (video && video.reward_amount) || 0, video && video.currency || "USD") + '</p></div>' +
     '<form id="review-form" class="form-stack" data-submission-id="' + esc(id) + '">' +
+      '<label>Approved reward (USD)<input name="approved_reward_amount" type="number" min="0" max="1000" step="0.01" value="' + Number(item.requested_reward_amount || (video && video.reward_amount) || 0).toFixed(2) + '" required></label>' +
       '<label>Review feedback<textarea name="reviewer_note" rows="3" maxlength="2000" placeholder="Give the creator clear feedback"></textarea></label>' +
       '<div class="review-actions"><button class="btn btn-primary" type="submit" name="status" value="approved">Approve & credit reward</button>' +
       '<button class="btn btn-soft" type="submit" name="status" value="revision_requested">Request revision</button>' +
@@ -1125,6 +1153,7 @@ async function createSubmission(form) {
       user_id: state.user.id,
       video_id: videoId,
       submitted_path: path,
+      requested_reward_amount: Number(data.get("requested_reward_amount") || 0),
       note: String(data.get("note") || "").trim()
     });
     if (insert.error) {
@@ -1147,7 +1176,8 @@ async function reviewSubmission(form, submitter) {
       action: "review_submission",
       submission_id: form.dataset.submissionId,
       status: status,
-      reviewer_note: String(data.get("reviewer_note") || "").trim()
+      reviewer_note: String(data.get("reviewer_note") || "").trim(),
+      approved_reward_amount: Number(data.get("approved_reward_amount") || 0)
     });
     closeModal();
     await loadData();
@@ -1317,7 +1347,10 @@ async function dispatchAction(button) {
     render();
   } else if (action === "logout") {
     await supabase.auth.signOut();
+  } else if (action === "open-create-menu") {
+    openCreateMenu();
   } else if (action === "open-upload") {
+    if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     await openUploadModal();
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
