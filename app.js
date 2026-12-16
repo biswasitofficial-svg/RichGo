@@ -290,9 +290,7 @@ function videoCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
   const imageUrl = state.thumbnailUrls[video.id];
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
-  const cover = imageUrl
-    ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">'
-    : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>';
+  const cover = video.media_type === "image" && state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
   const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : "Watch video");
   return '<article class="video-card"><button class="video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '</button>' +
     '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount, video.currency || "USD") + '</span></div>' +
@@ -304,9 +302,7 @@ function videoCard(video) {
 function homeFeedCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
   const imageUrl = state.thumbnailUrls[video.id];
-  const cover = imageUrl
-    ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">'
-    : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>';
+  const cover = video.media_type === "image" && state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   return '<article class="home-video-card">' +
     '<button class="home-video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '<span class="home-video-play">' + icon("play") + '</span></button>' +
@@ -687,7 +683,7 @@ async function openVideoModal(id) {
   }
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
-      '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to create?</h3><p>On a phone, record directly with your camera. You can also choose a saved video from any device.</p></div>' +
+      '<div class="submission-chooser-heading"><span class="eyebrow">YOUR TURN</span><h3>Ready to recreate?</h3><p>' + (video.media_type === "image" ? "Upload your recreated image." : "Record directly with your camera or upload your recreated video.") + '</p></div>' +
       '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
         (video.media_type === "image" ? '<label class="upload-file-field">Choose your recreated image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input id="submission-image-input" name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' : '<div class="submission-methods">' +
           '<button class="submission-method" type="button" data-action="choose-camera"><span class="method-icon">📷</span><strong>Record with camera</strong><small>Open your phone camera to record</small></button>' +
@@ -698,9 +694,9 @@ async function openVideoModal(id) {
         '<div class="selected-video" data-role="submission-preview" hidden></div>' +
         '<label>Your requested reward (USD)<input name="requested_reward_amount" type="number" min="0" max="1000" step="0.01" value="' + Number(video.reward_amount || 0).toFixed(2) + '" required><small class="form-hint">This is your proposed amount. RichGo admin will confirm the final reward during review.</small></label>' +
         '<label>Note for the reviewer <span class="optional">(optional)</span><textarea name="note" rows="2" maxlength="1000" placeholder="Add a short note about your recreation"></textarea></label>' +
-        '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your video</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
+        '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading your recreation</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
         '<button class="btn btn-primary btn-full" type="submit" ' + (video.media_type === "image" ? "" : "disabled") + '>Submit ' + (video.media_type === "image" ? "image" : "video") + ' for review</button>' +
-        '<small class="form-hint">Accepted formats: MP4, WebM and MOV. Maximum file size: 1 GB. Your video is private and visible to you and the RichGo review team.</small>' +
+        '<small class="form-hint">Your submission is private and visible only to you and the RichGo review team. Video limit: 1 GB; image limit: 10 MB.</small>' +
       '</form></section>'
     : (!state.isAdmin && existing ? '<div class="existing-submission"><strong>Your submission</strong>' + statusBadge(existing.status) +
       (existing.reviewer_note ? '<p>' + esc(existing.reviewer_note) + '</p>' : '<p>We will show reviewer feedback here when available.</p>') + '</div>' : '');
