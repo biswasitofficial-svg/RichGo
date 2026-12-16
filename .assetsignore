@@ -1,0 +1,11 @@
+# Only ship the public RichGo application shell and its browser assets.
+.github/
+docs/
+supabase/
+.gitignore
+README.md
+BRANDED_AUTH_EMAILS.md
+confirmation-email.html
+magic-link-email.html
+recovery-email.html
+wrangler.jsonc
