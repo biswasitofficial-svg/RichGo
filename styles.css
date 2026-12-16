@@ -1465,3 +1465,13 @@ a:hover .icon-dual{transform:scale(1.06)}
 
 .protected-media { position:relative; }
 .protected-media:after { content:"RICHGO · PROTECTED PREVIEW"; position:absolute; right:12px; bottom:12px; z-index:4; padding:6px 9px; border:1px solid rgba(255,255,255,.2); border-radius:7px; color:#fff; background:rgba(10,12,24,.45); font-size:9px; font-weight:850; letter-spacing:1px; pointer-events:none; }
+
+
+/* Admin-only account view switcher, shown at the top of Profile */
+.admin-view-switcher { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 18px; padding:16px 18px; border:1px solid rgba(176,77,116,.28); border-radius:16px; background:linear-gradient(115deg,rgba(110,28,65,.2),rgba(24,18,35,.88)); }
+.admin-view-switcher > div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.admin-view-switcher strong { color:var(--text-primary,#fff); font-size:14px; }
+.admin-view-switcher small { color:var(--text-muted,#a6a0b3); font-size:12px; line-height:1.45; }
+.admin-view-switcher .eyebrow { color:#e99aba; font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.admin-view-switcher .btn { flex:0 0 auto; white-space:nowrap; }
+@media(max-width:520px) { .admin-view-switcher { align-items:flex-start; flex-direction:column; } .admin-view-switcher .btn { width:100%; } }
