@@ -4378,3 +4378,13 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
 .leaderboard-top-card.rank-1{background:linear-gradient(155deg,rgba(57,121,237,.16),#0b0d11 58%)!important;border-color:rgba(57,121,237,.42)!important}
 .leaderboard-self-row{background:rgba(57,121,237,.09)!important}
 /* Keep blue limited to controls, active states and small brand details. */
+
+
+/* Inbox: keep the reply composer close above the fixed bottom navigation */
+@media(max-width:820px){
+  .app-frame:has(.inbox-fullscreen) .main-container{padding-bottom:0!important;height:calc(100dvh - 58px - 68px - env(safe-area-inset-bottom))!important;min-height:0!important}
+  .app-frame:has(.inbox-fullscreen) #page-content{height:100%!important;min-height:0!important;padding:0!important;margin:0!important}
+  .app-frame:has(.inbox-fullscreen) .inbox-fullscreen{height:100%!important;min-height:0!important;max-height:100%!important}
+  .inbox-fullscreen .inbox-reply-form{bottom:3px!important;left:10px!important;right:10px!important}
+  .inbox-fullscreen .inbox-message-list{padding-bottom:66px!important}
+}
