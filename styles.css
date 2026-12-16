@@ -1426,3 +1426,10 @@ a:hover .icon-dual{transform:scale(1.06)}
  .leaderboard-row .leader-rank{width:19px;flex-basis:19px;font-size:11px}
  .leaderboard-row .leader-avatar{width:40px;height:40px;flex-basis:40px}
 }
+
+/* Admin video upload guide */
+.upload-howto { display: grid; gap: 7px; margin: 16px 0 18px; padding: 14px 15px; border: 1px solid #dce8fb; border-radius: 13px; color: #34506f; background: #f4f8ff; font-size: 12px; line-height: 1.5; }
+.upload-howto strong { color: #174a91; font-size: 13px; }
+.upload-howto span { display: block; }
+.upload-file-field { padding: 12px; border: 1px dashed #9bbcf0; border-radius: 12px; background: #f8fbff; }
+.upload-file-field input { margin-top: 4px; }
