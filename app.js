@@ -250,9 +250,9 @@ function shellMarkup() {
     : navItem("videos", "Explore", "house") + navItem("submissions", "Submissions", "list") + navItem("leaderboard", "Leaderboard", "trophy") + navItem("profile", "Profile", "user-round");
   return '<div class="app-frame"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="feed-search-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button><button class="feed-search-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button><div class="topbar-user"><button class="avatar avatar-button desktop-avatar" data-action="navigate" data-page="profile" aria-label="Open profile">' + esc((state.profile && state.profile.full_name || state.user.email || "R").charAt(0).toUpperCase()) + '</button><button class="icon-button logout-button" aria-label="Sign out" title="Sign out" data-action="logout">' + icon("logout") + '</button></div></div>' +
+    '<nav class="main-nav" aria-label="Desktop navigation">' + desktopNav + '</nav><div class="topbar-actions"><button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search" title="Search">' + icon("search") + '</button><button class="header-icon-btn header-settings-btn" data-action="navigate" data-page="profile" data-profile-tab="about" aria-label="Settings" title="Settings">' + icon("settings") + '</button><button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="submissions" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button><button class="channel-avatar-btn" data-action="navigate" data-page="profile" aria-label="Open your channel">' + (state.profile && state.profile.avatar_url ? '<img src="' + esc(state.profile.avatar_url) + '" alt="">' : '<img src="/assets/mark.svg" alt="">') + '</button></div>' +
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
-    '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav><footer class="app-footer"><span>© ' + new Date().getFullYear() + ' RichGo</span><span>Create. Recreate. Earn.</span></footer>' +
+    '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
 }
 function statCard(label, value, detail, glyph) {
@@ -438,7 +438,7 @@ function renderProfilePage() {
   const name = state.profile && state.profile.full_name || "RichGo Creator";
   const avatar = state.profile && state.profile.avatar_url
     ? '<img src="' + esc(state.profile.avatar_url) + '" alt="' + esc(name) + '">'
-    : '<span>' + esc(name.trim().charAt(0).toUpperCase()) + '</span>';
+    : '<img src="/assets/mark.svg" alt="RichGo logo">';
   const uploadItems = state.submissions.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   const uploadMarkup = uploadItems.length ? '<div class="creator-library-grid">' + uploadItems.map(function(item){
     const video = state.videos.find(function(v){return v.id === item.video_id;});
@@ -1253,10 +1253,12 @@ async function dispatchAction(button) {
     state.feedFilter = button.dataset.filter || "all";
     render();
   } else if (action === "focus-search") {
+    if (state.page !== "videos") { state.page = "videos"; render(); }
     const search = root.querySelector("#video-search");
     if (search) { search.focus(); search.scrollIntoView({behavior:"smooth",block:"center"}); }
   } else if (action === "navigate") {
     state.page = button.dataset.page;
+    if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
     render();
   } else if (action === "logout") {
