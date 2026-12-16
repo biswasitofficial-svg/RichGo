@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
           user_id: submission.user_id,
           submission_id: submission.id,
           amount: video.reward_amount,
-          currency: video.currency || "BDT",
+          currency: video.currency || "USD",
           status: "available",
           description: "Approved: " + video.title,
           created_by: user.id,
@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
         } else if (existingEarning.status === "reversed") {
           const { error } = await adminClient.from("earnings").update({
             amount: video.reward_amount,
-            currency: video.currency || "BDT",
+            currency: video.currency || "USD",
             status: "available",
             description: "Approved: " + video.title,
             created_by: user.id,
