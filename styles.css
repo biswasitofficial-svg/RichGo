@@ -4251,3 +4251,27 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
   }
   .for-you-feed .home-video-heading .home-reward{font-size:10.5px!important}
 }
+
+
+/* Minimal leaderboard: three real creators, selected consistently per day */
+.leaderboard-simple{display:flex!important;flex-direction:column!important;gap:13px!important;padding:12px 10px 30px!important}
+.leaderboard-simple-header{padding:4px 2px 5px!important}
+.leaderboard-simple-header h1{margin:0!important;font-size:21px!important;font-weight:850!important;letter-spacing:-.5px!important;color:#f5f7fb!important}
+.leaderboard-simple-header p{margin:4px 0 0!important;font-size:11px!important;color:#91a2bb!important}
+.leaderboard-simple-list{display:flex!important;flex-direction:column!important;gap:8px!important}
+.leaderboard-simple-card{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;padding:11px 10px!important;border:1px solid rgba(255,255,255,.075)!important;border-radius:12px 16px 12px 16px!important;background:rgba(255,255,255,.035)!important}
+.leaderboard-simple-profile{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;min-width:0!important;padding:0!important;border:0!important;background:none!important;color:inherit!important;text-align:left!important}
+.leaderboard-simple-avatar{width:39px!important;height:39px!important;flex:0 0 39px!important;border-radius:50%!important;overflow:hidden!important}
+.leaderboard-simple-info{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.leaderboard-simple-info strong{font-size:12px!important;font-weight:800!important;color:#f4f7fc!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.leaderboard-simple-info small{font-size:9px!important;color:#8fa1ba!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.leaderboard-simple-earned{font-size:11px!important;color:#b9d2f7!important;white-space:nowrap!important}
+.leaderboard-simple-card .leaderboard-pro-follow{min-height:27px!important;padding:0 9px!important;font-size:9px!important}
+@media(max-width:560px){
+ .leaderboard-simple{padding:10px 9px 26px!important;gap:11px!important}
+ .leaderboard-simple-header h1{font-size:20px!important}
+ .leaderboard-simple-card{gap:8px!important;padding:10px 8px!important}
+ .leaderboard-simple-avatar{width:35px!important;height:35px!important;flex-basis:35px!important}
+ .leaderboard-simple-info strong{font-size:11px!important}
+ .leaderboard-simple-earned{font-size:10px!important}
+}
