@@ -495,7 +495,7 @@ function renderProfilePage() {
   return '<section class="creator-profile-page">'+viewSwitcher+'<div class="creator-cover-banner"><div class="creator-cover-glow"></div><span class="creator-cover-brand">R!CHGO CREATOR</span></div><section class="creator-profile-header"><div class="creator-avatar">'+avatar+'</div><div class="creator-identity"><h1>'+esc(name)+'</h1><p>@'+esc(state.user.id.slice(0,8))+' · Creator on RichGo</p><div class="creator-quick-stats"><span><strong>'+state.socialStats.followers+'</strong> followers</span><span><strong>'+state.socialStats.following+'</strong> following</span><span><strong>'+state.submissions.length+'</strong> uploads</span></div></div></section><section class="creator-stat-strip"><article><span class="creator-stat-icon">'+icon("wallet")+'</span><small>Total earned</small><strong>'+money(totalEarned,"USD")+'</strong></article><article><span class="creator-stat-icon">'+icon("trophy")+'</span><small>Creator points</small><strong>'+points.toLocaleString("en-US")+'</strong><em>100 per approved recreation</em></article><article><span class="creator-stat-icon">'+icon("video")+'</span><small>Approved videos</small><strong>'+approved.length+'</strong></article></section><section class="creator-profile-content">'+tabBar+'<div class="creator-profile-tab-content">'+content+'</div></section></section>';
 }
 function renderSettingsPage() {
-  return pageHeading("Settings","")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
+  return pageHeading("Settings","")+'<section class="settings-hub"><div class="creator-about-card"><span class="eyebrow">ACCOUNT</span><h3>Profile information</h3><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Profile photo<input name="avatar_file" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="form-hint">JPG, PNG or WebP · Max 5 MB</small><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary" type="submit">Save changes</button></form></div><div class="creator-about-card"><span class="eyebrow">PAYMENTS</span><h3>Wallet & withdrawals</h3><p>Review your balance and payout requests.</p><button class="btn btn-soft" data-action="navigate" data-page="wallet">Open wallet</button></div><div class="creator-about-card"><span class="eyebrow">ACCOUNT ACCESS</span><h3>Sign out</h3><p>Sign out of RichGo on this device.</p><button class="btn btn-soft" data-action="logout">'+icon("logout")+' Sign out</button></div></section>';
 }
 function creatorAvatarMarkup(member, className) {
   const name = member.display_name || "Creator";
@@ -1373,12 +1373,26 @@ async function toggleVideoStatus(button) {
 async function saveProfile(form) {
   const data = new FormData(form);
   const fullName = String(data.get("full_name") || "").trim();
+  const avatarFile = data.get("avatar_file");
   if (!fullName) throw new Error("Enter your full name.");
   setBusy(form, true, "Saving…");
   try {
-    const result = await supabase.from("profiles").update({ full_name: fullName }).eq("id", state.user.id);
+    const updates = { full_name: fullName };
+    if (avatarFile && avatarFile.size) {
+      if (!["image/jpeg","image/png","image/webp"].includes(avatarFile.type)) throw new Error("Choose a JPG, PNG or WebP photo.");
+      if (avatarFile.size > 5 * 1024 * 1024) throw new Error("Profile photo must be 5 MB or smaller.");
+      const extension = avatarFile.type === "image/png" ? "png" : avatarFile.type === "image/webp" ? "webp" : "jpg";
+      const path = state.user.id + "/" + Date.now() + "." + extension;
+      const uploaded = await supabase.storage.from("profile-avatars").upload(path, avatarFile, { contentType: avatarFile.type, upsert: false, cacheControl: "3600" });
+      if (uploaded.error) throw uploaded.error;
+      updates.avatar_url = supabase.storage.from("profile-avatars").getPublicUrl(path).data.publicUrl;
+    }
+    const result = await supabase.from("profiles").update(updates).eq("id", state.user.id);
     if (result.error) throw result.error;
     state.profile.full_name = fullName;
+    if (updates.avatar_url) state.profile.avatar_url = updates.avatar_url;
+    await loadData();
+    state.page = "settings";
     render();
     toast("Profile updated.", "success");
   } finally {
