@@ -280,6 +280,22 @@ function videoCard(video) {
       (state.isAdmin ? '<div class="admin-card-actions"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</div></article>';
 }
+function homeFeedCard(video) {
+  const submitted = !state.isAdmin && getVideoSubmission(video.id);
+  const imageUrl = state.thumbnailUrls[video.id];
+  const cover = imageUrl
+    ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy">'
+    : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>';
+  const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
+  return '<article class="home-video-card">' +
+    '<button class="home-video-cover" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="Watch ' + esc(video.title) + '">' + cover + '<span class="home-video-play">' + icon("play") + '</span></button>' +
+    '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
+    '<div class="home-video-copy"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button>' +
+    '<div class="home-video-description">' + esc(video.description || "Watch the reference and follow the task instructions.") + '</div>' +
+    '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span><span class="home-meta-dot">·</span><span class="home-reward">' + money(video.reward_amount, video.currency || "USD") + ' reward</span><span class="home-meta-dot">·</span>' + status + '</div></div></div>' +
+    (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
+    '</article>';
+}
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
@@ -289,7 +305,7 @@ function renderVideoGrid() {
   if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
   if (state.feedFilter === "submitted") items = items.filter(function(video){return !getVideoSubmission(video.id);});
   if (!items.length) return emptyState("No videos found", query ? "Try another search term." : "New reference tasks will appear here when they are published.");
-  return '<div class="video-grid">' + items.map(videoCard).join("") + '</div>';
+  return '<div class="video-grid home-video-grid">' + items.map(homeFeedCard).join("") + '</div>';
 }
 function renderOverview() {
   if (state.isAdmin) {
@@ -323,11 +339,9 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  return '<section class="feed-heading"><div><span class="eyebrow">R!CHGO</span><h1>Home</h1><p>Discover creator tasks, recreate videos and earn rewards.</p></div><button class="feed-search-btn" data-action="focus-search" aria-label="Search videos">' + icon("search") + '</button></section>' +
-    '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
+  return '<div class="feed-categories" role="tablist" aria-label="Video categories">' +
       [['all','All'],['new','Latest'],['reward','Top rewards'],['submitted','Not submitted']].map(function (item) { return '<button class="feed-chip ' + (state.feedFilter === item[0] ? 'active' : '') + '" data-action="feed-filter" data-filter="' + item[0] + '">' + item[1] + '</button>'; }).join('') +
-    '</div><section class="feed-section"><div class="feed-section-title"><h2>Recommended videos</h2><span>' + state.videos.length + ' videos</span></div>' +
-    '<div class="toolbar feed-toolbar"><div class="search-box">' + icon("search") + '<input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
+    '</div><section class="feed-section"><div class="feed-toolbar"><div class="search-box">' + icon("search") + '<input id="video-search" type="search" placeholder="Search videos…" value="' + esc(state.search) + '"></div>' +
     (state.isAdmin ? '<button class="btn btn-primary btn-small" data-action="open-upload">' + icon("plus") + ' Add video</button>' : '') +
     '</div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
