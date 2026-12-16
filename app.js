@@ -670,14 +670,14 @@ function renderLeaderboardPage() {
       '<div class="leaderboard-simple-info">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
       '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved posts</small></div>'+
       '<strong class="leaderboard-simple-earned">'+money(member.total_earned,"USD")+'</strong>'+
-      (member.isDemo?'<span class="leaderboard-demo-tag">DEMO</span>':(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>'))+
+      (member.isDemo?'':(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>'))+
       '</article>';
   }
   const topThree=members.slice(0,3);
-  const topMarkup=topThree.map(function(m,i){return '<div class="leaderboard-top-card rank-'+(i+1)+'"><span class="leaderboard-top-rank">#'+(i+1)+'</span>'+profileLink(m,creatorAvatarMarkup(m,"leaderboard-top-avatar"))+'<strong>'+esc(m.display_name||"Creator")+'</strong><small>'+money(m.total_earned,"USD")+' earned</small>'+(m.isDemo?'<em>DEMO</em>':'')+'</div>';}).join("");
+  const topMarkup=topThree.map(function(m,i){return '<div class="leaderboard-top-card rank-'+(i+1)+'"><span class="leaderboard-top-rank">#'+(i+1)+'</span>'+profileLink(m,creatorAvatarMarkup(m,"leaderboard-top-avatar"))+'<strong>'+esc(m.display_name||"Creator")+'</strong><small>'+money(m.total_earned,"USD")+' earned</small>'+'</div>';}).join("");
   const list=members.map(function(m,i){return creatorRow(m,i,false);}).join("");
   const myRankCard=myRank>=0?'<div class="leaderboard-my-rank"><div><small>YOUR CURRENT RANK</small><strong>#'+(myRank+1)+' <span>of '+members.length+'</span></strong></div><div class="leaderboard-my-rank-name">'+esc(members[myRank].display_name||"You")+'</div><strong>'+money(members[myRank].total_earned,"USD")+'</strong></div>':'<div class="leaderboard-my-rank leaderboard-not-ranked"><div><small>YOUR CURRENT RANK</small><strong>Not ranked yet</strong></div><span>Start earning to appear here.</span></div>';
-  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Top creators ranked by total earnings.</p><span class="leaderboard-preview-note">UI PREVIEW · DEMO PROFILES ARE SAMPLE DATA</span></header>'+
+  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Top creators ranked by total earnings.</p></header>'+
     '<section class="leaderboard-top-section"><h2>Top 3 Creators</h2><div class="leaderboard-top-grid">'+topMarkup+'</div></section>'+
     myRankCard+
     '<section class="leaderboard-all-section"><h2>All Creators</h2><div class="leaderboard-simple-list">'+list+'</div></section></section>';
