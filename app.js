@@ -636,31 +636,44 @@ function creatorAvatarMarkup(member, className) {
   return '<span class="' + className + '">' + photo + '</span>';
 }
 function renderLeaderboardPage() {
-  const members = (state.leaderboard || []).slice();
+  const realMembers = (state.leaderboard || []).slice();
   const selfId = state.user && state.user.id;
-  const dayKey = new Date().toISOString().slice(0,10);
-  function dailyKey(member) {
-    const source = String(member.creator_id || "") + dayKey;
-    let hash = 0;
-    for (let i=0;i<source.length;i++) hash = ((hash << 5) - hash + source.charCodeAt(i)) | 0;
-    return Math.abs(hash);
+  const demoMembers = [
+    {creator_id:"demo-01",display_name:"Ava Morgan",follower_count:2480,approved_videos:34,total_earned:186.5},
+    {creator_id:"demo-02",display_name:"Noah Bennett",follower_count:1920,approved_videos:29,total_earned:154.25},
+    {creator_id:"demo-03",display_name:"Mia Carter",follower_count:1650,approved_videos:26,total_earned:132.8},
+    {creator_id:"demo-04",display_name:"Ethan Brooks",follower_count:1430,approved_videos:22,total_earned:118.4},
+    {creator_id:"demo-05",display_name:"Sophia Reed",follower_count:1210,approved_videos:19,total_earned:96.75},
+    {creator_id:"demo-06",display_name:"Lucas Hayes",follower_count:980,approved_videos:17,total_earned:82.3},
+    {creator_id:"demo-07",display_name:"Isabella Lane",follower_count:860,approved_videos:15,total_earned:71.9},
+    {creator_id:"demo-08",display_name:"Mason Cole",follower_count:740,approved_videos:13,total_earned:63.5},
+    {creator_id:"demo-09",display_name:"Amelia Price",follower_count:620,approved_videos:11,total_earned:48.2},
+    {creator_id:"demo-10",display_name:"James Ellis",follower_count:510,approved_videos:9,total_earned:39.6}
+  ];
+  const members = realMembers.slice(0,10);
+  if (members.length < 10) {
+    const usedIds = new Set(members.map(function(member){return member.creator_id;}));
+    demoMembers.forEach(function(member){
+      if(members.length<10 && !usedIds.has(member.creator_id)) members.push(Object.assign({isDemo:true},member));
+    });
   }
-  const featured = members.slice().sort(function(a,b){return dailyKey(a)-dailyKey(b);}).slice(0,10);
+  const featured = members;
   function profileLink(member, html, extra) {
+    if(member.isDemo) return '<span class="leaderboard-simple-profile '+(extra||'')+'">'+html+'</span>';
     return '<button class="leaderboard-simple-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
   }
   const cards = featured.map(function(member){
     const self=member.creator_id===selfId;
-    const following=(state.followingIds||[]).includes(member.creator_id);
-    return '<article class="leaderboard-simple-card">'+
+    const following=!member.isDemo && (state.followingIds||[]).includes(member.creator_id);
+    return '<article class="leaderboard-simple-card'+(member.isDemo?' leaderboard-demo-card':'')+'">'+
       profileLink(member,creatorAvatarMarkup(member,"leaderboard-simple-avatar"),'avatar-link')+
       '<div class="leaderboard-simple-info">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
       '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved posts</small></div>'+
       '<strong class="leaderboard-simple-earned">'+money(member.total_earned,"USD")+'</strong>'+
-      (self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
+      (member.isDemo?'<span class="leaderboard-demo-tag">DEMO</span>':(self?'<span class="leaderboard-pro-you">YOU</span>':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>'))+
       '</article>';
   }).join("");
-  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Discover creators in the RichGo community.</p></header>'+
+  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Discover creators in the RichGo community.</p><span class="leaderboard-preview-note">UI PREVIEW · DEMO PROFILES ARE SAMPLE DATA</span></header>'+
     (cards?'<div class="leaderboard-simple-list">'+cards+'</div>':'<div class="leaderboard-pro-empty">Creators will appear here when they join RichGo.</div>')+
     '</section>';
 }
