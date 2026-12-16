@@ -1239,3 +1239,11 @@ a:hover .icon-dual{transform:scale(1.06)}
 @media(hover:none){
  button:hover .icon-dual,a:hover .icon-dual{transform:none}
 }
+
+
+/* Minimal RichGo header: brand, available balance, search and notifications */
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-left:auto}
+.header-balance{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.055);color:var(--text-primary,#fff);font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.header-search-btn,.header-notification-btn{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px}
+@media(max-width:640px){.header-balance{min-height:34px;padding:0 10px;font-size:12px}.topbar-actions{gap:7px}.header-search-btn,.header-notification-btn{width:36px;height:36px;flex-basis:36px}}
