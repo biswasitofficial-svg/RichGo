@@ -365,7 +365,7 @@ function videoCard(video) {
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   const cover = isImage
     ? (state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder image-placeholder"><span>IMAGE PREVIEW</span></div>'))
-    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
+    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : (state.videoUrls[video.id] ? '<video class="video-frame-thumbnail" src="' + esc(state.videoUrls[video.id]) + '" muted playsinline preload="metadata" aria-label="' + esc(video.title) + '"></video>' : '<div class="video-placeholder video-frame-fallback"></div>'));
   const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : (isImage ? "View photo" : "Watch video"));
   return '<article class="video-card"><button class="video-cover ' + (isImage ? 'image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View photo ' : 'Watch video ') + esc(video.title) + '">' + cover + (isImage ? '' : '') + '</button>' +
     '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount, video.currency || "USD") + '</span></div>' +
@@ -380,7 +380,7 @@ function homeFeedCard(video) {
   const imageUrl = state.thumbnailUrls[video.id];
   const cover = isImage
     ? (state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder image-placeholder"><span>IMAGE PREVIEW</span></div>'))
-    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder"><span class="play-disc">' + icon("play") + '</span><span>REFERENCE VIDEO</span></div>');
+    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : (state.videoUrls[video.id] ? '<video class="video-frame-thumbnail" src="' + esc(state.videoUrls[video.id]) + '" muted playsinline preload="metadata" aria-label="' + esc(video.title) + '"></video>' : '<div class="video-placeholder video-frame-fallback"></div>'));
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   return '<article class="home-video-card">' +
     '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '' : '<span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
@@ -1348,19 +1348,40 @@ async function resendAuthEmail(type) {
 async function generateVideoThumbnail(file) {
   return new Promise(function(resolve) {
     const url = URL.createObjectURL(file), video = document.createElement("video");
-    video.muted = true; video.preload = "metadata";
-    const done = function(blob) { URL.revokeObjectURL(url); resolve(blob || null); };
-    video.onloadeddata = function() { try { video.currentTime = Math.min(1, (video.duration || 2) / 3); } catch (e) { done(null); } };
-    video.onseeked = function() {
+    let finished = false, captured = false;
+    video.muted = true; video.playsInline = true; video.preload = "auto";
+    const done = function(blob) {
+      if (finished) return;
+      finished = true;
+      video.removeAttribute("src"); video.load();
+      URL.revokeObjectURL(url);
+      resolve(blob || null);
+    };
+    const capture = function() {
+      if (captured || !video.videoWidth || !video.videoHeight) return;
+      captured = true;
       try {
         const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 360;
-        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(function(blob) { done(blob); }, "image/jpeg", 0.82);
-      } catch (e) { done(null); }
+        const ratio = Math.min(1, 1280 / video.videoWidth);
+        canvas.width = Math.max(1, Math.round(video.videoWidth * ratio));
+        canvas.height = Math.max(1, Math.round(video.videoHeight * ratio));
+        const context = canvas.getContext("2d");
+        if (!context) return done(null);
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function(blob) { done(blob); }, "image/jpeg", 0.86);
+      } catch (error) { done(null); }
     };
-    video.onerror = function() { done(null); };
+    video.addEventListener("loadeddata", function() {
+      if (Number.isFinite(video.duration) && video.duration > 0.25) {
+        try { video.currentTime = Math.min(0.35, video.duration / 10); }
+        catch (error) { capture(); }
+      } else capture();
+    }, {once:true});
+    video.addEventListener("seeked", capture, {once:true});
+    video.addEventListener("error", function() { done(null); }, {once:true});
+    window.setTimeout(function() { if (!finished) capture(); if (!finished) done(null); }, 10000);
     video.src = url;
+    video.load();
   });
 }
 async function createVideo(form) {
