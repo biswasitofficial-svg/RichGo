@@ -1818,3 +1818,6 @@ input:focus,textarea:focus,select:focus{
  .public-creator-stats article{padding:13px 7px}
  .public-creator-stats small{font-size:9px}
 }
+
+.form-hint{display:block;margin-top:-7px;color:#a99da5;font-size:11px}
+#profile-form input[type=file]{padding:11px;border:1px dashed rgba(255,255,255,.2);border-radius:12px;background:rgba(255,255,255,.045);color:#d9d1d7}
