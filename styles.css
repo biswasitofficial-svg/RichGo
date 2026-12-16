@@ -4307,3 +4307,25 @@ input:focus,select:focus,textarea:focus{border-color:#3979ed!important;box-shado
 .leaderboard-position{width:20px;flex:0 0 20px;text-align:center;font-size:11px;font-weight:900;color:#91a8c8}
 .leaderboard-self-row{border-color:rgba(57,121,237,.45)!important;background:rgba(57,121,237,.08)!important}
 @media(max-width:380px){.leaderboard-top-grid{gap:5px}.leaderboard-top-card{padding:10px 3px}.leaderboard-top-avatar{width:36px;height:36px}.leaderboard-my-rank-name{display:none}}
+
+
+/* Use each creator's uploaded profile photo throughout the leaderboard */
+.leaderboard-simple-avatar,
+.leaderboard-top-avatar{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;overflow:hidden!important;border-radius:50%!important;
+  background:#203653!important;color:#dce9ff!important;font-weight:800!important;
+}
+.leaderboard-simple-avatar img,
+.leaderboard-top-avatar img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;object-fit:cover!important;border-radius:50%!important;
+}
+.leaderboard-simple-avatar span,
+.leaderboard-top-avatar span{
+  display:grid!important;width:100%!important;height:100%!important;
+  place-items:center!important;border-radius:50%!important;
+  background:linear-gradient(145deg,#294a78,#17263d)!important;
+  color:#eaf2ff!important;font-size:14px!important;font-weight:850!important;
+}
+.leaderboard-top-avatar span{font-size:16px!important}
