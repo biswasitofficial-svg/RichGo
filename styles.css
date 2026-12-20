@@ -4739,3 +4739,146 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
   .richgo-feed-shell .feed-chip:focus-visible,
   .richgo-feed-shell .header-icon-btn:focus-visible { outline:2px solid #88b7ff!important; outline-offset:2px; }
 }
+
+/* RichGo colour roles: neutral surfaces, one action blue, semantic feedback.
+   Scope the final pass here so legacy components keep their layout and behaviour. */
+:root {
+  color-scheme: dark;
+  --rg-base:#101114;
+  --rg-surface:#181a1f;
+  --rg-raised:#21242b;
+  --rg-field:#14161a;
+  --rg-line:#343943;
+  --rg-text:#f4f6fa;
+  --rg-muted:#aeb7c7;
+  --rg-blue-action:#2459c8;
+  --rg-blue-hover:#2861d1;
+  --rg-blue-text:#96bbff;
+  --rg-blue-tint:#202f4e;
+  --rg-green:#86e2b3;
+  --rg-green-bg:#163329;
+  --rg-amber:#ffcf86;
+  --rg-amber-bg:#392b18;
+  --rg-red:#ffb1bc;
+  --rg-red-bg:#40252e;
+  --rg-radius:12px;
+  --ink:var(--rg-text);
+  --muted:var(--rg-muted);
+  --soft-muted:var(--rg-muted);
+  --line:var(--rg-line);
+  --surface:var(--rg-surface);
+  --canvas:var(--rg-base);
+  --purple:var(--rg-blue-action);
+  --purple-dark:var(--rg-blue-hover);
+  --purple-soft:var(--rg-blue-tint);
+}
+html, body, body #app, #app .app-frame,
+#app .app-frame > .main-container, #app .creator-detail-page,
+#app .auth-panel, #app .inbox-fullscreen .inbox-message-list {
+  background:var(--rg-base)!important;
+  color:var(--rg-text);
+}
+#app .app-frame > .topbar, #app .app-frame > .topbar .topbar-inner,
+#app .app-frame > .bottom-nav, #app .app-frame .feed-toolbar,
+#app .creator-profile-page .creator-profile-tabs {
+  background:var(--rg-base)!important;
+  border-color:var(--rg-line)!important;
+  box-shadow:none!important;
+}
+#app .auth-card, #app .auth-tabs, #app .modal, #app .panel,
+#app .upload-card, #app .stat-card, #app .video-card,
+#app .submission-card, #app .notification-card, #app .wallet-earning-row,
+#app .creator-library-card, #app .leaderboard-simple-card,
+#app .creator-detail-form, #app .creator-detail-submitted,
+#app .inbox-fullscreen .inbox-thread-list, #app .inbox-fullscreen .inbox-conversation,
+#app .inbox-fullscreen .inbox-reply-form {
+  background:var(--rg-surface)!important;
+  color:var(--rg-text)!important;
+  border-color:var(--rg-line)!important;
+  box-shadow:none!important;
+}
+#app .auth-card, #app .panel, #app .video-card, #app .submission-card,
+#app .creator-library-card, #app .leaderboard-simple-card, #app .notification-card,
+#app .wallet-earning-row { border-radius:var(--rg-radius)!important; }
+#app .auth-story, #app .creator-cover-banner {
+  background:linear-gradient(145deg,#172441,#141a28 60%,var(--rg-base))!important;
+}
+#app .wallet-page .wallet-card {
+  background:linear-gradient(145deg,#1d3972,#192a4e 63%,#171d2b)!important;
+  color:var(--rg-text)!important;
+}
+#app .feed-section .home-video-card {
+  border-color:var(--rg-line)!important;
+  box-shadow:none!important;
+}
+#app .feed-section .home-video-copy,
+#app .creator-profile-page .creator-profile-content { color:var(--rg-text); }
+#app .muted-text, #app .optional, #app .form-hint, #app .home-video-description,
+#app .home-video-meta, #app .reward-caption, #app .creator-library-meta small,
+#app .wallet-earning-copy small, #app .leaderboard-simple-info small,
+#app .notification-card small, #app .inbox-fullscreen .inbox-thread-copy small {
+  color:var(--rg-muted)!important;
+}
+#app .btn.btn-primary, #app .creator-detail-submit, #app .inbox-fullscreen .inbox-send-button,
+#app .home-earn-button {
+  background:var(--rg-blue-action)!important;
+  border-color:var(--rg-blue-action)!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+#app .btn.btn-primary:not(:disabled):hover, #app .creator-detail-submit:not(:disabled):hover,
+#app .inbox-fullscreen .inbox-send-button:not(:disabled):hover,
+#app .home-earn-button:not(:disabled):hover {
+  background:var(--rg-blue-hover)!important;
+}
+#app .btn.btn-soft, #app .settings-edit-btn,
+#app .inbox-fullscreen .chat-bubble.admin-message, #app .inbox-fullscreen .inbox-thread-row.is-active {
+  background:var(--rg-blue-tint)!important;
+  border-color:var(--rg-line)!important;
+  color:var(--rg-text)!important;
+}
+#app .text-button, #app .eyebrow, #app .reward-label, #app .home-reward,
+#app .wallet-earning-amount, #app .header-total-earned strong,
+#app .bottom-nav .nav-item.active .icon,
+#app .bottom-nav .nav-item.active .icon-outline {
+  color:var(--rg-blue-text)!important;
+}
+#app .feed-toolbar .feed-unified-tabs > .feed-chip:not(.active) {
+  background:var(--rg-raised)!important;
+  color:var(--rg-text)!important;
+}
+#app .feed-toolbar .feed-unified-tabs > .feed-chip.active {
+  background:var(--rg-text)!important;
+  color:var(--rg-field)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+#app :is(.auth-input-wrap,.form-stack,.form-two,.creator-detail-generated)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
+  background:var(--rg-field)!important;
+  border-color:var(--rg-line)!important;
+  color:var(--rg-text)!important;
+}
+#app :is(input,textarea)::placeholder { color:var(--rg-muted)!important; opacity:1; }
+#app :is(button,a,input,select,textarea):focus-visible {
+  outline:2px solid var(--rg-blue-text)!important;
+  outline-offset:2px;
+}
+#app .status-badge {
+  color:var(--rg-muted)!important;
+  background:var(--rg-raised)!important;
+  border-color:transparent!important;
+}
+#app .status-badge:is(.status-approved,.status-paid,.status-available,.status-completed,.status-success) {
+  color:var(--rg-green)!important; background:var(--rg-green-bg)!important;
+}
+#app .status-badge:is(.status-pending,.status-review,.status-under_review,.status-processing,.status-requested) {
+  color:var(--rg-amber)!important; background:var(--rg-amber-bg)!important;
+}
+#app .status-badge:is(.status-rejected,.status-failed,.status-cancelled,.status-denied),
+#app .btn.btn-danger-soft {
+  color:var(--rg-red)!important; background:var(--rg-red-bg)!important;
+}
+#app .status-badge:is(.status-open,.status-published,.status-active) {
+  color:var(--rg-blue-text)!important; background:var(--rg-blue-tint)!important;
+}
