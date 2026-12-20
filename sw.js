@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v15";
+const CACHE_NAME = "richgo-workers-v16";
 const APP_SHELL = [
   "/",
   "/index.html",
