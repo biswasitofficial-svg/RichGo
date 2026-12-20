@@ -344,11 +344,25 @@ function shellMarkup() {
     navItem("leaderboard", "Leaderboard", "trophy") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
     navItem("inbox", "Inbox", "message-circle") + navItem("profile", "Profile", "user-round");
-  const desktopNav = nav;
-  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
-    '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions">' + '<span class="header-total-earned" title="Total earnings">Earned <strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></span>' + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>' +
-    
+  const isMemberFeed = state.page === "videos" && !state.isAdmin;
+  const currency = state.walletCurrency || "USD";
+  const earned = money(sum(state.earnings, function (item) {
+    return ["available", "paid"].includes(item.status) && (item.currency || "USD") === currency;
+  }), currency);
+  const walletAction = '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet' +
+    (isMemberFeed ? ' · Total earned ' + esc(earned) : '') + '" title="Wallet">' + icon("wallet") + '</button>';
+  const searchAction = '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search tasks" title="Search">' + icon("search") + '</button>';
+  const notificationsAction = '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>';
+  const searchVisible = !["leaderboard", "inbox", "profile"].includes(state.page);
+  const earnedLabel = '<span class="header-total-earned" title="Total earnings">Earned <strong>' + esc(earned) + '</strong></span>';
+  const actions = isMemberFeed
+    ? walletAction + notificationsAction + searchAction
+    : earnedLabel + (state.page !== "videos" ? walletAction : '') +
+      (searchVisible ? searchAction : '') + (state.page !== "leaderboard" ? notificationsAction : '') +
+      (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '');
+  return '<div class="app-frame' + (state.page === "inbox" ? ' inbox-app-frame' : '') + (isMemberFeed ? ' richgo-feed-shell' : '') + '"><header class="topbar"><div class="topbar-inner">' +
+    '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '" aria-label="RichGo home"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
+    '<div class="topbar-actions">' + actions + '</div>' +
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
@@ -463,6 +477,19 @@ function renderOverview() {
       (state.videos.length ? '<div class="video-grid compact-grid">' + state.videos.slice(0, 3).map(videoCard).join("") + '</div>' : emptyState("No tasks published yet", "Please check back soon.")) +
     '</section>';
 }
+function restoreActiveFeedFilter() {
+  requestAnimationFrame(function () {
+    const active = root.querySelector(".feed-chip.active");
+    if (!active) return;
+    active.focus({ preventScroll: true });
+    const row = active.parentElement;
+    const buttonBounds = active.getBoundingClientRect();
+    const rowBounds = row.getBoundingClientRect();
+    if (buttonBounds.left < rowBounds.left || buttonBounds.right > rowBounds.right) {
+      row.scrollLeft += buttonBounds.left - rowBounds.left - (row.clientWidth - active.offsetWidth) / 2;
+    }
+  });
+}
 function renderVideosPage() {
   const tabs = [
     { label: "For you", action: "feed-filter", filter: "all", active: state.feedMedia === "all" && state.feedFilter === "all" },
@@ -472,9 +499,9 @@ function renderVideosPage() {
     { label: "Videos", action: "feed-media", media: "video", active: state.feedMedia === "video" },
     { label: "Images", action: "feed-media", media: "image", active: state.feedMedia === "image" }
   ];
-  return '<section class="feed-section"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos and images">' +
+  return '<section class="feed-section"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="group" aria-label="Filter tasks">' +
     tabs.map(function (item) {
-      return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" role="tab" aria-selected="' + (item.active ? 'true' : 'false') + '" data-action="' + item.action + '" ' + (item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"') + '>' + item.label + '</button>';
+      return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" aria-pressed="' + (item.active ? 'true' : 'false') + '" data-action="' + item.action + '" ' + (item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"') + '>' + item.label + '</button>';
     }).join('') +
     '</div></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
@@ -1788,14 +1815,14 @@ async function dispatchAction(button) {
     state.feedMedia = button.dataset.media || "all";
     state.feedFilter = "all";
     render();
-    requestAnimationFrame(function () { const active = root.querySelector(".feed-chip.active"); if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); });
+    restoreActiveFeedFilter();
   } else if (action === "feed-filter") {
     state.feedMedia = "all";
     state.feedFilter = button.dataset.filter || "all";
     render();
-    requestAnimationFrame(function () { const active = root.querySelector(".feed-chip.active"); if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); });
+    restoreActiveFeedFilter();
   } else if (action === "focus-search") {
-    modal('<span class="eyebrow">DISCOVER RICHGO</span><h2>Search videos</h2><form id="search-form" class="form-stack"><label>Search title or description<input name="query" type="search" value="' + esc(state.search || "") + '" placeholder="Try a creator, topic or style"></label><button class="btn btn-primary btn-full" type="submit">Search</button></form>', false, true);
+    modal('<span class="eyebrow">DISCOVER RICHGO</span><h2>Search tasks</h2><form id="search-form" class="form-stack"><label>Search title or description<input name="query" type="search" value="' + esc(state.search || "") + '" placeholder="Try a creator, topic or style"></label><button class="btn btn-primary btn-full" type="submit">Search</button></form>', false, true);
   } else if (action === "open-withdrawal") {
     modal('<span class="eyebrow">YOUR WALLET</span><h2>Withdraw funds</h2><p class="muted-text">Choose how much you want to withdraw. Available: ' + money(balance(),"USD") + '</p><form id="withdrawal-amount-form" class="form-stack"><label>Select amount (USD)<input name="amount" type="number" min="1" step="0.01" max="' + balance().toFixed(2) + '" placeholder="Enter amount" required></label><button class="btn btn-primary btn-full" type="submit">Continue</button></form>',false,true);
   } else if (action === "withdrawal-open-inbox") {
