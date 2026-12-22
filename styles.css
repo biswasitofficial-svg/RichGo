@@ -5001,3 +5001,51 @@ body:has(.recreate-swipe-backdrop) {
 .recreate-swipe-modal .recreate-swipe-footer {
   width:min(calc(100% - 28px),520px);
 }
+
+/* A contextual media icon next to the prominent task reward. */
+.recreate-swipe-modal .recreate-reward-footer {
+  grid-template-columns:58px minmax(0,1fr);
+  gap:10px;
+}
+.recreate-swipe-modal .recreate-context-upload {
+  width:58px;
+  min-height:58px;
+  padding:0!important;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:15px;
+  background:#242528;
+  color:#fff;
+}
+.recreate-swipe-modal .recreate-context-upload .icon {
+  width:25px;
+  height:25px;
+}
+.recreate-swipe-modal .recreate-earn-cta {
+  display:flex;
+  flex-direction:column;
+  flex-wrap:nowrap!important;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  padding:7px 5px!important;
+  min-height:58px;
+  line-height:1.15;
+}
+.recreate-swipe-modal .recreate-earn-cta strong {
+  font-size:clamp(18px,5vw,24px);
+  font-weight:900;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  color:#101113;
+}
+.recreate-swipe-modal .recreate-earn-cta small {
+  font-size:10px;
+  line-height:1.15;
+  color:#505158;
+  font-weight:650;
+}
+.recreate-swipe-modal .recreate-empty-footer {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}

@@ -902,7 +902,7 @@ function openRecreateSwipe(index) {
   state.recreateSwipeItems = getRecreateTasks();
   state.recreateSwipeIndex = Math.max(0, Math.min(Number(index) || 0, Math.max(0, state.recreateSwipeItems.length - 1)));
   const content = '<div class="recreate-swipe-shell">' +
-    '<header class="recreate-swipe-header"><h2>Create</h2><div class="recreate-swipe-tools"><button class="recreate-upload-link" data-action="open-own-video-upload">Upload</button><button class="recreate-upload-link" data-action="open-own-image-upload">Photo</button></div></header>' +
+    '<header class="recreate-swipe-header"><h2>Create</h2></header>' +
     '<div class="recreate-swipe-body"></div></div>';
   modal(content, true, false);
   const backdrop = root.querySelector(".modal-backdrop");
@@ -916,7 +916,7 @@ function renderRecreateSwipe() {
   if (!holder) return;
   const items = state.recreateSwipeItems || [];
   if (!items.length) {
-    holder.innerHTML = '<div class="recreate-swipe-empty"><div class="recreate-empty-mark">R!</div><h3>No open tasks right now</h3><p>New earning opportunities will appear here when a creator task is published.</p><button class="btn btn-light" data-action="open-own-video-upload">Upload your own video</button></div>';
+    holder.innerHTML = '<div class="recreate-swipe-empty"><h3>No open tasks right now</h3></div><div class="recreate-swipe-footer recreate-empty-footer"><button class="recreate-swipe-secondary" data-action="open-own-video-upload">Upload video</button><button class="recreate-swipe-secondary" data-action="open-own-image-upload">Upload photo</button></div>';
     return;
   }
   const index = Math.max(0, Math.min(state.recreateSwipeIndex || 0, items.length - 1));
@@ -939,7 +939,7 @@ function renderRecreateSwipe() {
     '<div class="recreate-swipe-media">' + media + '</div>' +
     neighborPreview(items[index + 1], "next") + '</div>' +
     '<div class="recreate-swipe-copy"><h3>' + esc(video.title) + '</h3></div></div>' +
-    '<div class="recreate-swipe-footer"><button class="recreate-swipe-secondary" data-action="recreate-swipe-recreate" data-id="' + esc(video.id) + '">Recreate</button><button class="recreate-swipe-primary" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '">Earn Money <span>' + esc(reward) + '</span></button></div>';
+    '<div class="recreate-swipe-footer recreate-reward-footer"><button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + (video.media_type === "image" ? "Upload photo for this task" : "Upload video for this task") + '" title="' + (video.media_type === "image" ? "Upload photo" : "Upload video") + '">' + icon(video.media_type === "image" ? "image" : "video") + '</button><button class="recreate-swipe-primary recreate-earn-cta" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '"><strong>Earn ' + esc(reward) + '</strong><small>After approval</small></button></div>';
   const stage = holder.querySelector(".recreate-swipe-stage");
   if (stage) {
     let startX = 0, startY = 0;
