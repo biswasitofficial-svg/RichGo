@@ -407,10 +407,10 @@ function homeFeedCard(video) {
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   return '<article class="home-video-card ' + (isImage ? 'home-photo-card' : 'home-video-task-card') + '">' +
     '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '<span class="home-media-kind">PHOTO</span>' : '<span class="home-media-kind">VIDEO</span><span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
-    '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
+    '<div class="home-video-info">' +
     '<div class="home-video-copy"><div class="home-video-heading"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button><strong class="home-reward">' + money(video.reward_amount, video.currency || "USD") + '</strong></div>' +
     '<div class="home-video-description">' + esc(video.description || (isImage ? "Explore this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</div>' +
-    '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span></div>' +
+    '<div class="home-video-meta">' + status + '<span>' + esc(dateText(video.created_at)) + '</span></div>' +
     '</div></div>' +
     (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</article>';
