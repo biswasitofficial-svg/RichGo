@@ -4695,3 +4695,66 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
   .inbox-fullscreen .inbox-reply-form{left:10px!important;right:10px!important}
   .inbox-fullscreen .inbox-send-button{height:38px!important}
 }
+
+
+/* RichGo creator swipe experience — dark charcoal and white palette */
+.recreate-swipe-backdrop { padding:0 !important; align-items:stretch !important; justify-content:stretch !important; background:rgba(5,6,8,.96) !important; }
+.recreate-swipe-modal { width:100% !important; max-width:none !important; height:100dvh !important; max-height:100dvh !important; min-height:100dvh !important; overflow:hidden !important; padding:0 !important; border:0 !important; border-radius:0 !important; color:#f7f7f8 !important; background:#111214 !important; box-shadow:none !important; }
+.recreate-swipe-modal .modal-close { z-index:8; top:max(16px,env(safe-area-inset-top)); right:18px; width:40px; height:40px; border:1px solid rgba(255,255,255,.18); border-radius:50%; color:#fff; background:rgba(255,255,255,.08); font-size:24px; }
+.recreate-swipe-shell { width:100%; height:100%; min-height:100dvh; display:flex; flex-direction:column; padding:calc(20px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); background:radial-gradient(ellipse at 50% 32%,rgba(255,255,255,.075),transparent 52%),#111214; }
+.recreate-swipe-header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:4px 48px 14px 0; }
+.recreate-swipe-kicker { color:#a6a7aa; font-size:9px; font-weight:850; letter-spacing:2px; }
+.recreate-swipe-header h2 { margin:5px 0 3px; color:#fff; font-size:clamp(21px,5vw,29px); line-height:1.12; letter-spacing:-.8px; }
+.recreate-swipe-header p { margin:0; color:#a6a7aa; font-size:12px; }
+.recreate-swipe-tools { display:flex; gap:7px; padding-top:8px; }
+.recreate-upload-link { border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:7px 11px; color:#eee; background:rgba(255,255,255,.06); font-size:10px; font-weight:750; }
+.recreate-swipe-body { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+.recreate-swipe-stage { width:min(100%,520px); max-height:100%; display:flex; flex-direction:column; gap:12px; touch-action:pan-y; user-select:none; }
+.recreate-swipe-media { position:relative; width:100%; height:min(48dvh,470px); min-height:190px; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:24px; background:#202124; }
+.recreate-swipe-media img,.recreate-swipe-media video { width:100%; height:100%; display:block; object-fit:cover; }
+.recreate-swipe-vignette { position:absolute; inset:35% 0 0; background:linear-gradient(transparent,rgba(0,0,0,.62)); pointer-events:none; }
+.recreate-swipe-count,.recreate-swipe-reward { position:absolute; top:13px; padding:7px 10px; border:1px solid rgba(255,255,255,.18); border-radius:999px; color:#fff; background:rgba(15,16,18,.68); backdrop-filter:blur(12px); font-size:10px; font-weight:800; }
+.recreate-swipe-count { left:13px; }
+.recreate-swipe-reward { right:13px; }
+.recreate-swipe-placeholder { height:100%; display:grid; place-content:center; gap:10px; color:#aeb0b4; text-align:center; font-size:11px; letter-spacing:1px; }
+.recreate-swipe-placeholder .icon { width:42px; height:42px; margin:auto; }
+.recreate-swipe-copy { padding:0 3px; }
+.recreate-swipe-type { color:#a4a5a8; font-size:9px; font-weight:850; letter-spacing:1.7px; }
+.recreate-swipe-copy h3 { margin:4px 0 5px; color:#fff; font-size:21px; line-height:1.2; letter-spacing:-.5px; }
+.recreate-swipe-copy p { display:-webkit-box; overflow:hidden; -webkit-line-clamp:2; -webkit-box-orient:vertical; margin:0; color:#b3b4b7; font-size:12px; line-height:1.5; }
+.recreate-swipe-reward-note { display:flex; align-items:center; gap:10px; margin-top:9px; }
+.recreate-swipe-reward-note strong { color:#fff; font-size:15px; }
+.recreate-swipe-reward-note span { color:#a6a7aa; font-size:10px; }
+.recreate-swipe-controls { width:min(100%,520px); display:flex; align-items:center; justify-content:space-between; gap:14px; margin:4px auto 10px; }
+.recreate-swipe-arrow { width:34px; height:34px; border:1px solid rgba(255,255,255,.18); border-radius:50%; color:#fff; background:rgba(255,255,255,.07); font-size:23px; line-height:1; }
+.recreate-swipe-arrow:disabled { opacity:.25; }
+.recreate-swipe-dots { display:flex; align-items:center; justify-content:center; gap:6px; flex:1; }
+.recreate-swipe-dot { width:6px; height:6px; border:0; border-radius:99px; padding:0; background:#55575b; }
+.recreate-swipe-dot.active { width:20px; background:#fff; }
+.recreate-swipe-footer { width:min(100%,520px); display:grid; grid-template-columns:1fr 1.25fr; gap:10px; margin:0 auto; padding-bottom:2px; }
+.recreate-swipe-secondary,.recreate-swipe-primary { min-height:52px; display:flex; align-items:center; justify-content:center; gap:7px; border-radius:15px; padding:10px 14px; font-size:13px; font-weight:850; }
+.recreate-swipe-secondary { border:1px solid rgba(255,255,255,.25); color:#fff; background:#242528; }
+.recreate-swipe-primary { border:1px solid #fff; color:#101113; background:#fff; }
+.recreate-swipe-primary span { color:#5d5e62; font-size:10px; font-weight:750; }
+.recreate-swipe-hint { padding-top:9px; color:#727478; text-align:center; font-size:9px; letter-spacing:.5px; }
+.recreate-swipe-empty { width:min(100%,380px); padding:30px 22px; text-align:center; }
+.recreate-empty-mark { width:56px; height:56px; display:grid; place-items:center; margin:0 auto 18px; border-radius:18px; color:#111; background:#fff; font-size:21px; font-weight:950; }
+.recreate-swipe-empty h3 { margin:0 0 8px; color:#fff; font-size:21px; }
+.recreate-swipe-empty p { margin:0 0 20px; color:#a6a7aa; font-size:13px; line-height:1.6; }
+@media(max-height:700px) {
+ .recreate-swipe-shell { padding-top:calc(12px + env(safe-area-inset-top)); padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+ .recreate-swipe-header { padding-bottom:8px; }
+ .recreate-swipe-media { height:min(39dvh,330px); min-height:150px; border-radius:19px; }
+ .recreate-swipe-stage { gap:8px; }
+ .recreate-swipe-copy h3 { font-size:18px; }
+ .recreate-swipe-reward-note { margin-top:5px; }
+ .recreate-swipe-controls { margin:2px auto 6px; }
+ .recreate-swipe-footer button { min-height:46px; }
+}
+@media(max-width:390px) {
+ .recreate-swipe-shell { padding-left:14px; padding-right:14px; }
+ .recreate-swipe-header { gap:8px; }
+ .recreate-swipe-tools { gap:5px; }
+ .recreate-upload-link { padding:7px 9px; }
+ .recreate-swipe-media { border-radius:20px; }
+}

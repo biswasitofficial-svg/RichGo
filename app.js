@@ -888,7 +888,63 @@ async function openVideoModal(id) {
     '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
     followTools + adminTools + userForm, true);
 }
+
 function openCreateMenu() {
+  if (state.isAdmin) return openCreateMenuLegacy();
+  openRecreateSwipe(0);
+}
+function getRecreateTasks() {
+  return state.videos.filter(function(video) {
+    return video.status === "published" && !getVideoSubmission(video.id);
+  });
+}
+function openRecreateSwipe(index) {
+  state.recreateSwipeItems = getRecreateTasks();
+  state.recreateSwipeIndex = Math.max(0, Math.min(Number(index) || 0, Math.max(0, state.recreateSwipeItems.length - 1)));
+  const content = '<div class="recreate-swipe-shell">' +
+    '<header class="recreate-swipe-header"><div><span class="recreate-swipe-kicker">RICHGO · CREATOR FEED</span><h2>Find your next challenge</h2><p>Swipe through tasks. Recreate one and earn its reward.</p></div><div class="recreate-swipe-tools"><button class="recreate-upload-link" data-action="open-own-video-upload">Upload</button><button class="recreate-upload-link" data-action="open-own-image-upload">Photo</button></div></header>' +
+    '<div class="recreate-swipe-body"></div>' +
+    '<div class="recreate-swipe-hint">← Swipe to explore more tasks →</div></div>';
+  modal(content, true, false);
+  const backdrop = root.querySelector(".modal-backdrop");
+  const dialog = root.querySelector(".modal");
+  if (backdrop) backdrop.classList.add("recreate-swipe-backdrop");
+  if (dialog) dialog.classList.add("recreate-swipe-modal");
+  renderRecreateSwipe();
+}
+function renderRecreateSwipe() {
+  const holder = root.querySelector(".recreate-swipe-body");
+  if (!holder) return;
+  const items = state.recreateSwipeItems || [];
+  if (!items.length) {
+    holder.innerHTML = '<div class="recreate-swipe-empty"><div class="recreate-empty-mark">R!</div><h3>No open tasks right now</h3><p>New earning opportunities will appear here when a creator task is published.</p><button class="btn btn-light" data-action="open-own-video-upload">Upload your own video</button></div>';
+    return;
+  }
+  const index = Math.max(0, Math.min(state.recreateSwipeIndex || 0, items.length - 1));
+  const video = items[index];
+  const thumbnailUrl = state.thumbnailUrls[video.id] || "";
+  const mediaUrl = state.videoUrls[video.id] || "";
+  const media = video.media_type === "image"
+    ? (mediaUrl ? '<img src="' + esc(mediaUrl) + '" alt="' + esc(video.title) + '">' : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>'))
+    : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : (mediaUrl ? '<video src="' + esc(mediaUrl) + '" muted playsinline autoplay loop preload="metadata"></video>' : '<div class="recreate-swipe-placeholder"><span>' + icon("play") + '</span>VIDEO TASK</div>'));
+  const reward = money(video.reward_amount, video.currency || "USD");
+  holder.innerHTML = '<div class="recreate-swipe-stage" data-video-id="' + esc(video.id) + '">' +
+    '<div class="recreate-swipe-media">' + media + '<div class="recreate-swipe-vignette"></div><span class="recreate-swipe-count">' + (index + 1) + ' / ' + items.length + '</span><span class="recreate-swipe-reward">REWARD ' + esc(reward) + '</span></div>' +
+    '<div class="recreate-swipe-copy"><span class="recreate-swipe-type">' + (video.media_type === "image" ? "PHOTO CHALLENGE" : "VIDEO CHALLENGE") + '</span><h3>' + esc(video.title) + '</h3><p>' + esc(video.description || video.instructions || "Watch the reference, recreate it in your own style and submit it for review.") + '</p>' +
+    '<div class="recreate-swipe-reward-note"><strong>' + esc(reward) + '</strong><span>Earn this when your recreation is approved.</span></div></div></div>' +
+    '<div class="recreate-swipe-controls"><button class="recreate-swipe-arrow" data-action="recreate-swipe-prev" aria-label="Previous task" ' + (index === 0 ? "disabled" : "") + '>‹</button><div class="recreate-swipe-dots">' + items.map(function(_,i){return '<button class="recreate-swipe-dot ' + (i===index?"active":"") + '" data-action="recreate-swipe-go" data-index="' + i + '" aria-label="Task ' + (i+1) + '"></button>';}).join("") + '</div><button class="recreate-swipe-arrow" data-action="recreate-swipe-next" aria-label="Next task" ' + (index >= items.length-1 ? "disabled" : "") + '>›</button></div>' +
+    '<div class="recreate-swipe-footer"><button class="recreate-swipe-secondary" data-action="recreate-swipe-recreate" data-id="' + esc(video.id) + '">Recreate</button><button class="recreate-swipe-primary" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '">Earn Money <span>' + esc(reward) + '</span></button></div>';
+  const stage = holder.querySelector(".recreate-swipe-stage");
+  if (stage) {
+    let startX = 0, startY = 0;
+    stage.addEventListener("touchstart", function(event){const t=event.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
+    stage.addEventListener("touchend", function(event){const t=event.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}},{passive:true});
+    stage.addEventListener("pointerdown", function(event){if(event.pointerType==="mouse")stage.dataset.dragX=String(event.clientX);});
+    stage.addEventListener("pointerup", function(event){if(event.pointerType!=="mouse"||!stage.dataset.dragX)return;const dx=event.clientX-Number(stage.dataset.dragX);delete stage.dataset.dragX;if(Math.abs(dx)>75){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}});
+  }
+}
+
+function openCreateMenuLegacy() {
   if (state.isAdmin) {
     modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose a media type first. Each upload has its own dedicated flow.</p>' +
       '<div class="create-menu-list create-media-choices">' +
@@ -1848,6 +1904,17 @@ async function dispatchAction(button) {
     toast(state.adminViewAsUser ? "User preview enabled." : "Admin view restored.", "success");
   } else if (action === "open-create-menu") {
     openCreateMenu();
+  } else if (action === "recreate-swipe-next" || action === "recreate-swipe-prev" || action === "recreate-swipe-go") {
+    const total=(state.recreateSwipeItems||[]).length;
+    if(action==="recreate-swipe-next") state.recreateSwipeIndex=Math.min(total-1,(state.recreateSwipeIndex||0)+1);
+    else if(action==="recreate-swipe-prev") state.recreateSwipeIndex=Math.max(0,(state.recreateSwipeIndex||0)-1);
+    else state.recreateSwipeIndex=Math.max(0,Math.min(total-1,Number(button.dataset.index)||0));
+    renderRecreateSwipe();
+  } else if (action === "recreate-swipe-recreate" || action === "recreate-swipe-earn") {
+    const id=button.dataset.id;
+    closeModal();
+    await openVideoModal(id);
+    if(action==="recreate-swipe-earn") requestAnimationFrame(function(){const form=root.querySelector("#submission-form");if(form)form.scrollIntoView({behavior:"smooth",block:"center"});});
   } else if (action === "browse-recreate") {
     closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
   } else if (action === "open-own-upload" || action === "open-own-video-upload") {
