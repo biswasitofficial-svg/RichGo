@@ -922,10 +922,11 @@ function renderRecreateSwipe() {
   }
   const index = Math.max(0, Math.min(state.recreateSwipeIndex || 0, items.length - 1));
   const video = items[index];
-  const imageUrl = state.thumbnailUrls[video.id] || state.videoUrls[video.id] || "";
+  const thumbnailUrl = state.thumbnailUrls[video.id] || "";
+  const mediaUrl = state.videoUrls[video.id] || "";
   const media = video.media_type === "image"
-    ? (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>')
-    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '">' : (state.videoUrls[video.id] ? '<video src="' + esc(state.videoUrls[video.id]) + '" muted playsinline autoplay loop preload="metadata"></video>' : '<div class="recreate-swipe-placeholder"><span>' + icon("play") + '</span>VIDEO TASK</div>'));
+    ? (mediaUrl ? '<img src="' + esc(mediaUrl) + '" alt="' + esc(video.title) + '">' : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>'))
+    : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : (mediaUrl ? '<video src="' + esc(mediaUrl) + '" muted playsinline autoplay loop preload="metadata"></video>' : '<div class="recreate-swipe-placeholder"><span>' + icon("play") + '</span>VIDEO TASK</div>'));
   const reward = money(video.reward_amount, video.currency || "USD");
   holder.innerHTML = '<div class="recreate-swipe-stage" data-video-id="' + esc(video.id) + '">' +
     '<div class="recreate-swipe-media">' + media + '<div class="recreate-swipe-vignette"></div><span class="recreate-swipe-count">' + (index + 1) + ' / ' + items.length + '</span><span class="recreate-swipe-reward">REWARD ' + esc(reward) + '</span></div>' +
