@@ -4758,3 +4758,85 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
  .recreate-upload-link { padding:7px 9px; }
  .recreate-swipe-media { border-radius:20px; }
 }
+
+/* Keep the full-screen swipe deck vertical; only the two CTA buttons share a row. */
+.recreate-swipe-modal .recreate-swipe-shell {
+  min-height:0;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.recreate-swipe-modal .recreate-swipe-header,
+.recreate-swipe-modal .recreate-swipe-hint {
+  flex:0 0 auto;
+}
+.recreate-swipe-modal .recreate-swipe-body {
+  flex:1 1 0;
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+}
+.recreate-swipe-modal .recreate-swipe-stage {
+  flex:1 1 0;
+  min-height:0;
+  max-height:none;
+  min-width:0;
+  justify-content:safe center;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+}
+.recreate-swipe-modal .recreate-swipe-media {
+  flex:0 0 auto;
+  height:min(45dvh,440px);
+  min-height:140px;
+}
+.recreate-swipe-modal .recreate-swipe-media img,
+.recreate-swipe-modal .recreate-swipe-media video {
+  object-fit:contain;
+}
+.recreate-swipe-modal .recreate-swipe-copy {
+  flex:0 0 auto;
+  overflow-wrap:anywhere;
+}
+.recreate-swipe-modal .recreate-swipe-controls,
+.recreate-swipe-modal .recreate-swipe-footer {
+  flex:0 0 auto;
+  min-width:0;
+}
+.recreate-swipe-modal .recreate-swipe-dots {
+  min-width:0;
+  overflow-x:auto;
+  scrollbar-width:none;
+  justify-content:safe center;
+}
+.recreate-swipe-modal .recreate-swipe-dot {
+  flex-shrink:0;
+}
+.recreate-swipe-modal .recreate-swipe-footer {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+}
+.recreate-swipe-modal .recreate-swipe-footer button {
+  min-width:0;
+  padding:9px 8px;
+  flex-wrap:wrap;
+}
+.recreate-swipe-modal .recreate-swipe-empty { margin:auto; }
+@media(max-width:390px) {
+  .recreate-swipe-modal .recreate-swipe-header {
+    flex-wrap:wrap;
+    padding-right:44px;
+    gap:4px;
+  }
+  .recreate-swipe-modal .recreate-swipe-tools { padding-top:0; }
+}
+@media(max-height:700px) {
+  .recreate-swipe-modal .recreate-swipe-media {
+    height:min(39dvh,330px);
+    min-height:120px;
+  }
+}
+
+/* The full-screen deck must sit above the persistent bottom navigation. */
+#app .recreate-swipe-backdrop { z-index:1200!important; }
