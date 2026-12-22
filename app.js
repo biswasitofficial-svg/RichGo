@@ -147,7 +147,10 @@ const toast = function (message, kind) {
 const setBusy = function (form, busy, label) {
   const button = form.querySelector('[type="submit"]');
   if (button) {
-    if (busy) {
+    if (button.classList.contains("inbox-send-button")) {
+      button.disabled = busy;
+      button.setAttribute("aria-busy", String(busy));
+    } else if (busy) {
       button.dataset.originalText = button.textContent;
       button.disabled = true;
       button.textContent = label || "Please wait…";
@@ -394,7 +397,7 @@ function homeFeedCard(video) {
   return '<article class="home-video-card ' + (isImage ? 'home-photo-card' : 'home-video-task-card') + '">' +
     '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '<span class="home-media-kind">PHOTO</span>' : '<span class="home-media-kind">VIDEO</span><span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
     '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
-    '<div class="home-video-copy"><div class="home-video-heading"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button><strong class="home-reward">' + money(video.reward_amount, video.currency || "USD") + '</strong></div>' +
+    '<div class="home-video-copy"><div class="home-video-heading"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button><strong class="home-reward">' + (hasPositiveReward(video) ? money(video.reward_amount, video.currency || "USD") : "Community post") + '</strong></div>' +
     '<div class="home-video-description">' + esc(video.description || (isImage ? "Explore this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</div>' +
     '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span></div>' +
     '</div></div>' +
@@ -426,8 +429,8 @@ function renderVideoGrid() {
     return (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + video.description).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
-  if (state.feedFilter === "reward") items = items.slice().sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
-  if (state.feedFilter === "submitted") items = items.filter(function(video){return !getVideoSubmission(video.id);});
+  if (state.feedFilter === "reward") items = items.filter(hasPositiveReward).sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
+  if (state.feedFilter === "submitted") items = items.filter(function(video){return hasPositiveReward(video) && !getVideoSubmission(video.id);});
   if (!items.length) return emptyState(state.feedMedia === "image" ? "No images found" : "No posts found", query ? "Try another search term." : (state.feedMedia === "image" ? "New image tasks will appear here when published." : "New reference tasks will appear here when published."));
   if (state.feedMedia === "all" && state.feedFilter === "all") return renderForYouFeed(items);
   return '<div class="video-grid home-video-grid">' + items.map(homeFeedCard).join("") + '</div>';
@@ -480,7 +483,7 @@ function renderVideosPage() {
 }
 function renderCreatePage() {
   if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
-  const items = state.videos.filter(function (video) { return video.status === "published" && !getVideoSubmission(video.id); });
+  const items = state.videos.filter(function (video) { return video.status === "published" && hasPositiveReward(video) && !getVideoSubmission(video.id); });
   return '<section class="create-page-head"><span class="eyebrow">CREATE STUDIO</span><h1>Ready to recreate?</h1><p>Choose a reference below, then record with your camera or upload your video.</p></section>' +
     (items.length ? '<div class="create-task-list">' + items.map(function(video){ return '<article class="create-task-row">' + videoCard(video) + '<button class="btn btn-primary btn-full" data-action="open-video" data-id="' + esc(video.id) + '">Create this video</button></article>'; }).join('') + '</div>' : emptyState("You're all caught up", "No new tasks are available right now. Check back soon.", '<button class="btn btn-soft" data-action="navigate" data-page="videos">Explore feed</button>'));
 }
@@ -510,9 +513,10 @@ function renderSubmissionsPage() {
     '<section class="section-block">' + (state.isAdmin ? renderAdminSubmissions() : renderUserSubmissions()) + '</section>';
 }
 function renderInboxPage() {
-  const threads = state.inboxThreads.slice().sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
-  const active = threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0] || null;
-  const messages = active ? state.inboxMessages.filter(function(m){return m.thread_id===active.id;}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at);}) : [];
+  const threads = state.inboxThreads.filter(function(t){return state.isAdmin || t.user_id===state.user.id;}).sort(function(a,b){return new Date(b.updated_at || b.created_at)-new Date(a.updated_at || a.created_at);});
+  const active = state.isAdmin ? (threads.find(function(t){return t.id===state.activeThreadId;}) || threads[0] || null) : (threads.find(function(t){return t.thread_type==="support";}) || null);
+  const visibleThreads = state.isAdmin ? (active ? [active.id] : []) : threads.map(function(t){return t.id;});
+  const messages = state.inboxMessages.filter(function(m){return visibleThreads.includes(m.thread_id);}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at);});
   const activeProfile = active ? state.profiles.find(function(p){return p.id===active.user_id;}) : null;
   const title = state.isAdmin ? (activeProfile&&activeProfile.full_name||"Creator conversation") : "RichGo Support";
   const threadList = state.isAdmin ? (threads.length ? threads.map(function(t){
@@ -522,12 +526,12 @@ function renderInboxPage() {
   }).join("") : '<div class="inbox-empty"><div class="empty-symbol">'+icon("message-circle")+'</div><h3>No conversations yet</h3><p>New creator conversations will appear here.</p></div>') : "";
   const bubbles = messages.map(function(m){
     const mine=m.sender_id===state.user.id;
-    const adminMessage=state.isAdmin?mine:!mine;
-    const visualRight=state.isAdmin?adminMessage:!adminMessage;
-    return '<div class="chat-message-item '+(visualRight?'from-user':'from-richgo')+'"><strong class="chat-sender-label">'+(adminMessage?'RichGo':'You')+'</strong><article class="chat-bubble '+(visualRight?'user-message user-message-black':'admin-message user-message-blue')+'"><p>'+esc(m.body)+'</p></article><time class="chat-message-time" datetime="'+esc(m.created_at)+'">'+esc(new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at)))+'</time></div>';
+    const visualRight=mine;
+    const senderLabel = mine ? "You" : (state.isAdmin ? (activeProfile && activeProfile.full_name || "Creator") : "RichGo Support");
+    return '<div class="chat-message-item '+(visualRight?'from-user':'from-richgo')+'"><strong class="chat-sender-label">'+esc(senderLabel)+'</strong><article class="chat-bubble '+(visualRight?'user-message user-message-black':'admin-message user-message-blue')+'"><p>'+esc(m.body)+'</p></article><time class="chat-message-time" datetime="'+esc(m.created_at)+'">'+esc(new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at)))+'</time></div>';
   }).join("");
-  const conversation = active
-    ? '<section class="inbox-conversation">'+(state.isAdmin?'<header class="inbox-mobile-conversation-head"><button type="button" data-action="inbox-thread-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><strong>'+esc(title)+'</strong></header>':'')+'<div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Your RichGo messages will appear here.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active.id)+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required></textarea><button class="inbox-send-button" type="submit" aria-label="Send message">Send</button></form>'+'</section>'
+  const conversation = (active || !state.isAdmin)
+    ? '<section class="inbox-conversation">'+(state.isAdmin?'<header class="inbox-mobile-conversation-head"><button type="button" data-action="inbox-thread-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><strong>'+esc(title)+'</strong></header>':'')+'<div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Your RichGo messages will appear here.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active ? active.id : '')+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required></textarea><button class="inbox-send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>'+'</section>'
     : '<section class="inbox-conversation inbox-no-selection"><div class="inbox-brand-avatar">'+icon("message-circle")+'</div><h2>RichGo Inbox</h2><p>'+(state.isAdmin?'Select a creator conversation to reply.':'Start a conversation with the RichGo admin team.')+'</p>'+(state.isAdmin?'':'<button class="btn btn-primary" data-action="new-support-message">Start conversation</button>')+'</section>';
   return '<section class="inbox-dock inbox-fullscreen '+(state.isAdmin?'inbox-admin':'inbox-member')+(state.inboxListOnly?' inbox-list-only':'')+'"><div class="inbox-dock-body">'+(state.isAdmin?'<aside class="inbox-thread-list">'+threadList+'</aside>':'')+conversation+'</div></section>';
 }
@@ -727,25 +731,27 @@ function render() {
   saveAppRoute();
   if (state.detailVideoId) { root.innerHTML = renderCreatorDetailPage(); return; }
   root.innerHTML = shellMarkup();
+  if (state.page === "inbox") { const list=root.querySelector(".inbox-message-list"); if(list) list.scrollTop=list.scrollHeight; }
 }
 function renderCreatorDetailPage() {
   const video=state.videos.find(function(item){return item.id===state.detailVideoId;});
   if(!video){state.detailVideoId="";return shellMarkup();}
   const existing=getVideoSubmission(video.id), isImage=video.media_type==="image";
-  const creatorName=state.profile&&(state.profile.full_name||state.profile.username)||"Creator";
-  const generatedTitle=video.title+" — Version 2 · "+creatorName;
-  const generatedDescription=(video.description||video.instructions||"Recreated from the original RichGo reference.")+" Recreated by "+creatorName+".";
-  const form=existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+'<p>' + esc(existing.reviewer_note||"Your recreation has been submitted for review.")+'</p></section>':
-  '<form id="submission-form" class="creator-detail-form" data-video-id="'+esc(video.id)+'">'+
-  '<div class="creator-detail-instructions"><strong>How to submit</strong><p>'+esc(video.instructions||(isImage?"Recreate the reference image in your own style.":"Recreate the reference in your own style and follow the task rules."))+'</p><small>Submit original work only. Your upload will be reviewed before the reward is approved.</small></div>'+
+  const titleDefault=video.title+" — Recreation";
+  const taskNotes=[video.description,video.instructions].filter(function(text,index,list){return text&&list.indexOf(text)===index;});
+  const form=existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+'<p>' + esc(existing.reviewer_note||"Submitted for review.")+'</p></section>':
+  !hasPositiveReward(video)?'<section class="creator-detail-submitted"><strong>Community post</strong></section>':
+  '<form id="submission-form" class="creator-detail-form simple-user-submission" data-video-id="'+esc(video.id)+'">'+
   '<div class="creator-detail-reward"><span>Reward after approval</span><strong>'+money(video.reward_amount,video.currency||"USD")+'</strong></div>'+
-  '<div class="creator-detail-generated"><label>Title<input name="submission_title" maxlength="180" value="'+esc(generatedTitle)+'"></label><label>Description<textarea name="submission_description" rows="2" maxlength="1000">'+esc(generatedDescription)+'</textarea></label></div>'+
-  (isImage?'<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-image"><span class="creator-detail-upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><strong>Upload here</strong><small>Choose an image from your gallery · JPG, PNG or WebP</small></button><input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></div>':
-  '<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-upload"><span class="creator-detail-upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><strong>Upload here</strong><small>Choose a video from your gallery · MP4, WebM or MOV</small></button><button class="creator-detail-camera-link" type="button" data-action="choose-camera">Record with camera</button></div><input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">')+
-  '<div class="selected-video" data-role="submission-preview" hidden></div><div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="creator-detail-submit" type="submit" disabled>Submit '+(isImage?"image":"video")+'</button></form>';
+  (taskNotes.length?'<details class="creator-detail-instructions"><summary>Task details</summary>'+taskNotes.map(function(note){return '<p>'+esc(note)+'</p>';}).join("")+'</details>':'')+
+  (isImage?'<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-image"><span class="creator-detail-upload-icon">'+icon("image")+'</span><strong>Upload photo</strong><small>JPG, PNG or WebP · 10 MB max</small></button><input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></div>':
+  '<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-upload"><span class="creator-detail-upload-icon">'+icon("video")+'</span><strong>Upload video</strong><small>MP4, WebM or MOV · 1 GB max</small></button><button class="creator-detail-camera-link" type="button" data-action="choose-camera">Record video</button></div><input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" capture="environment"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">')+
+  '<div class="selected-video" data-role="submission-preview" hidden></div>'+
+  '<div class="creator-detail-generated"><label>Title<input name="submission_title" maxlength="180" required value="'+esc(titleDefault)+'"></label><label>Description <span class="optional">(optional)</span><textarea name="submission_description" rows="2" maxlength="1000" placeholder="Add a description"></textarea></label></div>'+
+  '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="creator-detail-submit" type="submit" disabled>Submit for review</button></form>';
   const media=playerMarkup(video,state.videoUrls[video.id]||"");
-  const originalCreator=(state.profiles.find(function(p){return p.id===video.created_by;})||{}).full_name||"RichGo Creator";
-  return '<main class="creator-detail-page"><div class="creator-detail-controls"><button class="creator-detail-icon-button" data-action="detail-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="creator-detail-icon-button" data-action="detail-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><section class="creator-detail-content"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><p>'+esc(video.description||"")+'</p><small>Original creator · '+esc(originalCreator)+'</small></div>'+form+'</section><div class="toast-region"></div></main>';
+  const originalCreator=(state.profiles.find(function(p){return p.id===video.created_by;})||{}).full_name||"";
+  return '<main class="creator-detail-page"><div class="creator-detail-controls"><button class="creator-detail-icon-button" data-action="detail-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="creator-detail-icon-button" data-action="detail-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><section class="creator-detail-content"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1>'+(originalCreator?'<small>'+esc(originalCreator)+'</small>':'')+'</div>'+form+'</section><div class="toast-region"></div></main>';
 }
 function modal(content, wide, sheet) {
   clearSubmissionPreview();
@@ -883,7 +889,7 @@ async function openVideoModal(id) {
     '<button class="btn btn-soft btn-small" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive task" : "Publish task") + '</button></div>' : '';
   modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
     '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
-    '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + money(video.reward_amount, video.currency || "USD") + '</strong></div>' +
+    '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + (hasPositiveReward(video) ? money(video.reward_amount, video.currency || "USD") : "Community post") + '</strong></div>' +
     '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
     '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
     followTools + adminTools + userForm, true);
@@ -893,9 +899,13 @@ function openCreateMenu() {
   if (state.isAdmin) return openCreateMenuLegacy();
   openRecreateSwipe(0);
 }
+function hasPositiveReward(video) {
+  const amount = Number(video && video.reward_amount);
+  return Number.isFinite(amount) && amount >= 0.01;
+}
 function getRecreateTasks() {
   return state.videos.filter(function(video) {
-    return video.status === "published" && !getVideoSubmission(video.id);
+    return video.status === "published" && hasPositiveReward(video) && !getVideoSubmission(video.id);
   });
 }
 function openRecreateSwipe(index) {
@@ -911,12 +921,46 @@ function openRecreateSwipe(index) {
   if (dialog) dialog.classList.add("recreate-swipe-modal");
   renderRecreateSwipe();
 }
+function swipeVideoMarkup(video, mediaUrl, thumbnailUrl) {
+  // Signed media is preferred over a thumbnail. External provider pages cannot be
+  // controlled like a local video; open them explicitly instead of faking playback.
+  let directUrl = mediaUrl;
+  let externalUrl = "";
+  try {
+    const url = new URL(video.external_video_url || "");
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      externalUrl = url.href;
+      if (!directUrl && url.protocol === "https:" && /\.(mp4|webm|mov)$/i.test(url.pathname)) directUrl = url.href;
+    }
+  } catch (error) {}
+  if (directUrl) {
+    return '<video class="recreate-swipe-video" src="' + esc(directUrl) + '"' + (thumbnailUrl ? ' poster="' + esc(thumbnailUrl) + '"' : '') + ' aria-label="' + esc(video.title) + '" muted playsinline autoplay loop preload="metadata"></video>' +
+      '<div class="recreate-video-controls"><button type="button" class="recreate-video-control" data-action="recreate-video-play" aria-label="Pause video">Pause</button><button type="button" class="recreate-video-control" data-action="recreate-video-sound" aria-label="Unmute video">Sound off</button></div>';
+  }
+  const preview = thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">Video preview unavailable</div>';
+  return preview + (externalUrl ? '<a class="recreate-external-video" href="' + esc(externalUrl) + '" target="_blank" rel="noopener noreferrer">Open video ↗</a>' : '');
+}
+function syncSwipeVideoControls(holder) {
+  const player = holder.querySelector(".recreate-swipe-video");
+  if (!player) return;
+  const play = holder.querySelector('[data-action="recreate-video-play"]');
+  const sound = holder.querySelector('[data-action="recreate-video-sound"]');
+  const sync = function () {
+    play.textContent = player.paused ? "Play" : "Pause";
+    play.setAttribute("aria-label", player.paused ? "Play video" : "Pause video");
+    sound.textContent = player.muted || player.volume === 0 ? "Sound off" : "Sound on";
+    sound.setAttribute("aria-label", player.muted || player.volume === 0 ? "Unmute video" : "Mute video");
+  };
+  ["play","pause","volumechange","loadedmetadata"].forEach(function(event){player.addEventListener(event,sync);});
+  player.addEventListener("error",function(){play.textContent="Unavailable";play.disabled=true;sound.disabled=true;});
+  sync();
+}
 function renderRecreateSwipe() {
   const holder = root.querySelector(".recreate-swipe-body");
   if (!holder) return;
   const items = state.recreateSwipeItems || [];
   if (!items.length) {
-    holder.innerHTML = '<div class="recreate-swipe-empty"><h3>No open tasks right now</h3></div><div class="recreate-swipe-footer recreate-empty-footer"><button class="recreate-swipe-secondary" data-action="open-own-video-upload">Upload video</button><button class="recreate-swipe-secondary" data-action="open-own-image-upload">Upload photo</button></div>';
+    holder.innerHTML = '<div class="recreate-swipe-empty"><h3>No paid tasks available yet</h3></div><div class="recreate-swipe-footer recreate-empty-footer"><button class="recreate-swipe-secondary" data-action="open-own-video-upload">Upload video</button><button class="recreate-swipe-secondary" data-action="open-own-image-upload">Upload photo</button></div>';
     return;
   }
   const index = Math.max(0, Math.min(state.recreateSwipeIndex || 0, items.length - 1));
@@ -925,7 +969,7 @@ function renderRecreateSwipe() {
   const mediaUrl = state.videoUrls[video.id] || "";
   const media = video.media_type === "image"
     ? (mediaUrl ? '<img src="' + esc(mediaUrl) + '" alt="' + esc(video.title) + '">' : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>'))
-    : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : (mediaUrl ? '<video src="' + esc(mediaUrl) + '" muted playsinline autoplay loop preload="metadata"></video>' : '<div class="recreate-swipe-placeholder"><span>' + icon("play") + '</span>VIDEO TASK</div>'));
+    : swipeVideoMarkup(video,mediaUrl,thumbnailUrl);
   const reward = money(video.reward_amount, video.currency || "USD");
   function neighborPreview(item, direction) {
     if (!item) return "";
@@ -940,12 +984,13 @@ function renderRecreateSwipe() {
     neighborPreview(items[index + 1], "next") + '</div>' +
     '<div class="recreate-swipe-copy"><h3>' + esc(video.title) + '</h3>' + reportedTaskSummary(video) + '</div></div>' +
     '<div class="recreate-swipe-footer recreate-reward-footer"><button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + (video.media_type === "image" ? "Upload photo for this task" : "Upload video for this task") + '" title="' + (video.media_type === "image" ? "Upload photo" : "Upload video") + '">' + icon(video.media_type === "image" ? "image" : "video") + '</button><button class="recreate-swipe-primary recreate-earn-cta" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + esc(Number(video.reward_amount) > 0 ? "Earn " + reward + " after approval" : "No reward, open task") + '"><strong>' + (Number(video.reward_amount) > 0 ? 'Earn ' + esc(reward) : 'No reward') + '</strong></button></div>';
+  syncSwipeVideoControls(holder);
   const stage = holder.querySelector(".recreate-swipe-stage");
   if (stage) {
-    let startX = 0, startY = 0;
-    stage.addEventListener("touchstart", function(event){const t=event.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
-    stage.addEventListener("touchend", function(event){const t=event.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}},{passive:true});
-    stage.addEventListener("pointerdown", function(event){if(event.pointerType==="mouse")stage.dataset.dragX=String(event.clientX);});
+    let startX = 0, startY = 0, swipeActive = false;
+    stage.addEventListener("touchstart", function(event){swipeActive=!event.target.closest(".recreate-video-controls,.recreate-external-video");const t=event.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
+    stage.addEventListener("touchend", function(event){if(!swipeActive)return;swipeActive=false;const t=event.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}},{passive:true});
+    stage.addEventListener("pointerdown", function(event){if(event.pointerType==="mouse"&&!event.target.closest(".recreate-video-controls,.recreate-external-video"))stage.dataset.dragX=String(event.clientX);});
     stage.addEventListener("pointerup", function(event){if(event.pointerType!=="mouse"||!stage.dataset.dragX)return;const dx=event.clientX-Number(stage.dataset.dragX);delete stage.dataset.dragX;if(Math.abs(dx)>75){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}});
   }
 }
@@ -958,7 +1003,7 @@ function openCreateMenuLegacy() {
       '<button class="create-menu-option" data-action="open-upload-image"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>JPG, PNG or WebP · image-only task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false, true);
   } else {
-    const available = state.videos.filter(function(v){return v.status === "published" && (v.media_type || "video") === "video" && !getVideoSubmission(v.id);}).slice(0,6);
+    const available = state.videos.filter(function(v){return v.status === "published" && (v.media_type || "video") === "video" && hasPositiveReward(v) && !getVideoSubmission(v.id);}).slice(0,6);
     modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Choose what to create</h2><p class="panel-intro">Photos and videos are separate post types, so your upload is categorized correctly from the start.</p>' +
       '<div class="create-menu-list create-media-choices">' +
       '<button class="create-menu-option" data-action="open-own-video-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>Share an original video · MP4, WebM or MOV</small></span><span>›</span></button>' +
@@ -971,11 +1016,11 @@ function openOwnUploadModal(mediaType) {
   const isImage = mediaType === "image";
   const accept = isImage ? "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov";
   const label = isImage ? "photo" : "video";
-  modal('<span class="eyebrow">CREATOR STUDIO · ' + (isImage ? "PHOTO" : "VIDEO") + '</span><h2>Upload your ' + label + '</h2><p class="panel-intro">' + (isImage ? "Share one original photo. Photo posts will only appear in Images." : "Share one original video. Video posts will only appear in Videos.") + '</p>' +
-    '<form id="own-' + (isImage ? "image" : "video") + '-form" class="form-stack simple-upload-form">' +
+  modal('<h2>Publish ' + label + '</h2>' +
+    '<form id="own-' + (isImage ? "image" : "video") + '-form" class="form-stack simple-upload-form simple-user-publish-form">' +
     '<label class="upload-dropzone"><span class="upload-drop-icon">' + icon(isImage ? "image" : "video") + '</span><strong>Choose ' + label + '</strong><small>' + (isImage ? "JPG, PNG or WebP · maximum 10 MB" : "MP4, WebM or MOV · maximum 1 GB") + '</small><input name="video_file" type="file" accept="' + accept + '" required></label>' +
     '<div class="upload-selected-preview" hidden></div><label>Title<input name="title" maxlength="140" required placeholder="Give your ' + label + ' a title"></label>' +
-    '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Add a short description (optional)"></textarea></label>' +
+    '<label>Description <span class="optional">(optional)</span><textarea name="description" rows="2" maxlength="1000" placeholder="Add a description"></textarea></label>' +
     '<button class="btn btn-primary btn-full" type="submit">Publish ' + label + '</button></form>', true, true);
 }
 async function createOwnVideo(form, mediaType) {
@@ -1041,7 +1086,7 @@ function openImageUploadModal() {
     '<form id="image-task-form" class="form-stack"><label>Image title<input name="title" maxlength="140" required placeholder="Image task title"></label>' +
     '<label>Description<textarea name="description" rows="2" maxlength="1000"></textarea></label>' +
     '<label>Instructions<textarea name="instructions" rows="3" maxlength="2000"></textarea></label>' +
-    '<div class="form-two"><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label><label>Publish setting<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
+    '<div class="form-two"><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" placeholder="Required to publish" required></label><label>Publish setting<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
     reportedTaskFields() + '<label>Reference image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' +
     '<button class="btn btn-primary btn-full" type="submit">Publish image task</button></form>', true, true);
 }
@@ -1049,6 +1094,8 @@ async function createImageTask(form) {
   const data = new FormData(form), file = data.get("image_file");
   if (!(file instanceof File) || !["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPG or WebP image.");
   if (file.size > 10 * 1024 * 1024) throw new Error("Image must be 10 MB or smaller.");
+  const reward = Number(data.get("reward_amount"));
+  if (!Number.isFinite(reward) || reward < 0 || (data.get("status") !== "draft" && !hasPositiveReward({reward_amount:reward}))) throw new Error("Enter a positive reward (at least USD 0.01) to publish a task.");
   const reportedStats = readReportedTaskStats(data);
   setBusy(form,true,"Uploading image…");
   const id=crypto.randomUUID(), ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -1058,7 +1105,7 @@ async function createImageTask(form) {
     if(uploaded.error) throw uploaded.error;
     const thumbPath=id+"/"+crypto.randomUUID()+"."+ext;
     const thumbUpload=await supabase.storage.from("thumbnails").upload(thumbPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
-    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:Number(data.get("reward_amount")||0),currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath,...reportedStats}).select("*").single();
+    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:reward,currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath,...reportedStats}).select("*").single();
     if(inserted.error){await supabase.storage.from("reference-videos").remove([path]);if(!thumbUpload.error)await supabase.storage.from("thumbnails").remove([thumbPath]);throw inserted.error;}
     closeModal(); await loadData(); toast("Image task published.","success");
   } finally { setBusy(form,false); }
@@ -1071,7 +1118,7 @@ async function openUploadModal() {
       '<div class="upload-selected-preview" hidden></div>' +
       '<div class="admin-auto-thumbnail" hidden><span class="detail-label">AUTO-GENERATED THUMBNAIL</span><img alt="Automatic video thumbnail preview"><small>This thumbnail is saved automatically. You can still upload a custom one below.</small></div>' +
       '<div class="admin-video-link"><span class="detail-label">ADMIN-ONLY ONLINE REFERENCE</span><label>Embed video URL<input name="external_video_url" type="url" placeholder="Paste YouTube or supported video link"></label><small>Creators can watch supported links embedded in RichGo. Members cannot submit links.</small></div>' +
-      '<div class="admin-video-fields"><label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label></div>' +
+      '<div class="admin-video-fields"><label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" placeholder="Required to publish" required></label></div>' +
       '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>' +
       '<label>Creator instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators recreate?"></textarea></label>' + reportedTaskFields() +
       '<div class="admin-video-fields"><label>Custom thumbnail <span class="optional">Optional · auto-generated if empty</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
@@ -1520,7 +1567,7 @@ async function createVideo(form) {
     } catch (error) { throw new Error("Enter a valid http or https video URL."); }
   }
   const reward = Number(data.get("reward_amount") || 0);
-  if (!Number.isFinite(reward) || reward < 0) throw new Error("Enter a valid reward amount.");
+  if (!Number.isFinite(reward) || reward < 0 || (data.get("status") !== "draft" && !hasPositiveReward({reward_amount:reward}))) throw new Error("Enter a positive reward (at least USD 0.01) to publish a task.");
   const reportedStats = readReportedTaskStats(data);
   setBusy(form, true, "Uploading reference…");
   let videoId = "";
@@ -1599,6 +1646,8 @@ async function createSubmission(form) {
   const videoId = form.dataset.videoId;
   const video = state.videos.find(function (item) { return item.id === videoId && item.status === "published"; });
   if (!video) throw new Error("This task is no longer available.");
+  if (!hasPositiveReward(video)) throw new Error("This post is not an earning task.");
+  if ((video.media_type === "image") !== isImage) throw new Error("Choose the same media type as the reference task.");
   if (getVideoSubmission(videoId)) throw new Error("You have already submitted a video for this task.");
   if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
   if (isImage ? !["image/png","image/jpeg","image/webp"].includes(file.type) : !getVideoMimeType(file)) throw new Error(isImage ? "Use a PNG, JPG or WebP image." : "Use an MP4, WebM or MOV video.");
@@ -1617,7 +1666,7 @@ async function createSubmission(form) {
       submitted_path: path,
       requested_reward_amount: Number(video.reward_amount || 0),
       media_type: isImage ? "image" : "video",
-      note: ["Title: "+String(data.get("submission_title") || (video.title+" — Version 2")).trim(),"Description: "+String(data.get("submission_description") || video.description || "").trim()].filter(Boolean).join("\n\n")
+      note: ["Title: "+String(data.get("submission_title") || (video.title+" — Recreation")).trim(),(String(data.get("submission_description") || "").trim() ? "Description: "+String(data.get("submission_description")).trim() : "")].filter(Boolean).join("\n\n")
     });
     if (insert.error) {
       await supabase.storage.from("submissions").remove([path]);
@@ -1692,6 +1741,10 @@ async function toggleVideoStatus(button) {
   const video = state.videos.find(function (item) { return item.id === button.dataset.id; });
   if (!video) return;
   const next = video.status === "published" ? "archived" : "published";
+  if (next === "published" && !hasPositiveReward(video)) {
+    toast("Set a positive reward before publishing this task.", "error");
+    return;
+  }
   if (next === "published" && !video.storage_path && !video.external_video_url) {
     toast("Add a video file or external URL before publishing.", "error");
     return;
@@ -1773,9 +1826,19 @@ async function dispatchForm(form, event) {
       closeModal();state.activeThreadId=t.data.id;await loadData();state.page="inbox";render();toast("Personal message sent.","success");return;
     }
     if (form.id === "inbox-reply-form") {
-      const d=new FormData(form), threadId=String(d.get("thread_id")||""), body=String(d.get("body")||"").trim();
+      const d=new FormData(form), body=String(d.get("body")||"").trim();
+      let threadId=String(d.get("thread_id")||"");
       if(!body)return;
+      if (threadId && !state.inboxThreads.some(function(t){return t.id===threadId && (state.isAdmin || t.user_id===state.user.id);})) throw new Error("Conversation unavailable.");
+      if (!threadId && state.isAdmin) throw new Error("Select a creator conversation.");
       setBusy(form,true,"Sending…");
+      if (!threadId) {
+        const t=await supabase.from("inbox_threads").insert({user_id:state.user.id,subject:"Message to RichGo",thread_type:"support",created_by:state.user.id}).select("*").single();
+        if(t.error)throw t.error;
+        threadId=t.data.id;
+        state.inboxThreads.push(t.data);
+        form.elements.thread_id.value=threadId;
+      }
       const m=await supabase.from("inbox_messages").insert({thread_id:threadId,sender_id:state.user.id,body:body});
       if(m.error)throw m.error;
       await supabase.from("inbox_threads").update({updated_at:new Date().toISOString()}).eq("id",threadId);
@@ -1901,7 +1964,7 @@ async function dispatchAction(button) {
     pushAppRoute(nextRoute);
     state.detailVideoId="";
     state.page = button.dataset.page;
-    if (state.page === "inbox") { state.inboxListOnly=!!state.isAdmin; if (!state.activeThreadId && state.inboxThreads.length) state.activeThreadId=state.inboxThreads[0].id; if (state.activeThreadId) supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null).then(function(){}); }
+    if (state.page === "inbox") { state.inboxListOnly=!!state.isAdmin; if (!state.activeThreadId && state.inboxThreads.length) state.activeThreadId=state.inboxThreads[0].id; if (state.activeThreadId) supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).neq("sender_id",state.user.id).is("read_at",null).then(function(){}); }
     if (state.page === "notifications") { supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("user_id",state.user.id).is("read_at",null).then(function(){}); state.notifications=state.notifications.map(function(n){return Object.assign({},n,{read_at:n.read_at||new Date().toISOString()});}); }
     if (button.dataset.profileTab) state.profileTab = button.dataset.profileTab;
     state.search = "";
@@ -1910,7 +1973,7 @@ async function dispatchAction(button) {
     state.inboxListOnly=true; render();
   } else if (action === "select-inbox-thread") {
     state.activeThreadId=button.dataset.id||""; state.inboxListOnly=false; render();
-    await supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).is("read_at",null);
+    await supabase.from("inbox_messages").update({read_at:new Date().toISOString()}).eq("thread_id",state.activeThreadId).neq("sender_id",state.user.id).is("read_at",null);
   } else if (action === "new-support-message") {
     modal('<span class="eyebrow">RICHGO SUPPORT</span><h2>Message the admin</h2><form id="new-support-form" class="form-stack"><label>Subject<input name="subject" maxlength="140" value="Message to RichGo" required></label><label>Your message<textarea name="body" rows="4" maxlength="5000" required placeholder="How can we help?"></textarea></label><button class="btn btn-primary btn-full" type="submit">Send message</button></form>',false,true);
   } else if (action === "new-admin-message") {
@@ -1942,6 +2005,17 @@ async function dispatchAction(button) {
     toast(state.adminViewAsUser ? "User preview enabled." : "Admin view restored.", "success");
   } else if (action === "open-create-menu") {
     openCreateMenu();
+  } else if (action === "recreate-video-play" || action === "recreate-video-sound") {
+    const player = root.querySelector(".recreate-swipe-video");
+    if (!player) return;
+    if (action === "recreate-video-play") {
+      if (player.paused) player.play().catch(function(){toast("Video could not play. Try again.", "error");});
+      else player.pause();
+    } else {
+      const mute = !(player.muted || player.volume === 0);
+      player.muted = mute;
+      if (!mute && player.volume === 0) player.volume = 1;
+    }
   } else if (action === "recreate-swipe-next" || action === "recreate-swipe-prev" || action === "recreate-swipe-go") {
     const total=(state.recreateSwipeItems||[]).length;
     if(action==="recreate-swipe-next") state.recreateSwipeIndex=Math.min(total-1,(state.recreateSwipeIndex||0)+1);
