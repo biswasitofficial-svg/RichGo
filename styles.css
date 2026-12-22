@@ -5241,3 +5241,31 @@ html,body,#app,
   border-color:var(--rg-primary)!important;
 }
 #app .recreate-earn-cta strong {color:var(--rg-primary-ink)!important;}
+
+/* Neutralise legacy rose/blue card decoration on profile, settings and Wallet. */
+#app :is(.creator-stat-strip article,.creator-stat-strip .creator-wallet-stat,.rich-settings-card,.wallet-empty,.empty-state,.admin-view-switcher,.table-wrap) {
+  background:var(--rg-panel)!important;
+  color:var(--rg-text)!important;
+  border-color:var(--rg-line)!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.15)!important;
+}
+#app .creator-stat-strip :is(small,em),#app .wallet-empty p {color:var(--rg-muted)!important;}
+#app :is(.creator-stat-icon,.creator-wallet-stat .creator-stat-icon,.rich-settings-link-icon) {
+  background:var(--rg-raised)!important;
+  color:var(--rg-text)!important;
+  border-color:var(--rg-line)!important;
+}
+#app .creator-wallet-stat em {color:var(--rg-blue)!important;}
+#app .creator-profile-tab.active:after {
+  background:var(--rg-primary)!important;
+  box-shadow:none!important;
+}
+#app .wallet-card:before {
+  background:radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.075),transparent 58%)!important;
+}
+#app .wallet-card:after {
+  border-color:rgba(255,255,255,.13)!important;
+  box-shadow:0 0 0 22px rgba(255,255,255,.025),0 0 0 45px rgba(255,255,255,.017)!important;
+}
+#app .settings-switch.is-on {background:var(--rg-blue-tint)!important;border-color:var(--rg-blue)!important;}
+#app .settings-switch.is-on i {background:var(--rg-primary)!important;}
