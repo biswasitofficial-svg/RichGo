@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v19-swipe";
+const CACHE_NAME = "richgo-workers-v20-swipe";
 const APP_SHELL = [
   "/",
   "/index.html",

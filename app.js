@@ -902,9 +902,8 @@ function openRecreateSwipe(index) {
   state.recreateSwipeItems = getRecreateTasks();
   state.recreateSwipeIndex = Math.max(0, Math.min(Number(index) || 0, Math.max(0, state.recreateSwipeItems.length - 1)));
   const content = '<div class="recreate-swipe-shell">' +
-    '<header class="recreate-swipe-header"><div><span class="recreate-swipe-kicker">RICHGO · CREATOR FEED</span><h2>Find your next challenge</h2><p>Swipe through tasks. Recreate one and earn its reward.</p></div><div class="recreate-swipe-tools"><button class="recreate-upload-link" data-action="open-own-video-upload">Upload</button><button class="recreate-upload-link" data-action="open-own-image-upload">Photo</button></div></header>' +
-    '<div class="recreate-swipe-body"></div>' +
-    '<div class="recreate-swipe-hint">← Swipe to explore more tasks →</div></div>';
+    '<header class="recreate-swipe-header"><h2>Create</h2><div class="recreate-swipe-tools"><button class="recreate-upload-link" data-action="open-own-video-upload">Upload</button><button class="recreate-upload-link" data-action="open-own-image-upload">Photo</button></div></header>' +
+    '<div class="recreate-swipe-body"></div></div>';
   modal(content, true, false);
   const backdrop = root.querySelector(".modal-backdrop");
   const dialog = root.querySelector(".modal");
@@ -928,11 +927,18 @@ function renderRecreateSwipe() {
     ? (mediaUrl ? '<img src="' + esc(mediaUrl) + '" alt="' + esc(video.title) + '">' : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>'))
     : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : (mediaUrl ? '<video src="' + esc(mediaUrl) + '" muted playsinline autoplay loop preload="metadata"></video>' : '<div class="recreate-swipe-placeholder"><span>' + icon("play") + '</span>VIDEO TASK</div>'));
   const reward = money(video.reward_amount, video.currency || "USD");
+  function neighborPreview(item, direction) {
+    if (!item) return "";
+    const url = state.thumbnailUrls[item.id] || (item.media_type === "image" ? state.videoUrls[item.id] : "");
+    const visual = url ? '<img src="' + esc(url) + '" alt="" loading="eager">' : '<span class="recreate-peek-placeholder">' + icon(item.media_type === "image" ? "image" : "play") + '</span>';
+    return '<button class="recreate-swipe-peek recreate-swipe-peek-' + direction + '" data-action="recreate-swipe-' + direction + '" aria-label="' + (direction === "prev" ? "Previous task" : "Next task") + '">' + visual + '<span aria-hidden="true" class="recreate-peek-arrow">' + (direction === "prev" ? "‹" : "›") + '</span></button>';
+  }
   holder.innerHTML = '<div class="recreate-swipe-stage" data-video-id="' + esc(video.id) + '">' +
-    '<div class="recreate-swipe-media">' + media + '<div class="recreate-swipe-vignette"></div><span class="recreate-swipe-count">' + (index + 1) + ' / ' + items.length + '</span><span class="recreate-swipe-reward">REWARD ' + esc(reward) + '</span></div>' +
-    '<div class="recreate-swipe-copy"><span class="recreate-swipe-type">' + (video.media_type === "image" ? "PHOTO CHALLENGE" : "VIDEO CHALLENGE") + '</span><h3>' + esc(video.title) + '</h3><p>' + esc(video.description || video.instructions || "Watch the reference, recreate it in your own style and submit it for review.") + '</p>' +
-    '<div class="recreate-swipe-reward-note"><strong>' + esc(reward) + '</strong><span>Earn this when your recreation is approved.</span></div></div></div>' +
-    '<div class="recreate-swipe-controls"><button class="recreate-swipe-arrow" data-action="recreate-swipe-prev" aria-label="Previous task" ' + (index === 0 ? "disabled" : "") + '>‹</button><div class="recreate-swipe-dots">' + items.map(function(_,i){return '<button class="recreate-swipe-dot ' + (i===index?"active":"") + '" data-action="recreate-swipe-go" data-index="' + i + '" aria-label="Task ' + (i+1) + '"></button>';}).join("") + '</div><button class="recreate-swipe-arrow" data-action="recreate-swipe-next" aria-label="Next task" ' + (index >= items.length-1 ? "disabled" : "") + '>›</button></div>' +
+    '<div class="recreate-swipe-deck' + (items.length > 1 ? ' has-neighbors' : '') + '">' +
+    neighborPreview(items[index - 1], "prev") +
+    '<div class="recreate-swipe-media">' + media + '</div>' +
+    neighborPreview(items[index + 1], "next") + '</div>' +
+    '<div class="recreate-swipe-copy"><h3>' + esc(video.title) + '</h3></div></div>' +
     '<div class="recreate-swipe-footer"><button class="recreate-swipe-secondary" data-action="recreate-swipe-recreate" data-id="' + esc(video.id) + '">Recreate</button><button class="recreate-swipe-primary" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '">Earn Money <span>' + esc(reward) + '</span></button></div>';
   const stage = holder.querySelector(".recreate-swipe-stage");
   if (stage) {
