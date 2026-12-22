@@ -938,8 +938,8 @@ function renderRecreateSwipe() {
     neighborPreview(items[index - 1], "prev") +
     '<div class="recreate-swipe-media">' + media + '</div>' +
     neighborPreview(items[index + 1], "next") + '</div>' +
-    '<div class="recreate-swipe-copy"><h3>' + esc(video.title) + '</h3></div></div>' +
-    '<div class="recreate-swipe-footer recreate-reward-footer"><button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + (video.media_type === "image" ? "Upload photo for this task" : "Upload video for this task") + '" title="' + (video.media_type === "image" ? "Upload photo" : "Upload video") + '">' + icon(video.media_type === "image" ? "image" : "video") + '</button><button class="recreate-swipe-primary recreate-earn-cta" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '"><strong>Earn ' + esc(reward) + '</strong><small>After approval</small></button></div>';
+    '<div class="recreate-swipe-copy"><h3>' + esc(video.title) + '</h3>' + reportedTaskSummary(video) + '</div></div>' +
+    '<div class="recreate-swipe-footer recreate-reward-footer"><button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + (video.media_type === "image" ? "Upload photo for this task" : "Upload video for this task") + '" title="' + (video.media_type === "image" ? "Upload photo" : "Upload video") + '">' + icon(video.media_type === "image" ? "image" : "video") + '</button><button class="recreate-swipe-primary recreate-earn-cta" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + esc(Number(video.reward_amount) > 0 ? "Earn " + reward + " after approval" : "No reward, open task") + '"><strong>' + (Number(video.reward_amount) > 0 ? 'Earn ' + esc(reward) : 'No reward') + '</strong></button></div>';
   const stage = holder.querySelector(".recreate-swipe-stage");
   if (stage) {
     let startX = 0, startY = 0;
@@ -1007,19 +1007,49 @@ async function createOwnVideo(form, mediaType) {
     toast(isImage ? "Your photo is now in the RichGo feed." : "Your original video is now in the RichGo feed.", "success");
   } finally { setBusy(form, false); }
 }
+function reportedTaskFields() {
+  return '<fieldset class="reported-task-fields"><legend>Reported activity (optional)</legend><label>Download count<input type="number" name="reported_download_count" min="0" max="1000000000" step="1" placeholder="Verified count"></label><div class="reported-earn-fields"><label>Earnings figure<select name="reported_earnings_kind"><option value="earners">People who earned</option><option value="total">Total earned (USD)</option></select></label><label>Value<input type="number" name="reported_earnings_value" min="0" max="1000000000" step="0.01" placeholder="Verified amount or count"></label></div><small>Enter figures supported by your records. Shown as admin-reported, not verified by RichGo.</small></fieldset>';
+}
+function readReportedTaskStats(data) {
+  function optionalNumber(raw, integerOnly) {
+    const value = String(raw == null ? "" : raw).trim();
+    if (!value) return null;
+    if (!(integerOnly ? /^\d+$/ : /^\d+(?:\.\d{1,2})?$/).test(value)) throw new Error(integerOnly ? "Enter a whole-number reported count." : "Enter a valid reported USD amount with at most two decimal places.");
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0 || number > 1000000000) throw new Error("Enter reported figures between 0 and 1,000,000,000.");
+    return number;
+  }
+  const kind = String(data.get("reported_earnings_kind") || "earners");
+  if (!["earners","total"].includes(kind)) throw new Error("Choose a valid earnings figure.");
+  const value = optionalNumber(data.get("reported_earnings_value"),kind === "earners");
+  return {
+    reported_download_count: optionalNumber(data.get("reported_download_count"),true),
+    reported_earner_count: kind === "earners" ? value : null,
+    reported_total_earned_usd: kind === "total" ? value : null
+  };
+}
+function reportedTaskSummary(video) {
+  const figures = [];
+  const formatCount = (v) => new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:1}).format(Number(v));
+  if (video.reported_download_count != null) figures.push(formatCount(video.reported_download_count) + " downloads");
+  if (video.reported_earner_count != null) figures.push(formatCount(video.reported_earner_count) + " earned");
+  if (video.reported_total_earned_usd != null) figures.push(money(video.reported_total_earned_usd,"USD") + " earned total");
+  return figures.length ? '<div class="recreate-reported-stats" aria-label="Admin-reported figures, not verified by RichGo"><span>Admin-reported</span><span>' + esc(figures.join(" · ")) + '</span></div>' : "";
+}
 function openImageUploadModal() {
   modal('<span class="eyebrow">OFFICIAL ADMIN · IMAGE STUDIO</span><h2>Publish a reference image</h2><p class="panel-intro">Creators will recreate this image and submit their own version for review.</p>' +
     '<form id="image-task-form" class="form-stack"><label>Image title<input name="title" maxlength="140" required placeholder="Image task title"></label>' +
     '<label>Description<textarea name="description" rows="2" maxlength="1000"></textarea></label>' +
     '<label>Instructions<textarea name="instructions" rows="3" maxlength="2000"></textarea></label>' +
     '<div class="form-two"><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label><label>Publish setting<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
-    '<label>Reference image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' +
+    reportedTaskFields() + '<label>Reference image <span class="optional">PNG, JPG or WebP · maximum 10 MB</span><input name="image_file" type="file" accept="image/png,image/jpeg,image/webp" required></label>' +
     '<button class="btn btn-primary btn-full" type="submit">Publish image task</button></form>', true, true);
 }
 async function createImageTask(form) {
   const data = new FormData(form), file = data.get("image_file");
   if (!(file instanceof File) || !["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPG or WebP image.");
   if (file.size > 10 * 1024 * 1024) throw new Error("Image must be 10 MB or smaller.");
+  const reportedStats = readReportedTaskStats(data);
   setBusy(form,true,"Uploading image…");
   const id=crypto.randomUUID(), ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
   const path=id+"/"+crypto.randomUUID()+"."+ext;
@@ -1028,7 +1058,7 @@ async function createImageTask(form) {
     if(uploaded.error) throw uploaded.error;
     const thumbPath=id+"/"+crypto.randomUUID()+"."+ext;
     const thumbUpload=await supabase.storage.from("thumbnails").upload(thumbPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
-    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:Number(data.get("reward_amount")||0),currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath}).select("*").single();
+    const inserted=await supabase.from("reference_videos").insert({title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:Number(data.get("reward_amount")||0),currency:"USD",status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath,...reportedStats}).select("*").single();
     if(inserted.error){await supabase.storage.from("reference-videos").remove([path]);if(!thumbUpload.error)await supabase.storage.from("thumbnails").remove([thumbPath]);throw inserted.error;}
     closeModal(); await loadData(); toast("Image task published.","success");
   } finally { setBusy(form,false); }
@@ -1043,7 +1073,7 @@ async function openUploadModal() {
       '<div class="admin-video-link"><span class="detail-label">ADMIN-ONLY ONLINE REFERENCE</span><label>Embed video URL<input name="external_video_url" type="url" placeholder="Paste YouTube or supported video link"></label><small>Creators can watch supported links embedded in RichGo. Members cannot submit links.</small></div>' +
       '<div class="admin-video-fields"><label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required></label></div>' +
       '<label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>' +
-      '<label>Creator instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators recreate?"></textarea></label>' +
+      '<label>Creator instructions<textarea name="instructions" rows="2" maxlength="2000" placeholder="What should creators recreate?"></textarea></label>' + reportedTaskFields() +
       '<div class="admin-video-fields"><label>Custom thumbnail <span class="optional">Optional · auto-generated if empty</span><input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Publish<select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select></label></div>' +
       '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>' +
       '<button class="btn btn-primary btn-full" type="submit">Publish video task</button></form>', true, true);
@@ -1481,7 +1511,7 @@ async function createVideo(form) {
   const externalUrl = String(data.get("external_video_url") || "").trim();
   if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video file or add an admin-only online reference link.");
   if (file instanceof File && file.size > 0 && externalUrl) throw new Error("Choose either a video file or an online reference link, not both.");
-  if (file instanceof File && !getVideoMimeType(file)) throw new Error("This is the video uploader. Choose MP4, WebM or MOV. Use Image Studio for photos.");
+  if (file instanceof File && file.size > 0 && !getVideoMimeType(file)) throw new Error("This is the video uploader. Choose MP4, WebM or MOV. Use Image Studio for photos.");
   if (file instanceof File && file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   if (externalUrl) {
     try {
@@ -1491,6 +1521,7 @@ async function createVideo(form) {
   }
   const reward = Number(data.get("reward_amount") || 0);
   if (!Number.isFinite(reward) || reward < 0) throw new Error("Enter a valid reward amount.");
+  const reportedStats = readReportedTaskStats(data);
   setBusy(form, true, "Uploading reference…");
   let videoId = "";
   let uploadedVideoPath = "";
@@ -1504,7 +1535,8 @@ async function createVideo(form) {
       currency: "USD",
       status: "draft",
       created_by: state.user.id,
-      media_type: isImage ? "image" : "video"
+      media_type: isImage ? "image" : "video",
+      ...reportedStats
     }).select("*").single();
     if (inserted.error) throw inserted.error;
     videoId = inserted.data.id;

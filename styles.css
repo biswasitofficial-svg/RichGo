@@ -5049,3 +5049,41 @@ body:has(.recreate-swipe-backdrop) {
 .recreate-swipe-modal .recreate-empty-footer {
   grid-template-columns:repeat(2,minmax(0,1fr));
 }
+
+/* Clearly distinguish admin-reported activity from platform-verified rewards. */
+.reported-task-fields {
+  min-width:0;
+  display:grid;
+  gap:10px;
+  padding:12px;
+  margin:0;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:12px;
+}
+.reported-task-fields legend { padding:0 5px; font-weight:700; }
+.reported-task-fields small { color:#adb4bd; font-size:11px; line-height:1.45; }
+.reported-earn-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.reported-earn-fields label { min-width:0; }
+.reported-earn-fields input,.reported-earn-fields select { min-width:0; width:100%; }
+.recreate-swipe-modal .recreate-reported-stats {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:3px 7px;
+  margin-top:5px;
+  color:#adb4bd;
+  font-size:11px;
+  line-height:1.35;
+}
+.recreate-swipe-modal .recreate-reported-stats span:first-child {
+  color:#e7e9ec;
+  font-weight:650;
+}
+
+/* Compact reward actions with accessible touch targets. */
+.recreate-swipe-modal .recreate-reward-footer { grid-template-columns:46px minmax(0,1fr); gap:8px; }
+.recreate-swipe-modal .recreate-context-upload { width:46px; min-height:46px; border-radius:12px; }
+.recreate-swipe-modal .recreate-context-upload .icon { width:21px; height:21px; }
+.recreate-swipe-modal .recreate-earn-cta { min-height:46px; border-radius:12px; padding:6px 8px!important; }
+.recreate-swipe-modal .recreate-earn-cta strong {font-size:clamp(15px,4.2vw,19px);line-height:1.25;}
