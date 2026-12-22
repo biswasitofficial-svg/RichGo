@@ -4837,3 +4837,6 @@ button.btn-primary,.btn-primary,.auth-submit{background:#3979ed!important;color:
     min-height:120px;
   }
 }
+
+/* The full-screen deck must sit above the persistent bottom navigation. */
+#app .recreate-swipe-backdrop { z-index:1200!important; }
