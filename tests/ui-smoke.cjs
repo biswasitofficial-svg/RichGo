@@ -94,6 +94,9 @@ return {auth:{getSession:async()=>({data:{session:role==='guest'?null:session}})
    await form.locator('[name=instructions]').fill('Make a new video.');
    await form.locator('[name=video_file]').setInputFiles(videoPath);
    await form.locator('.upload-selected-preview').waitFor();
+   assert(await form.locator('.launch-file-name').isVisible());
+   assert(await page.evaluate(()=>Boolean(document.elementFromPoint(innerWidth/2,innerHeight-10)?.closest('.modal-backdrop'))),'Upload dialog must cover the navigation dock');
+   assert(await form.locator('.upload-selected-preview').evaluate(el=>el.scrollHeight<=el.clientHeight+2),'Selected filename must not be clipped');
    await page.screenshot({path:path.join(output,'upload-'+width+'.png')});
    await form.getByRole('button',{name:'Publish video task'}).click();
    await page.getByText('Fresh task',{exact:true}).waitFor({timeout:20000});

@@ -148,3 +148,9 @@ html.richgo-compact-feed #app .launch-video-grid .home-video-description {displa
   #app .launch-app-frame > .bottom-nav > .nav-plus-item .icon {width:27px!important;height:27px!important}
   #app .launch-app-frame > .bottom-nav > .nav-item.active {background:transparent!important;color:#a8c6ff!important}
 }
+
+/* Upload dialogs must sit above the mobile dock; keep file details inside the preview. */
+#app .launch-app-frame .modal-backdrop:has(.admin-video-form) {z-index:200!important}
+#app .admin-video-form .upload-selected-preview:not([hidden]) {max-height:none!important}
+#app .admin-video-form .upload-selected-preview video {max-height:180px!important}
+#app .admin-video-form .upload-selected-preview .launch-file-name {padding:8px 12px!important;margin:0!important;line-height:1.4!important}
