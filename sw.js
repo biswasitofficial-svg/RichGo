@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v24-flow";
+const CACHE_NAME = "richgo-workers-v25-launch";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -95,3 +95,4 @@ self.addEventListener("fetch", function (event) {
     })
   );
 });
+
