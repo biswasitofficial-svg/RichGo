@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111214">
+  <meta name="theme-color" content="#121212">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,7 +29,7 @@
         var app = document.getElementById("app");
         if (!app) return;
         var safeMessage = String(message || "").replace(/[<>&"]/g, "");
-        app.innerHTML = '<main style="min-height:100dvh;display:grid;place-content:center;gap:14px;padding:28px;text-align:center;background:#05070c;color:#fff;font:15px system-ui"><div style="font-size:24px;font-weight:800;color:#3979ed">R!CHGO</div><strong>RichGo could not start</strong><p style="max-width:300px;margin:0 auto;color:#aab4c5;line-height:1.5">Please check your internet connection and try again. ' + safeMessage + '</p><button onclick="location.reload()" style="margin:8px auto 0;padding:13px 24px;border:0;border-radius:999px;background:#3979ed;color:white;font-weight:700">Reload app</button></main>';
+        app.innerHTML = '<main style="min-height:100dvh;display:grid;place-content:center;gap:14px;padding:28px;text-align:center;background:#070707;color:#fff;font:15px system-ui"><div style="font-size:24px;font-weight:800;color:#ff4367">R!CHGO</div><strong>RichGo could not start</strong><p style="max-width:300px;margin:0 auto;color:#b3b3b3;line-height:1.5">Please check your internet connection and try again. ' + safeMessage + '</p><button onclick="location.reload()" style="margin:8px auto 0;padding:13px 24px;border:0;border-radius:999px;background:#ff4367;color:white;font-weight:700">Reload app</button></main>';
       }
       window.addEventListener("error", function (event) {
         if (event && event.message) showLaunchError(event.message);

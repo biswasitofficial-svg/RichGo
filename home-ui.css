@@ -116,7 +116,7 @@
 #app .app-frame .bottom-nav>.nav-item.active .icon .icon-outline{display:none!important;}
 #app .app-frame .bottom-nav>.nav-item.active .icon .icon-filled{display:block!important;fill:currentColor!important;stroke:none!important;}
 #app .app-frame .bottom-nav>.nav-plus-item{display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;border:0!important;box-shadow:none!important;}
-#app .app-frame .bottom-nav>.nav-plus-item .icon{width:43px!important;height:43px!important;display:block!important;padding:10px!important;background:linear-gradient(145deg,#8bb8ff 0%,#3979ed 48%,#235bc8 100%)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:14px!important;box-shadow:0 3px 10px rgba(57,121,237,.30)!important;color:#fff!important;}
+#app .app-frame .bottom-nav>.nav-plus-item .icon{width:43px!important;height:43px!important;display:block!important;padding:10px!important;background:linear-gradient(145deg,#f7a793 0%,#ff4367 48%,#c8234c 100%)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:14px!important;box-shadow:0 3px 10px rgba(255,67,103,.30)!important;color:#fff!important;}
 #app .app-frame .bottom-nav>.nav-plus-item>.icon .icon-outline{display:block!important;stroke:#fff!important;stroke-width:2.1!important;}
 #app .app-frame .bottom-nav>.nav-plus-item>.icon .icon-outline circle{display:none;}
 #app .app-frame .bottom-nav>.nav-plus-item>.icon .icon-filled{display:none!important;}
@@ -136,3 +136,28 @@
 }
 #app .brand-mark{background:transparent!important;box-shadow:none!important;}
 #app .header-total-earned strong{color:#ffbba0!important;}
+/* Icon-only dock: interaction never changes glyph size or fills an inactive icon. */
+#app .app-frame .bottom-nav>.nav-item>span{display:none!important;}
+#app .app-frame .bottom-nav>.nav-item,
+#app .app-frame .bottom-nav>.nav-item:hover,
+#app .app-frame .bottom-nav>.nav-item:active,
+#app .app-frame .bottom-nav>.nav-item:focus-visible{transform:none!important;transition:none!important;scale:1!important;gap:0!important;}
+#app .app-frame .bottom-nav>.nav-item>.rich-dock-icon,
+#app .app-frame .bottom-nav>.nav-item:hover>.rich-dock-icon,
+#app .app-frame .bottom-nav>.nav-item:active>.rich-dock-icon,
+#app .app-frame .bottom-nav>.nav-item:focus-visible>.rich-dock-icon{transform:none!important;scale:1!important;transition:none!important;filter:none!important;}
+#app .app-frame .bottom-nav>.nav-item:not(.nav-plus-item)>.rich-dock-icon{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;padding:0!important;stroke:currentColor!important;fill:none!important;}
+#app .app-frame .bottom-nav>.nav-item:not(.active)>.rich-dock-icon .icon-outline,
+#app .app-frame .bottom-nav>.nav-item:not(.active):hover>.rich-dock-icon .icon-outline,
+#app .app-frame .bottom-nav>.nav-item:not(.active):focus-visible>.rich-dock-icon .icon-outline{display:block!important;fill:none!important;stroke:currentColor!important;}
+#app .app-frame .bottom-nav>.nav-item:not(.active)>.rich-dock-icon .icon-outline :is(path,circle,rect,polygon,line){fill:none!important;stroke:currentColor!important;}
+#app .app-frame .bottom-nav>.nav-item:not(.active)>.rich-dock-icon .icon-filled,
+#app .app-frame .bottom-nav>.nav-item:not(.active):hover>.rich-dock-icon .icon-filled,
+#app .app-frame .bottom-nav>.nav-item:not(.active):focus-visible>.rich-dock-icon .icon-filled{display:none!important;}
+#app .app-frame .bottom-nav>.nav-item.active>.rich-dock-icon .icon-outline{display:none!important;}
+#app .app-frame .bottom-nav>.nav-item.active>.rich-dock-icon .icon-filled{display:block!important;fill:currentColor!important;stroke:none!important;}
+#app .app-frame .bottom-nav>.nav-item.active>.rich-dock-icon .icon-filled :is(path,circle,rect,polygon,line){fill:currentColor!important;stroke:none!important;}
+#app .app-frame .bottom-nav>.nav-plus-item>.rich-dock-icon{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;padding:8px!important;border-radius:19px!important;border:2px solid #fff!important;background:linear-gradient(160deg,#ff3093 0%,#ff4367 44%,#ff9b21 88%)!important;}
+#app .app-frame .bottom-nav>.nav-plus-item>.rich-dock-icon .icon-outline{display:block!important;fill:none!important;stroke:#fff!important;stroke-width:2.6!important;}
+#app .app-frame .bottom-nav>.nav-plus-item>.rich-dock-icon .icon-filled{display:none!important;}
+#app .app-frame .bottom-nav{background:rgba(17,17,17,.94)!important;}

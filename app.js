@@ -336,7 +336,7 @@ function authMarkup() {
 
 function dockIcon(name) {
   const paths = {
-    house: ['<path d="M3.5 10.5 10.7 4.2a2 2 0 0 1 2.6 0l7.2 6.3V19a2 2 0 0 1-2 2H15v-6.5H9V21H5.5a2 2 0 0 1-2-2z"/>','<path d="M3 10.4 10.7 3.8a2 2 0 0 1 2.6 0l7.7 6.6V19a2 2 0 0 1-2 2h-4.3v-6.2H9.3V21H5a2 2 0 0 1-2-2z"/>'],
+    house: ['<path d="M3.5 10.3c0-1.9 1.1-3.4 3-4.6l3.7-2.3a3.4 3.4 0 0 1 3.6 0l3.7 2.3c1.9 1.2 3 2.7 3 4.6v5.9a4.5 4.5 0 0 1-4.5 4.5H8a4.5 4.5 0 0 1-4.5-4.5z"/><path d="M9.3 17.6h5.4"/>','<path fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM9 17.25C8.58579 17.25 8.25 17.5858 8.25 18C8.25 18.4142 8.58579 18.75 9 18.75H15C15.4142 18.75 15.75 18.4142 15.75 18C15.75 17.5858 15.4142 17.25 15 17.25H9Z"/>'],
     crown: ['<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5z"/><path d="M5.5 19h13"/>','<path d="M2.5 6.4a1 1 0 0 1 1.6-.5L8 9.1l3.1-5.5a1 1 0 0 1 1.8 0L16 9.1l3.9-3.2a1 1 0 0 1 1.6.9l-2.1 12A1.5 1.5 0 0 1 18 20H6a1.5 1.5 0 0 1-1.4-1.2z"/>'],
     chat: ['<path d="M7 3.8h10a3 3 0 0 1 3 3v8.6a3 3 0 0 1-3 3h-3.1l-4 3v-3H7a3 3 0 0 1-3-3V6.8a3 3 0 0 1 3-3z"/><path d="M8 8.5v4M12 7v7M16 9.5v2"/>','<path fill-rule="evenodd" d="M7 3h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-3l-4.5 3v-3H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm.1 5v5h1.8V8Zm4-1.5v8h1.8v-8Zm4 2.5v3h1.8V9Z"/>'],
     profile: ['<circle cx="12" cy="7.3" r="3.7"/><path d="M20 18.3c0 2-3.6 3.1-8 3.1s-8-1.1-8-3.1 3.6-4.6 8-4.6 8 2.6 8 4.6z"/>','<circle cx="12" cy="7" r="4.3"/><path d="M21 18.4c0 2.6-4 3.6-9 3.6s-9-1-9-3.6c0-3.3 4-5.4 9-5.4s9 2.1 9 5.4z"/>'],
@@ -348,7 +348,7 @@ function dockIcon(name) {
 function navItem(page, label, glyph) {
   const iconMarkup = dockIcon(glyph);
   return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '" aria-label="' + label + '"' + (state.page === page ? ' aria-current="page"' : '') + '>' +
-    iconMarkup + '<span>' + label + '</span></button>';
+    iconMarkup + '</button>';
 }
 function pageHeading(title, subtitle, action) {
   return '<div class="page-heading"><div><h1>' + title + '</h1></div>' + (action || '') + '</div>';
@@ -356,7 +356,7 @@ function pageHeading(title, subtitle, action) {
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
     navItem("leaderboard", "Discover", "crown") +
-    '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + dockIcon("plus") + '<span>Create</span></button>' +
+    '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + dockIcon("plus") + '</button>' +
     navItem("inbox", "Chat", "chat") + navItem("profile", "Profile", "profile");
   const desktopNav = nav;
   return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
