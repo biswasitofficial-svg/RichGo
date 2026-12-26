@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v41-branded-email-verification";
+const CACHE_NAME = "richgo-workers-v42-centered-mobile-signin";
 const APP_SHELL = [
   "/",
   "/index.html",

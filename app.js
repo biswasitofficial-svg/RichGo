@@ -251,11 +251,12 @@ function authNoticeMarkup() {
   return '<div class="auth-alert auth-alert-' + esc(state.authNoticeKind || "info") + '" role="status">' +
     esc(state.authNotice) + '</div>';
 }
+function passwordEyeMarkup(visible){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(visible?'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/>':'<path d="m3 3 18 18M10.6 6.1c.5-.1.9-.1 1.4-.1 6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.8M6.5 6.5C3.5 8.4 2 12 2 12s3.5 6 10 6c1.2 0 2.4-.2 3.4-.6M10.1 10.1a2.7 2.7 0 0 0 3.8 3.8"/>')+'</svg>';}
 function authPasswordField(name, label, id, autocomplete, placeholder) {
   return '<label class="auth-field">' + label +
     '<span class="auth-input-wrap"><input id="' + id + '" name="' + name + '" type="password" autocomplete="' + autocomplete +
-    '" placeholder="' + placeholder + '" '+(autocomplete==="new-password"?'minlength="12"':"")+' required>' +
-    '<button class="password-toggle" type="button" data-action="toggle-password" data-target="' + id + '" aria-label="Show password">Show</button></span></label>';
+    '" placeholder="' + placeholder + '" '+(autocomplete==="new-password"?'minlength="6"':"")+' required>' +
+    '<button class="password-toggle" type="button" data-action="toggle-password" data-target="' + id + '" aria-label="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></span></label>';
 }
 function authMarkup() {
   const mode = state.authMode;
@@ -267,7 +268,7 @@ function authMarkup() {
   let content = "";
 
   if (mode==="confirm-email") {
-    content='<div class="auth-state-view"><div class="auth-state-icon">✉</div><span class="eyebrow">RICHGO ACCOUNT</span><h2>Verify your email</h2><p>Confirm your email to securely activate and sign in to your RichGo account.</p>'+authNoticeMarkup()+'<button class="btn btn-primary btn-full" type="button" data-action="verify-email-link">Verify & sign in</button><button class="btn btn-quiet btn-full" type="button" data-action="back-to-signin">Back to sign in</button></div>';
+    content='<div class="auth-state-view"><div class="auth-state-icon">✉</div><span class="eyebrow">RICHGO ACCOUNT</span><h2>Verify your email</h2><p>Confirm your email to securely activate and sign in to your RichGo account.</p>'+authNoticeMarkup()+'<div class="auth-state-actions"><button class="btn btn-primary btn-full" type="button" data-action="verify-email-link">Verify & sign in</button><button class="btn btn-quiet btn-full" type="button" data-action="back-to-signin">Back to sign in</button></div></div>';
   } else if (verify) {
     const isReset = mode === "reset-sent";
     content = '<div class="auth-state-view"><div class="auth-state-icon">' + (isReset ? '↗' : '✉') + '</div>' +
@@ -292,7 +293,7 @@ function authMarkup() {
       '<h2>Set a new password</h2><p>Choose a strong password you have not used before.</p></div>' +
       authNoticeMarkup() +
       '<form id="reset-form" class="form-stack">' +
-        authPasswordField("new_password", "New password", "reset-new-password", "new-password", "At least 12 characters") +
+        authPasswordField("new_password", "New password", "reset-new-password", "new-password", "6+ characters, letters & numbers") +
         authPasswordField("confirm_password", "Confirm new password", "reset-confirm-password", "new-password", "Re-enter your password") +
         '<button class="btn btn-primary btn-full auth-submit" type="submit">Update password</button>' +
       '</form>' +
@@ -316,7 +317,7 @@ function authMarkup() {
     content += '<label class="auth-field">Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="' + emailValue + '" required></label>';
 
     if (signup) {
-      content += authPasswordField("password", "Password", "signup-password", "new-password", "At least 12 characters");
+      content += authPasswordField("password", "Password", "signup-password", "new-password", "6+ characters, letters & numbers");
       content += authPasswordField("confirm_password", "Confirm password", "signup-confirm-password", "new-password", "Re-enter your password");
     } else if (!forgot) {
       content += authPasswordField("password", "Password", "signin-password", "current-password", "Enter your password");
@@ -335,7 +336,7 @@ function authMarkup() {
     }
   }
 
-  return '<div class="auth-shell auth-shell-mobile">' +
+  return '<div class="auth-shell auth-shell-mobile'+(mode==="signin"?' rg-auth-signin':'')+'">' +
     '<section class="auth-story">' +
       '<a class="brand brand-large" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       '<div class="story-copy"><span class="eyebrow">THE CREATOR REWARD PLATFORM</span>' +
@@ -962,9 +963,11 @@ function savePreferences() {
   document.documentElement.classList.toggle("richgo-reduce-motion", !!state.preferences.reduceMotion);
   document.documentElement.classList.toggle("richgo-compact-feed", !!state.preferences.compactFeed);
 }
+function syncSignInViewport(){const view=window.visualViewport;const h=Math.floor(view?.height||window.innerHeight);if(h>0){document.documentElement.style.setProperty("--rg-auth-height",h+"px");document.documentElement.style.setProperty("--rg-auth-offset",Math.floor(view?.offsetTop||0)+"px");document.documentElement.classList.toggle("rg-auth-short-viewport",h<465);}}
+window.visualViewport?.addEventListener("resize",syncSignInViewport,{passive:true});window.visualViewport?.addEventListener("scroll",syncSignInViewport,{passive:true});window.addEventListener("resize",syncSignInViewport,{passive:true});
 function render() {
   applyPreferences();
-  if (!state.user || state.authMode === "reset" || state.authMode==="confirm-email") { root.innerHTML = authMarkup(); return; }
+  if (!state.user || state.authMode === "reset" || state.authMode==="confirm-email") { root.innerHTML = authMarkup(); syncSignInViewport(); return; }
   const currentRoute=history.state&&history.state.richgoRoute;
   const nextRoute=getAppRoute();
   if(currentRoute&&JSON.stringify(currentRoute)!==JSON.stringify(nextRoute)) pushAppRoute(nextRoute);
@@ -1714,6 +1717,7 @@ function authRedirectUrl(flow) {
   if (flow) url.searchParams.set("auth", flow);
   return url.toString();
 }
+function validRichGoPassword(password){return Array.from(String(password||"")).length>=6&&/\p{L}/u.test(password)&&/\p{N}/u.test(password);}
 async function submitAuth(form) {
   const data = new FormData(form);
   const mode = state.authMode;
@@ -1724,7 +1728,7 @@ async function submitAuth(form) {
   if (mode === "signup" && password !== String(data.get("confirm_password") || "")) {
     throw new Error("Your passwords do not match.");
   }
-  if (mode === "signup" && password.length < 12) throw new Error("Use a password with at least 12 characters.");
+  if (mode === "signup" && !validRichGoPassword(password)) throw new Error("Use at least 6 characters, including a letter and a number.");
 
   setBusy(form, true, mode === "signup" ? "Creating account…" : (mode === "forgot" ? "Sending reset link…" : "Signing in…"));
   state.authEmail = email;
@@ -1790,7 +1794,7 @@ async function submitResetPassword(form) {
   const data = new FormData(form);
   const password = String(data.get("new_password") || "");
   const confirmation = String(data.get("confirm_password") || "");
-  if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
+  if (!validRichGoPassword(password)) throw new Error("Use at least 6 characters, including a letter and a number.");
   if (password !== confirmation) throw new Error("Your passwords do not match.");
 
   setBusy(form, true, "Updating password…");
@@ -2286,8 +2290,8 @@ async function dispatchAction(button) {
     if (input) {
       const show = input.type === "password";
       input.type = show ? "text" : "password";
-      button.textContent = show ? "Hide" : "Show";
-      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      button.innerHTML=passwordEyeMarkup(show);
+      button.setAttribute("aria-label",show?"Hide password":"Show password");button.setAttribute("aria-pressed",String(show));
     }
   } else if (action === "choose-camera" || action === "choose-upload") {
     const form = button.closest("#submission-form");
