@@ -75,28 +75,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "update_withdrawal") {
-      const withdrawalId = String(body.withdrawal_id || "");
-      const status = String(body.status || "");
-      const adminNote = String(body.admin_note || "").slice(0, 2000);
-      if (!withdrawalId || !["processing", "paid", "rejected"].includes(status)) {
-        return json({ error: "Invalid withdrawal update" }, 400);
-      }
-
-      const { data: withdrawal, error: readError } = await adminClient
-        .from("withdrawal_requests").select("id,status").eq("id", withdrawalId).single();
-      if (readError || !withdrawal) return json({ error: "Withdrawal request not found" }, 404);
-      if (["paid", "rejected"].includes(withdrawal.status)) {
-        return json({ error: "This withdrawal request has already been closed" }, 409);
-      }
-
-      const { error } = await adminClient.from("withdrawal_requests").update({
-        status,
-        admin_note: adminNote,
-        processed_by: user.id,
-        processed_at: status === "paid" || status === "rejected" ? new Date().toISOString() : null,
-      }).eq("id", withdrawalId);
-      if (error) throw error;
-      return json({ success: true, withdrawal_id: withdrawalId, status });
+      const withdrawalId=String(body.withdrawal_id||""),status=String(body.status||""),note=String(body.admin_note||"").slice(0,2000);
+      if(!withdrawalId||!["processing","paid","rejected"].includes(status))return json({error:"Invalid withdrawal update"},400);
+      const {data:review,error}=await userClient.rpc("richgo_admin_review_withdrawal",{p_request_id:withdrawalId,p_status:status,p_note:note});
+      if(error)throw error;
+      return json({success:true,withdrawal_id:review.id,status:review.status});
     }
 
     if (action === "admin_summary") {

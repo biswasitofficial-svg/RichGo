@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v35-gallery-picker";
+const CACHE_NAME = "richgo-workers-v36-dashboard-wallet";
 const APP_SHELL = [
   "/",
   "/index.html",
