@@ -599,7 +599,7 @@ function renderUserSubmissions() {
   if (!state.submissions.length) return emptyState("Your first reward starts here", rewardOpportunity(), paidTaskCTA("Find a task"),"video");
   return '<div class="submission-list">' + state.submissions.map(function (item) {
     const video = state.videos.find(function (v) { return v.id === item.video_id; });
-    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(video ? video.title : "Reference video") + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + '</span>' + recreationRewardMarkup(item) +
+    return '<article class="submission-card"><div class="submission-icon">' + icon("video") + '</div><div class="submission-info"><strong>' + esc(submissionDisplayTitle(item,video,state.profile?.full_name)) + '</strong><span>Submitted ' + esc(dateText(item.created_at)) + '</span>' + recreationRewardMarkup(item) +
       (item.reviewer_note ? '<p class="reviewer-note">' + esc(item.reviewer_note) + '</p>' : '') + '</div><div class="submission-status">' + statusBadge(item.status) + '<button class="text-button" data-action="view-submission" data-id="' + esc(item.id) + '">View details</button></div></article>';
   }).join("") + '</div>';
 }
@@ -633,7 +633,7 @@ function renderAdminSubmissions(sourceItems,options={}) {
   const visible=options.limit?list.slice(0,options.limit):list;
   const rows=visible.map(item=>{
     const v=state.videos.find(x=>x.id===item.video_id),p=state.profiles.find(x=>x.id===item.user_id);
-    return '<article class="rg-admin-review-row"><div class="rg-review-kind">'+icon(adminSubmissionMedia(item)==="image"?"image":"video")+'</div><div class="rg-review-copy"><strong>'+esc(v?.title||"Post")+'</strong><span>'+esc(p?.full_name||"Creator")+' · '+esc(dateText(item.created_at))+'</span><small>'+esc(adminSubmissionMedia(item)==="image"?"Photo":"Video")+' · '+esc(item.status||"pending")+'</small></div><div class="rg-review-actions"><strong>'+money(adminSubmissionAmount(item),v?.currency||"USD")+'</strong><button class="btn btn-soft btn-small" data-action="review-submission" data-id="'+esc(item.id)+'">Review</button></div></article>';
+    return '<article class="rg-admin-review-row"><div class="rg-review-kind">'+icon(adminSubmissionMedia(item)==="image"?"image":"video")+'</div><div class="rg-review-copy"><strong>'+esc(submissionDisplayTitle(item,v,p?.full_name))+'</strong><span>'+esc(p?.full_name||"Creator")+' · '+esc(dateText(item.created_at))+'</span><small>'+esc(adminSubmissionMedia(item)==="image"?"Photo":"Video")+' · '+esc(item.status||"pending")+'</small></div><div class="rg-review-actions"><strong>'+money(adminSubmissionAmount(item),v?.currency||"USD")+'</strong><button class="btn btn-soft btn-small" data-action="review-submission" data-id="'+esc(item.id)+'">Review</button></div></article>';
   }).join("");
   return (options.filters===false?"":renderAdminFilter()+'<p class="rg-review-count">'+list.length+' submissions</p>')+(rows?'<div class="rg-admin-review-list">'+rows+'</div>':emptyState("Review queue is clear","New recreation submissions will appear here, or choose a different filter.",'',"list"));
 }
@@ -788,7 +788,7 @@ function renderProfilePage() {
     const video=state.videos.find(function(v){return v.id===item.video_id;});
     const source=state.submissionUrls[item.id],poster=video&&state.thumbnailUrls[video.id],kind=item.media_type||video?.media_type||"video";
     const thumb=profileMediaThumb(kind,kind==="image"?(source||poster):poster,kind==="video"?source:"",source&&poster&&source!==poster?poster:"");
-    const title=esc(item.title||item.submission_title||(video?video.title:"Creator upload"));
+    const title=esc(submissionDisplayTitle(item,video,state.profile?.full_name));
     return '<article class="creator-library-card rich-library-row"><button class="creator-library-cover" data-action="view-submission" data-id="'+esc(item.id)+'" aria-label="View '+title+'">'+thumb+'</button><div class="creator-library-meta"><button class="rich-library-title" data-action="view-submission" data-id="'+esc(item.id)+'">'+title+'</button>'+statusBadge(item.status)+'<small>'+esc(dateText(item.created_at))+'</small>'+recreationRewardMarkup(item)+'</div></article>';
   }
   // Only show history for references the active account can still access.
@@ -969,37 +969,45 @@ function render() {
   root.innerHTML = shellMarkup();
   if (state.page === "inbox") { const list=root.querySelector(".inbox-message-list"); if(list) list.scrollTop=list.scrollHeight; }
 }
+function cleanRecreationName(value,fallback,max){const normalized=String(value||"").replace(/\s+/g," ").trim()||fallback;return Array.from(normalized).slice(0,max).join("");}
+function recreationTitle(video,creator){const suffix=" — V2 — "+cleanRecreationName(creator,"RichGo Creator",60);return cleanRecreationName(video?.title,"Creator upload",180-Array.from(suffix).length)+suffix;}
+function submissionDisplayTitle(item,video,creator){
+  const stored=String(item?.note||"").match(/^Title:\s*([^\r\n]+)/)?.[1]?.trim();
+  return item?.title||item?.submission_title||stored||(video?video.title:"Creator upload");
+}
+function detailCreatorName(video){const creator=(state.leaderboard||[]).find(v=>v.creator_id===video.created_by&&!v.isDemo);const profile=(state.profiles||[]).find(p=>p.id===video.created_by);return creator?.display_name||profile?.full_name||(state.user?.id===video.created_by?state.profile?.full_name:"")||"RichGo creator";}
 function renderCreatorDetailPage() {
-  const video=state.videos.find(function(item){return item.id===state.detailVideoId;});
+  const video=state.videos.find(item=>item.id===state.detailVideoId);
   if(!video){state.detailVideoId="";return shellMarkup();}
-  const existing=getVideoSubmission(video.id), isImage=video.media_type==="image";
-  const titleDefault=video.title+" — Recreation";
-  const taskNotes=[video.instructions].filter(function(text,index,list){return text&&list.indexOf(text)===index;});
+  const existing=getVideoSubmission(video.id),isImage=video.media_type==="image",mediaLabel=isImage?"photo":"video";
   const eligible=hasPositiveReward(video)&&video.status==="published"&&!existing;
-  const form=existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+'<p>' + esc(existing.reviewer_note||"Submitted for review.")+'</p></section>':
-  !eligible?'<section class="creator-detail-submitted"><strong>Free</strong><p>No reward for this post.</p></section>':
-  '<form id="submission-form" class="creator-detail-form simple-user-submission" data-video-id="'+esc(video.id)+'" hidden>'+
-  (taskNotes.length?'<details class="creator-detail-instructions"><summary>Task details</summary>'+taskNotes.map(function(note){return '<p>'+esc(note)+'</p>';}).join("")+'</details>':'')+
-  (isImage?'<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-image"><span class="creator-detail-upload-icon">'+icon("image")+'</span><strong>Upload photo</strong><small>JPG, PNG or WebP · 10 MB max</small></button><input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/*" required></div>':
-  '<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-upload"><span class="creator-detail-upload-icon">'+icon("video")+'</span><strong>Upload video</strong><small>MP4, WebM or MOV · 1 GB max</small></button><button class="creator-detail-camera-link" type="button" data-action="choose-camera">Record video</button></div><input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*">')+
-  '<div class="selected-video" data-role="submission-preview" hidden></div>'+
-  '<div class="creator-detail-generated"><label>Title<input name="submission_title" maxlength="180" required value="'+esc(titleDefault)+'"></label><label>Description <span class="optional">(optional)</span><textarea name="submission_description" rows="2" maxlength="1000" placeholder="Add a description"></textarea></label></div>'+
-  '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div></form>';
-  const media=playerMarkup(video,state.videoUrls[video.id]||"");
-  const originalCreator=(state.profiles.find(p=>p.id===video.created_by)||{}).full_name||"";
-  const reward=hasPositiveReward(video)?money(video.reward_amount,video.currency||"USD"):"Free";
-  const footer=eligible?'<footer class="rg-detail-footer"><div><small>Reward</small><strong>'+reward+'</strong></div><button class="creator-detail-submit" type="button" data-action="show-recreation-upload" aria-controls="submission-form" aria-expanded="false">Recreate</button><button class="creator-detail-submit" type="submit" form="submission-form" disabled hidden>Submit recreation</button></footer>':'';
-  return '<main class="creator-detail-page rg-detail-page"><section class="creator-detail-content rg-detail-layout"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="rg-detail-scroll"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1>'+(originalCreator?'<small>'+esc(originalCreator)+'</small>':'')+'</div>'+(video.description?'<p class="rg-detail-description">'+esc(video.description)+'</p>':'')+form+'</div>'+footer+'</section><div class="toast-region"></div></main>';
+  const notes=String(video.instructions||"").trim();
+  const instructions=notes?'<p>'+esc(notes)+'</p>':'<ol><li>'+ (isImage?"Study the reference photo.":"Watch the reference video.")+'</li><li>Create your own original version in the same media format.</li><li>Upload your '+mediaLabel+' and submit it for admin approval.</li></ol>';
+  const details='<details class="rg-how-to"><summary>'+icon("list")+'<span>How to recreate</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary><div class="rg-how-to-body">'+instructions+'<small>Use content you have permission to recreate. Rewards are earned after approval.</small></div></details>';
+  const meta='<div class="rg-detail-intro"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><small>'+esc(detailCreatorName(video))+' · '+(isImage?"Photo":"Video")+'</small></div>'+(video.description?'<p class="rg-detail-description">'+esc(video.description)+'</p>':'')+(eligible?details:existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+(existing.reviewer_note?'<p>'+esc(existing.reviewer_note)+'</p>':'')+'</section>'+details:'<p class="rg-free-detail">Free · No reward for this post</p>')+'</div>';
+  const form=eligible?'<form id="submission-form" class="creator-detail-form simple-user-submission rg-recreate-form" data-video-id="'+esc(video.id)+'" hidden>'+
+    '<div class="rg-recreate-picker"><div class="rg-recreate-choose"><button class="creator-detail-upload-main" type="button" data-action="'+(isImage?"choose-image":"choose-upload")+'"><span class="creator-detail-upload-icon">'+icon(isImage?"image":"video")+'</span><strong>Choose '+mediaLabel+'</strong><small>'+(isImage?"JPG, PNG or WebP · 10 MB max":"MP4, WebM or MOV · 1 GB max")+'</small></button>'+(!isImage?'<button class="creator-detail-camera-link" type="button" data-action="choose-camera">'+icon("video")+' Record with camera</button>':'')+'</div>'+
+    (isImage?'<input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/*" aria-label="Choose a photo">':'<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment" aria-label="Record video"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*" aria-label="Choose a video">')+
+    '<div class="selected-video" data-role="submission-preview" hidden></div></div>'+
+    '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div></form>':'';
+  const media=playerMarkup(video,state.videoUrls[video.id]||"",true);
+  const footer=eligible?'<footer class="rg-detail-footer"><div><small>Reward</small><strong>'+money(video.reward_amount,video.currency||"USD")+'</strong></div><button class="creator-detail-submit" type="button" data-action="show-recreation-upload" aria-controls="submission-form" aria-expanded="false">Recreate</button><button class="creator-detail-submit" type="button" data-action="pick-recreation-media" hidden>Upload your '+mediaLabel+'</button><button class="creator-detail-submit" type="submit" form="submission-form" disabled hidden>Submit</button></footer>':'';
+  return '<main class="creator-detail-page rg-detail-page rg-detail-v2"><section class="creator-detail-content rg-detail-layout"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="rg-detail-scroll">'+meta+form+'</div>'+footer+'</section><div class="toast-region"></div></main>';
 }
 function showRecreationUpload(){
-  const form=root.querySelector("#submission-form");
-  const button=root.querySelector('[data-action="show-recreation-upload"]');
-  const submit=form&&formSubmitButton(form);
-  if(!form||!button||!submit)return;
-  form.hidden=false;button.setAttribute("aria-expanded","true");button.hidden=true;submit.hidden=false;
-  const scroll=root.querySelector(".rg-detail-scroll");
-  if(scroll)scroll.scrollTo({top:Math.max(0,form.offsetTop-4),behavior:state.preferences.reduceMotion?"instant":"smooth"});
+  const form=root.querySelector("#submission-form"),button=root.querySelector('[data-action="show-recreation-upload"]'),pick=root.querySelector('[data-action="pick-recreation-media"]'),intro=root.querySelector(".rg-detail-intro");
+  if(!form||!button||!pick)return;
+  form.hidden=false;button.setAttribute("aria-expanded","true");button.hidden=true;pick.hidden=false;if(intro)intro.hidden=true;
+  const scroll=root.querySelector(".rg-detail-scroll");if(scroll)scroll.scrollTop=0;
 }
+function setRecreationSelected(form,selected){
+  const pick=root.querySelector('[data-action="pick-recreation-media"]'),submit=formSubmitButton(form),area=form.querySelector(".rg-recreate-choose");
+  if(area)area.hidden=!!selected;
+  if(pick)pick.hidden=!!selected;
+  if(submit){submit.disabled=!selected;if(pick)submit.hidden=!selected;}
+}
+function pickRecreationMedia(){const form=root.querySelector("#submission-form");const input=form?.querySelector("#submission-image-input,#submission-upload-input");if(input)input.click();}
+
 function modal(content, wide, sheet) {
   clearSubmissionPreview();
   const holder = root.querySelector("#modal-root");
@@ -1034,9 +1042,9 @@ function embedUrl(url) {
   } catch (error) { return ""; }
   return "";
 }
-function playerMarkup(video, signedUrl) {
-  if (video.media_type === "image" && signedUrl) return '<div class="protected-image-stage"><img class="protected-image" src="' + esc(signedUrl) + '" alt="' + esc(video.title) + '"><span class="media-watermark">RICHGO · ' + esc(state.profile && state.profile.full_name || "CREATOR") + '</span></div>';
-  if (signedUrl) return '<div class="rg-video-stage"><video class="video-player" src="' + esc(signedUrl) + '" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>' + (!state.isAdmin?'<span class="rg-video-watermark" aria-hidden="true">RICHGO · '+esc(state.profile?.full_name||"CREATOR")+'</span>':'')+'</div>';
+function playerMarkup(video, signedUrl, cleanPreview=false) {
+  if (video.media_type === "image" && signedUrl) return '<div class="protected-image-stage"><img class="protected-image" src="' + esc(signedUrl) + '" alt="' + esc(video.title) + '">'+(!cleanPreview?'<span class="media-watermark">RICHGO · '+esc(state.profile && state.profile.full_name || "CREATOR")+'</span>':'')+'</div>';
+  if (signedUrl) return '<div class="rg-video-stage"><video class="video-player" src="' + esc(signedUrl) + '" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>' + (!state.isAdmin&&!cleanPreview?'<span class="rg-video-watermark" aria-hidden="true">RICHGO · '+esc(state.profile?.full_name||"CREATOR")+'</span>':'')+'</div>';
   if (video.external_video_url) {
     const embed = embedUrl(video.external_video_url);
     if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
@@ -1069,8 +1077,7 @@ function clearSubmissionPreview(form) {
     preview.innerHTML = "";
     preview.hidden = true;
   }
-  const submit = formSubmitButton(form);
-  if (submit) submit.disabled = true;
+  setRecreationSelected(form,false);
 }
 function handleSubmissionFileInput(input) {
   const form = input.closest("#submission-form");
@@ -1100,11 +1107,9 @@ function handleSubmissionFileInput(input) {
   state.submissionPreviewUrl = URL.createObjectURL(file);
   preview.innerHTML =
     '<div class="selected-video-player"><video src="' + esc(state.submissionPreviewUrl) + '" controls playsinline preload="metadata"></video></div>' +
-    '<div class="selected-video-meta"><div><strong>' + esc(file.name) + '</strong><span>' + esc(formatFileSize(file.size)) + ' · Ready to submit</span></div>' +
-    '<button class="text-button selected-video-remove" type="button" data-action="remove-submission-video">Remove</button></div>';
+    '<button class="rg-recreate-remove" type="button" data-action="remove-submission-video" aria-label="Remove selected video">×</button><small class="rg-recreation-ready">Ready to submit · '+esc(formatFileSize(file.size))+'</small>';
   preview.hidden = false;
-  const submit = formSubmitButton(form);
-  if (submit) submit.disabled = false;
+  setRecreationSelected(form,true);
 }
 
 async function openVideoModal(id,showUpload=false) {
@@ -1420,7 +1425,7 @@ async function openSubmissionModal(id) {
     (item.media_type === "image" ? '<img class="protected-image" src="' + esc(url) + '" alt="Creator image submission">' :
     '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload" playsinline preload="metadata"></video>');
   const adminActions = state.isAdmin && url ? '<div class="admin-modal-tools"><a class="btn btn-soft btn-small" href="' + esc(url) + '" download="richgo-submission">Download</a><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
-  modal('<span class="eyebrow">SUBMISSION DETAILS</span><h2>' + esc(video ? video.title : "Creator submission") + '</h2>' +
+  modal('<span class="eyebrow">SUBMISSION DETAILS</span><h2>' + esc(submissionDisplayTitle(item,video,profile?.full_name)) + '</h2>' +
     '<div class="modal-player protected-media">' + preview + '</div>' + adminActions +
     '<div class="task-detail-grid"><div><span class="detail-label">CREATOR</span><strong>' + esc(profile && profile.full_name || "You") + '</strong></div><div><span class="detail-label">SUBMITTED</span><strong>' + esc(dateText(item.created_at)) + '</strong></div></div>' +
     '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p><h3>Review status</h3>' + statusBadge(item.status) +
@@ -1437,7 +1442,7 @@ function openReviewModal(id) {
     '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload" playsinline preload="metadata"></video>');
   const adminActions = url ? '<div class="admin-modal-tools"><a class="btn btn-soft btn-small" href="' + esc(url) + '" download="richgo-creator-submission">Download</a><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
   modal('<span class="eyebrow">ADMIN REVIEW</span><h2>Review creator submission</h2>' +
-    '<div class="review-context"><strong>' + esc(video ? video.title : "Reference task") + '</strong><span>Submitted by ' + esc(profile && profile.full_name || shortId(item.user_id)) + ' · ' + esc(dateText(item.created_at)) + '</span></div>' +
+    '<div class="review-context"><strong>' + esc(submissionDisplayTitle(item,video,profile?.full_name)) + '</strong><span>Submitted by ' + esc(profile && profile.full_name || shortId(item.user_id)) + ' · ' + esc(dateText(item.created_at)) + '</span></div>' +
     '<div class="modal-player protected-media">' + preview + '</div>' + adminActions +
     '<div class="task-description"><h3>Creator note</h3><p>' + esc(item.note || "No note added.") + '</p><p><strong>Requested reward:</strong> ' + money(item.requested_reward_amount || (video && video.reward_amount) || 0, video && video.currency || "USD") + '</p></div>' +
     '<form id="review-form" class="form-stack" data-submission-id="' + esc(id) + '">' +
@@ -1969,8 +1974,8 @@ async function createSubmission(form) {
   if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
   if (isImage ? !["image/png","image/jpeg","image/webp"].includes(file.type) : !getVideoMimeType(file)) throw new Error(isImage ? "Use a PNG, JPG or WebP image." : "Use an MP4, WebM or MOV video.");
   if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Image must be 10 MB or smaller." : "The selected video is larger than the 1 GB upload limit.");
-  const proposedReward = Number(data.get("requested_reward_amount"));
-  if (!Number.isFinite(proposedReward) || proposedReward < 0 || proposedReward > 1000) throw new Error("Choose a proposed reward between 0 and 1000 USD.");
+  const proposedReward = Number(video.reward_amount);
+  if (!Number.isFinite(proposedReward) || proposedReward <= 0 || proposedReward > 1000) throw new Error("This reward is unavailable.");
   setBusy(form, true, "Uploading submission…");
   const ext=isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:({"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"})[getVideoMimeType(file)]||"mp4";
   const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
@@ -1983,7 +1988,7 @@ async function createSubmission(form) {
       submitted_path: path,
       requested_reward_amount: Number(video.reward_amount || 0),
       media_type: isImage ? "image" : "video",
-      note: ["Title: "+String(data.get("submission_title") || (video.title+" — Recreation")).trim(),(String(data.get("submission_description") || "").trim() ? "Description: "+String(data.get("submission_description")).trim() : "")].filter(Boolean).join("\n\n")
+      note: "Title: "+recreationTitle(video,state.profile?.full_name)
     });
     if (insert.error) {
       await supabase.storage.from("submissions").remove([path]);
@@ -2423,6 +2428,8 @@ async function dispatchAction(button) {
     const form=button.closest("#submission-form"); const input=form&&form.querySelector("#submission-image-input"); if(input) input.click();
   } else if (action === "show-recreation-upload") {
     showRecreationUpload();
+  } else if (action === "pick-recreation-media") {
+    pickRecreationMedia();
   } else if (action === "detail-back") {
     if(history.state&&history.state.richgoRoute)history.back();
     else{state.detailVideoId="";state.page=state.detailReturnPage||"videos";render();}
@@ -2489,11 +2496,11 @@ root.addEventListener("change", function (event) {if(event.target.matches('#prof
   if (event.target.matches("#submission-image-input")) {
     const form=event.target.closest("#submission-form"), file=event.target.files&&event.target.files[0], submit=form&&formSubmitButton(form);
     if(!form||!file)return;
-    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024){event.target.value="";toast("Choose a JPG, PNG or WebP image up to 10 MB.","error");if(submit)submit.disabled=true;return;}
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<=0||file.size>10*1024*1024){event.target.value="";toast("Choose a JPG, PNG or WebP image up to 10 MB.","error");if(submit)submit.disabled=true;return;}
     clearSubmissionPreview(form);
     const preview=form.querySelector('[data-role="submission-preview"]');
-    if(preview){state.submissionPreviewUrl=URL.createObjectURL(file);preview.innerHTML='<div class="selected-video-player"><img src="'+esc(state.submissionPreviewUrl)+'" alt="Selected image preview" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px"></div><div class="selected-video-meta"><div><strong>'+esc(file.name)+'</strong><span>'+esc(formatFileSize(file.size))+' · Ready to submit</span></div><button class="text-button selected-video-remove" type="button" data-action="remove-submission-video">Remove</button></div>';preview.hidden=false;}
-    if(submit)submit.disabled=false;
+    if(preview){state.submissionPreviewUrl=URL.createObjectURL(file);preview.innerHTML='<div class="selected-video-player"><img src="'+esc(state.submissionPreviewUrl)+'" alt="Selected image preview"></div><button class="rg-recreate-remove" type="button" data-action="remove-submission-video" aria-label="Remove selected photo">×</button><small class="rg-recreation-ready">Ready to submit · '+esc(formatFileSize(file.size))+'</small>';preview.hidden=false;}
+    setRecreationSelected(form,true);
   }
   if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
     handleSubmissionFileInput(event.target);

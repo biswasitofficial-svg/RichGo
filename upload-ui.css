@@ -303,3 +303,41 @@
 #app .recreate-swipe-modal .rg-home-task-stats span{display:inline-flex;align-items:center;gap:4px}
 #app .recreate-swipe-modal .rg-home-task-stats svg{width:13px;height:13px}
 #app .recreate-swipe-modal .rg-swipe-view-only{grid-template-columns:minmax(0,1fr)!important}
+
+/* Clean recreation details and the two-step media-only upload */
+#app .rg-detail-v2 .rg-detail-scroll{padding:16px 16px 18px!important}
+#app .rg-detail-v2 .creator-detail-media{border-radius:0!important;box-shadow:none!important}
+#app .rg-detail-v2 .creator-detail-media.is-image{height:clamp(120px,42dvh,450px)}
+#app .rg-detail-v2 .creator-detail-heading h1{font-size:clamp(21px,4.6vw,27px);font-weight:780;line-height:1.25;letter-spacing:-.035em}
+#app .rg-detail-v2 .creator-detail-heading small{font-size:12px!important;color:#9a9a9f!important;margin-top:6px}
+#app .rg-detail-v2 .rg-detail-description{font-size:14px!important;color:#c3c3c7;margin:5px 0 15px!important;line-height:1.55}
+#app .rg-how-to{margin:8px 0 0!important;border:0!important;border-radius:11px;background:transparent!important}
+#app .rg-how-to summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;color:#f0f0f2;padding:12px 2px;min-height:44px;font-size:14px;font-weight:700}
+#app .rg-how-to summary::-webkit-details-marker{display:none}
+#app .rg-how-to summary>span{flex:1}
+#app .rg-how-to summary svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .rg-how-to summary>svg:last-child{color:#9a9a9f}
+#app .rg-how-to[open] summary>svg:last-child{transform:rotate(90deg)}
+#app .rg-how-to-body{padding:0 2px 10px;color:#c2c2c7;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#app .rg-how-to-body p{white-space:pre-wrap;margin:4px 0 10px}
+#app .rg-how-to-body ol{padding-left:20px;margin:6px 0 10px}
+#app .rg-how-to-body small{display:block;color:#96969c;font-size:12px}
+#app .rg-free-detail{font-size:13px;color:#aaa}
+#app .rg-detail-v2 .rg-recreate-picker{display:grid;gap:8px}
+#app .rg-detail-v2 .rg-recreate-choose{display:grid;gap:8px}
+#app .rg-detail-v2 .creator-detail-upload-main{min-height:98px!important;padding:12px!important;border:1px dashed #57545b!important;border-radius:12px!important;display:grid!important;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;text-align:left;align-content:center;background:#1c1c20!important}
+#app .rg-detail-v2 .creator-detail-upload-icon{grid-row:1/3;width:40px!important;height:40px!important;margin:0}
+#app .rg-detail-v2 .creator-detail-upload-main strong{font-size:15px;font-weight:750;align-self:end;text-align:left}
+#app .rg-detail-v2 .creator-detail-upload-main small{font-size:11px;color:#a9a9ae;align-self:start;text-align:left}
+#app .rg-detail-v2 .creator-detail-camera-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:auto;font-size:12px}
+#app .rg-detail-v2 .creator-detail-camera-link .icon{width:17px;height:17px}
+#app .rg-detail-v2 .selected-video{position:relative;display:grid;gap:8px;padding:0;background:transparent!important;border:0!important}
+#app .rg-detail-v2 .selected-video-player{border-radius:12px;overflow:hidden;background:#080808;display:grid;place-items:center}
+#app .rg-detail-v2 .selected-video-player :is(video,img){width:100%;max-height:27dvh;object-fit:contain;border-radius:0!important}
+#app .rg-detail-v2 .rg-recreate-remove{position:absolute;right:7px;top:7px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:#080808d9;color:#fff;font-size:23px;z-index:2}
+#app .rg-detail-v2 .rg-recreation-ready{font-size:11px;color:#a8a8b0;text-align:center}
+#app .rg-detail-v2 .rg-detail-footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#121212;box-shadow:none!important}
+#app .rg-detail-v2 .rg-detail-footer .creator-detail-submit:not(:disabled){opacity:1!important;color:#fff!important}
+#app .rg-detail-v2 .rg-detail-footer .creator-detail-submit{white-space:normal;font-size:15px!important;min-height:48px}
+#app .rg-detail-v2 .rg-detail-scroll>:not(form)[hidden],#app .rg-detail-v2 :is(.rg-recreate-choose,.selected-video,.creator-detail-submit)[hidden]{display:none!important}
+#app .rg-detail-v2:has(form.rg-upload-busy) .rg-detail-intro{display:none!important}
