@@ -65,7 +65,7 @@ const state = {
   submissionUrls: {},
   submissionPreviewUrl: "",
   search: "",
-  loading: false,
+  loading: false,feedStatus:"idle",partnerCreators:[],partnersReady:false,walletReturnPage:"videos",
   usdWalletReady: false,
   walletCurrency: "USD",
   feedFilter: "all",
@@ -80,7 +80,7 @@ const state = {
 
 const RICHGO_ROUTE_KEY = "richgo-current-route-v1";
 function getAppRoute() {
-  return {page:state.page||(state.isAdmin?"overview":"videos"),detailVideoId:state.detailVideoId||"",profileTab:state.profileTab||"videos",publicCreatorId:state.publicCreatorId||"",activeThreadId:state.activeThreadId||"",inboxListOnly:!!state.inboxListOnly};
+  return {page:state.page||(state.isAdmin?"overview":"videos"),detailVideoId:state.detailVideoId||"",profileTab:state.profileTab||"videos",publicCreatorId:state.publicCreatorId||"",activeThreadId:state.activeThreadId||"",inboxListOnly:!!state.inboxListOnly,walletReturnPage:state.walletReturnPage||"videos"};
 }
 function saveAppRoute() {
   if(!state.user||state.authMode==="reset")return;
@@ -99,7 +99,7 @@ function restoreAppRoute(route) {
   state.profileTab=route.profileTab||state.profileTab;
   state.publicCreatorId=route.publicCreatorId||"";
   state.activeThreadId=route.activeThreadId||"";
-  state.inboxListOnly=!!route.inboxListOnly;
+  state.inboxListOnly=!!route.inboxListOnly;state.walletReturnPage=route.walletReturnPage||"videos";
   state.detailVideoId=route.detailVideoId&&state.videos.some(function(v){return v.id===route.detailVideoId;})?route.detailVideoId:"";
 }
 function restoreSavedAppRoute() {
@@ -143,14 +143,7 @@ const sum = function (items, predicate) {
     return total + Number(item.amount || 0);
   }, 0);
 };
-const balance = function () {
-  const currency = state.walletCurrency || "USD";
-  const earned = sum(state.earnings, function (item) { return item.status === "available" && (item.currency || "USD") === currency; });
-  const reserved = sum(state.withdrawals, function (item) {
-    return ["pending", "processing", "paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");
-  });
-  return Math.max(0, earned-reserved-(currency==="USD"?sum(state.walletAdjustments||[],x=>x.user_id===state.user?.id&&x.kind==="debit"):0));
-};
+const balance = function () {return myWalletBalance();};
 const toast = function (message, kind) {
   const region = root.querySelector(".toast-region");
   if (!region) return;
@@ -385,6 +378,8 @@ function pageHeading(title, subtitle, action) {
   return '<div class="page-heading"><div><h1>' + title + '</h1></div>' + (action || '') + '</div>';
 }
 function shellMarkup() {
+  if(state.page==="wallet")return '<div class="app-frame rg-wallet-frame"><main class="rg-wallet-main">'+renderWalletPage()+'</main><div id="modal-root"></div><div class="toast-region"></div></div>';
+  if(state.page==="public-creator")return '<div class="app-frame rg-public-frame"><main class="main-container">'+renderPublicCreatorPage()+'</main><div id="modal-root"></div><div class="toast-region"></div></div>';
   const nav = navItem("videos", "Home", "house") +
     navItem("leaderboard", "Discover", "crown") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + dockIcon("plus") + '</button>' +
@@ -516,8 +511,11 @@ function renderForYouFeed(items) {
   }
   return '<div class="for-you-feed">' + sections.join("") + '</div>';
 }
+function renderFeedLoading(){return '<section class="rg-feed-loading" role="status"><div class="rg-feed-skeleton"><div></div><span></span><span></span></div><div class="rg-feed-skeleton"><div></div><span></span><span></span></div><small>Loading your feed…</small></section>';}
 function renderVideoGrid() {
-  const query = state.search.trim().toLowerCase();
+ if(!state.videos.length&&["idle","loading"].includes(state.feedStatus))return renderFeedLoading();
+ if(!state.videos.length&&state.feedStatus==="error")return emptyState("Could not load your feed","Check your connection and try again.",'<button class="btn btn-primary" data-action="refresh">Retry</button>',"video");
+ const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
     return (state.isAdmin || video.status === "published") && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
   });
@@ -529,7 +527,8 @@ function renderVideoGrid() {
   return '<div class="rich-filtered-feed ' + (state.feedMedia === 'image' ? 'rich-filtered-photos' : '') + '">' + items.map(homeFeedCard).join("") + '</div>';
 }
 function adminStat(label,value,detail,glyph,page,filter=""){return '<button type="button" class="stat-card rg-click-stat" data-action="admin-dashboard-link" data-page="'+page+'" data-filter="'+filter+'"><div class="stat-top"><span>'+esc(label)+'</span><span class="stat-icon">'+icon(glyph)+'</span></div><strong>'+esc(value)+'</strong><small>'+esc(detail)+'</small></button>';}
-function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"),kind=state.adminPublishedTab||"video",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=kind==="image"?photos:videos;return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-admin-published-tabs"><button data-action="admin-published-tab" data-kind="video" class="'+(kind==="video"?"active":"")+'">Videos · '+videos.length+'</button><button data-action="admin-published-tab" data-kind="image" class="'+(kind==="image"?"active":"")+'">Photos · '+photos.length+'</button></div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row"><button class="rg-admin-post-thumb" data-action="open-video" data-id="'+esc(v.id)+'">'+referenceProfileThumb(v)+'</button><div class="rg-admin-post-info"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions">'+(v.storage_path?'<button class="rg-admin-download" data-action="admin-download-media" data-id="'+esc(v.id)+'">Download</button>':'')+'<button data-action="edit-reference" data-id="'+esc(v.id)+'">Edit</button><button data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published">Archive</button><button data-action="admin-delete-post" data-id="'+esc(v.id)+'">Delete</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
+function adminActionGlyph(name){const paths={Download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',Edit:'<path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>',Archive:'<path d="M4 4h16v4H4zM6 8v12h12V8M9 12h6"/>',Delete:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';}
+function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"),kind=state.adminPublishedTab||"video",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=kind==="image"?photos:videos;return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-admin-published-tabs"><button data-action="admin-published-tab" data-kind="video" class="'+(kind==="video"?"active":"")+'">Videos · '+videos.length+'</button><button data-action="admin-published-tab" data-kind="image" class="'+(kind==="image"?"active":"")+'">Photos · '+photos.length+'</button></div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row"><button class="rg-admin-post-thumb" data-action="open-video" data-id="'+esc(v.id)+'">'+referenceProfileThumb(v)+'</button><div class="rg-admin-post-info"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions">'+(v.storage_path?'<button type="button" data-action="admin-download-media" data-id="'+esc(v.id)+'" class="rg-admin-download" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button>':'')+'<button type="button" data-action="edit-reference" data-id="'+esc(v.id)+'"  aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button><button type="button" data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published" aria-label="Archive" title="Archive">'+adminActionGlyph("Archive")+'</button><button type="button" data-action="admin-delete-post" data-id="'+esc(v.id)+'"  aria-label="Delete" title="Delete">'+adminActionGlyph("Delete")+'</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
 async function adminDeletePost(button){if(!state.isAdmin)return;const v=state.videos.find(v=>v.id===button.dataset.id);if(!v)return;if(v.source_submission_id||state.submissions.some(s=>s.video_id===v.id)){toast("This post has recreation history. Archive instead.","info");return;}if(!confirm("Permanently remove this unused post?"))return;button.disabled=true;try{const r=await supabase.from("reference_videos").delete().eq("id",v.id).select("id").single();if(r.error||!r.data)throw r.error||new Error("Deletion not confirmed.");await loadData();toast("Post removed from catalog.","success");}catch(e){toast(e.message||"Archive instead.","error");button.disabled=false;}}
 function renderOverview() {
   if (state.isAdmin) {
@@ -705,21 +704,16 @@ function renderNotificationsPage() {
   return pageHeading("Notifications","")+adminForm+'<section class="section-block">'+list+'</section>';
 }
 
-function renderWalletPage() {
-  const currency = state.walletCurrency || "USD";
-  if(!state.usdWalletReady||!state.walletAdjustmentsReady)return '<div class="wallet-page">'+pageHeading("Wallet","")+emptyState("Wallet is temporarily unavailable","Your balance could not be verified. Refresh before making a withdrawal.",'<button class="btn btn-primary" data-action="refresh">Refresh wallet</button>',"wallet")+'</div>';
-  const debitRows=(state.walletAdjustments||[]).filter(x=>x.user_id===state.user.id&&x.kind==="debit").map(x=>'<article class="wallet-earning-row"><span class="wallet-earning-icon">'+icon("wallet")+'</span><span class="wallet-earning-copy"><strong>'+esc("Wallet adjustment: "+x.reason)+'</strong></span><strong class="wallet-earning-amount">−'+money(x.amount,"USD")+'</strong></article>').join("");
-  const earningRows = state.earnings.filter(function (item) { return item.user_id === state.user.id; }).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }).map(function (item) {
-    const source = item.description || "Creator reward";
-    const status = item.status === "available" ? "Added to wallet" : item.claim_required&&item.status==="pending"?"Ready to claim":(item.status || "Pending");
-    return '<article class="wallet-earning-row"><span class="wallet-earning-icon">' + icon("play-circle") + '</span><span class="wallet-earning-copy"><strong>' + esc(source) + '</strong><small>' + esc(dateText(item.created_at)) + ' · ' + esc(status) + '</small></span><strong class="wallet-earning-amount">+' + money(item.amount, item.currency || currency) + '</strong></article>';
-  }).join("");
-  return '<div class="wallet-page">' + pageHeading("Wallet", "") +
-    '<section class="wallet-card-wrap"><div class="wallet-card"><div class="wallet-card-top"><span class="wallet-card-brand"><img src="/assets/mark.svg" alt="RichGo logo"><span>RichGo</span></span><span class="wallet-card-contactless">' + icon("wifi") + '</span></div><div class="wallet-card-chip"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="wallet-card-label">TOTAL AVAILABLE BALANCE</div><strong class="wallet-card-balance">' + money(balance(), currency) + '</strong><div class="wallet-card-bottom"><span>CREATOR WALLET</span><span>' + esc(currency) + '</span></div></div></section>' +
-    '<section class="wallet-history"><div class="wallet-history-heading"><div><h2>Wallet history</h2><p>Your approved creator earnings</p></div></div>' +
-    ((earningRows||debitRows) ? '<div class="wallet-earning-list">' + debitRows+earningRows + '</div>' : emptyState("Build your wallet",rewardOpportunity(),paidTaskCTA("Earn your first reward"),"wallet")) +
-    '</section><section class="rg-withdrawal-options"><h2>Withdraw</h2><p>Claim approved rewards to build your available balance. Manual review usually takes up to 24 hours.</p><div class="rg-wallet-methods"><span>bKash · Bangladesh</span><span>Payoneer</span><span>SWIFT</span></div><p>bKash: fixed RichGo rate $1 = ৳100, 5% RichGo processing fee.</p><form id="withdrawal-amount-form" class="form-stack"><label>Amount (USD)<input name="amount" type="number" min=".01" max="'+balance().toFixed(2)+'" step=".01" placeholder="Enter amount" required></label><button type="button" class="text-button" data-action="withdrawal-max">Use maximum</button><button type="submit" class="btn btn-primary btn-full" '+(balance()<=0||!state.usdWalletReady||!state.walletAdjustmentsReady?"disabled":"")+'>Withdraw</button></form></section>'+walletWithdrawalHistory()+'</div>';
+function roundBack(action,page=""){return '<button class="rg-round-back" type="button" data-action="'+action+'" '+(page?'data-page="'+page+'"':'')+' aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>';}
+function walletBottom(disabled){return '<footer class="rg-wallet-bottom"><button type="submit" form="withdrawal-amount-form" class="btn btn-primary btn-full" '+(disabled?'disabled':'')+'>Withdraw</button></footer>';}
+function renderWalletPage(){
+ const currency=state.walletCurrency||"USD",ready=state.usdWalletReady&&state.walletAdjustmentsReady;
+ if(!ready)return '<div class="wallet-page"><header class="rg-wallet-toolbar">'+roundBack("wallet-back")+'</header>'+(state.loading?'<p class="rg-wallet-loading" role="status">Loading wallet…</p>':emptyState("Wallet unavailable","Your balance could not be verified.",'<button class="btn btn-primary" data-action="refresh">Refresh wallet</button>',"wallet"))+walletBottom(true)+'</div>';
+ const rows=ownRows(state.earnings,"user_id").map(x=>'<article class="wallet-earning-row"><span class="wallet-earning-copy"><strong>'+esc(x.description||"Creator reward")+'</strong><small>'+esc(dateText(x.created_at))+' · '+esc(x.status==="available"?"Added to wallet":x.status)+'</small></span><strong class="wallet-earning-amount">'+money(x.amount,x.currency||currency)+'</strong></article>').join("");
+ const debits=ownRows(state.walletAdjustments||[],"user_id").filter(x=>x.kind==="debit").map(x=>'<article class="wallet-earning-row"><span class="wallet-earning-copy"><strong>'+esc(x.reason||"Wallet adjustment")+'</strong></span><strong class="wallet-earning-amount">−'+money(x.amount,"USD")+'</strong></article>').join("");
+ return '<div class="wallet-page"><header class="rg-wallet-toolbar">'+roundBack("wallet-back")+'</header><section class="rg-modern-wallet-card"><div class="rg-wallet-card-brand"><img src="/assets/mark.svg" alt=""><span>RichGo</span><span class="rg-wallet-currency">'+esc(currency)+'</span></div><div class="rg-wallet-amount"><span>Total available balance</span><strong>'+money(balance(),currency)+'</strong></div><span class="rg-wallet-card-caption">Creator wallet</span></section><section class="rg-wallet-amount-entry"><form id="withdrawal-amount-form" class="form-stack"><label>Amount (USD)<div class="rg-wallet-amount-field"><span>$</span><input name="amount" type="number" inputmode="decimal" min=".01" max="'+balance().toFixed(2)+'" step=".01" placeholder="0.00" required></div></label></form><p>Claim approved rewards to build your available balance. Manual review usually takes up to 24 hours.</p></section><section class="wallet-history"><h2>Wallet history</h2>'+(rows||debits?'<div class="wallet-earning-list">'+debits+rows+'</div>':'<p class="rg-wallet-empty-copy">No wallet transactions yet.</p>')+'</section>'+walletWithdrawalHistory()+walletBottom(balance()<=0)+'</div>';
 }
+
 function renderAdminWithdrawals() {
   if (!state.withdrawals.length) return emptyState("Withdrawal queue is clear", "New creator withdrawal requests appear here.",'',"wallet");
   const rows = state.withdrawals.map(function (item) {
@@ -905,44 +899,27 @@ async function saveCreatorHighlight(form){
  const data={featured_position:position,reported_followers:followers,reported_earnings_usd:earned},exists=state.creatorHighlights.some(h=>h.user_id===uid);
  setBusy(form,true,"Saving…");try{const r=exists?await supabase.from("richgo_creator_highlights").update(data).eq("user_id",uid).select("user_id").single():await supabase.from("richgo_creator_highlights").insert({user_id:uid,...data}).select("user_id").single();if(r.error||!r.data)throw r.error||new Error("Save not confirmed.");closeModal();await loadData();toast("Creator highlight saved.","success");}finally{setBusy(form,false);}
 }
-function renderLeaderboardPage() {
-  const selfId=state.user&&state.user.id;
-  const members=(state.leaderboard||[]).filter(x=>!x.isDemo).sort((a,b)=>Number(b.total_earned||0)-Number(a.total_earned||0)).slice(0,100);
-  const rankFor=member=>1+members.filter(m=>Number(m.total_earned||0)>Number(member.total_earned||0)).length;
-  const yourRank=myRank();
-  const self=members.find(m=>m.creator_id===selfId);
-  function profileLink(member,html,extra){
-    return '<button type="button" class="rg-rank-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'" aria-label="View '+esc(member.display_name||"Creator")+' profile">'+html+'</button>';
-  }
-  function creatorRow(member){
-    const own=member.creator_id===selfId;
-    const following=(state.followingIds||[]).includes(member.creator_id);
-    return '<article class="rg-rank-row'+(own?' is-self':'')+'">'+
-      '<span class="rg-rank-position" aria-label="Rank '+rankFor(member)+'">#'+rankFor(member)+'</span>'+
-      profileLink(member,creatorAvatarMarkup(member,"rg-rank-avatar"),'avatar-link')+
-      '<div class="rg-rank-person">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
-      '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved</small></div>'+
-      '<div class="rg-rank-actions"><strong class="rg-rank-amount">'+money(member.total_earned,"USD")+'</strong>'+
-      (own?'<span class="rg-rank-you">You</span>':'<button type="button" class="rg-rank-follow '+(following?'is-following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'" aria-pressed="'+following+'">'+(following?'Following':'Follow')+'</button>')+'</div></article>';
-  }
-  const top=members.slice(0,3);
-  const podium=top.map(function(member,i){return '<article class="rg-podium-card place-'+(i+1)+'">'+
-    '<span class="rg-podium-medal">#'+rankFor(member)+'</span>'+
-    profileLink(member,creatorAvatarMarkup(member,"rg-podium-avatar"),'avatar-link')+
-    '<strong>'+esc(member.display_name||"Creator")+'</strong><span class="rg-rank-amount">'+money(member.total_earned,"USD")+'</span></article>';}).join("");
-  return '<section class="rg-rewards-page"><header class="rg-rewards-title rg-rewards-title-with-action"><div><h1>Rewards</h1><p>Top creators ranked by approved earnings.</p></div>'+(state.isAdmin&&state.highlightsReady?'<button type="button" class="rg-rewards-add" data-action="edit-creator-highlight" aria-label="Add creator highlight">'+dockIcon("plus")+'</button>':'')+'</header>'+renderCreatorHighlights()+
-    '<section class="rg-your-rank" aria-label="Your current rank"><div class="rg-rank-icon">'+dockIcon("crown")+'</div><div class="rg-your-rank-copy"><small>Your rank</small><strong>'+(yourRank?'#'+yourRank:'Not ranked yet')+'</strong></div>'+
-    (self?'<strong class="rg-rank-amount">'+money(self.total_earned,"USD")+'</strong>':'')+'</section>'+
-    (top.length?'<section class="rg-reward-section"><div class="rg-reward-heading"><h2>Top creators</h2><span>Top '+top.length+'</span></div><div class="rg-podium count-'+top.length+'">'+podium+'</div></section>'+
-    '<section class="rg-reward-section"><div class="rg-reward-heading"><h2>Leaderboard</h2><span>'+members.length+' creators</span></div><div class="rg-rank-list">'+members.map(creatorRow).join("")+'</div></section>':
-    '<div class="rg-reward-empty"><span class="rg-rank-icon">'+dockIcon("crown")+'</span><h2>Your creator journey starts here</h2><p>Complete a paid recreation, claim the approved reward and climb the leaderboard.</p><button class="rg-rank-follow" data-action="explore-paid-tasks">Explore tasks</button></div>')+'</section>';
+function rankedRichGoCreators(){return (state.leaderboard||[]).filter(x=>!x.isDemo&&x.creator_id).slice().sort((x,y)=>Number(y.total_earned||0)-Number(x.total_earned||0)||Number(y.follower_count||0)-Number(x.follower_count||0)||String(x.joined_at||"").localeCompare(String(y.joined_at||""))||String(x.creator_id).localeCompare(String(y.creator_id)));}
+function unitedLeaderboard(){const list=rankedRichGoCreators().map(x=>({...x,partner:false})),externals=(state.partnerCreators||[]).slice().sort((x,y)=>Number(x.position)-Number(y.position)||String(x.id).localeCompare(String(y.id)));let prev=-1;for(const p of externals){const slot=Math.min(list.length,Math.max(prev+1,Number(p.position||1)-1));list.splice(slot,0,{...p,partner:true,creator_id:"partner:"+p.id});prev=slot;}return list;}
+function openPartnerCreator(id=""){if(!state.isAdmin||!state.partnersReady)return;const p=state.partnerCreators.find(x=>x.id===id);modal('<h2>'+(p?"Edit partner creator":"Add partner creator")+'</h2><form id="partner-creator-form" class="form-stack" data-id="'+esc(id)+'"><label>Pick a name<input name="display_name" maxlength="80" required placeholder="Creator name" value="'+esc(p?.display_name||"")+'"></label><label>Source app<input name="source_app" maxlength="80" required placeholder="Partner application" value="'+esc(p?.source_app||"")+'"></label><div class="form-two"><label>Position<input name="position" type="number" min="1" max="1000000" required value="'+(p?.position||1)+'"></label><label>Followers<input name="follower_count" type="number" min="0" max="1000000000" step="1" required value="'+(p?.follower_count||0)+'"></label></div><label>Earnings (USD)<input name="total_earned" type="number" min="0" max="1000000000" step=".01" required value="'+(p?.total_earned||0)+'"></label><label class="rg-exclusive-checkbox"><input type="checkbox" name="confirmed" required><span>These figures match actual partner-app records.</span></label><button type="submit" class="btn btn-primary btn-full">Save</button>'+(p?'<button type="button" class="btn btn-soft" data-action="remove-partner-creator" data-id="'+esc(id)+'">Remove</button>':'')+'</form>',true,true);}
+async function savePartnerCreator(form){if(!state.isAdmin||!state.partnersReady)throw Error("Admin access required.");const d=new FormData(form),id=form.dataset.id,p={display_name:String(d.get("display_name")||"").trim(),source_app:String(d.get("source_app")||"").trim(),position:Number(d.get("position")),follower_count:Number(d.get("follower_count")),total_earned:Number(d.get("total_earned")),updated_at:new Date().toISOString()};if(!p.display_name||!p.source_app||!d.get("confirmed")||!Number.isInteger(p.position)||p.position<1||p.position>1000000||!Number.isInteger(p.follower_count)||p.follower_count<0||p.follower_count>1e9||!Number.isFinite(p.total_earned)||p.total_earned<0||p.total_earned>1e9||Math.abs(p.total_earned*100-Math.round(p.total_earned*100))>1e-6)throw Error("Enter valid, supported partner figures.");setBusy(form,true,"Saving…");try{const r=id?await supabase.from("richgo_partner_creators").update(p).eq("id",id).select("*").single():await supabase.from("richgo_partner_creators").insert({...p,created_by:state.user.id}).select("*").single();if(r.error||!r.data)throw r.error||Error("Save failed.");state.partnerCreators=[...state.partnerCreators.filter(x=>x.id!==r.data.id),r.data];closeModal();render();toast("Partner creator saved.","success");}finally{setBusy(form,false);}}
+async function refreshRewardBoard(){if(!state.user||state.loading||state.page!=="leaderboard"||activeInteraction()||document.hidden)return;const id=state.user.id;const [real,partner]=await Promise.all([supabase.rpc("richgo_public_creators"),supabase.from("richgo_partner_creators").select("*").order("position",{ascending:true})]);if(state.user?.id!==id||state.page!=="leaderboard"||activeInteraction())return;let changed=false;if(!real.error&&JSON.stringify(state.leaderboard)!==JSON.stringify(real.data||[])){state.leaderboard=real.data||[];changed=true;}if(!partner.error){state.partnersReady=true;if(JSON.stringify(state.partnerCreators)!==JSON.stringify(partner.data||[])){state.partnerCreators=partner.data||[];changed=true;}}if(changed)render();}
+function renderLeaderboardPage(){
+ const list=unitedLeaderboard(),selfId=state.user?.id,rank=new Map(list.map((x,i)=>[x.creator_id,i+1])),own=list.find(x=>x.creator_id===selfId),top=list.slice(0,3);
+ function profile(m,html){return m.partner?'<span class="rg-rank-profile">'+html+'</span>':'<button class="rg-rank-profile" data-action="open-creator-profile" data-creator-id="'+esc(m.creator_id)+'" aria-label="View '+esc(m.display_name)+' profile">'+html+'</button>';}
+ function source(m){return m.partner?'<small class="rg-partner-label">'+esc(m.source_app)+' · Partner app</small>':'';}
+ function follow(m){if(m.partner)return state.isAdmin?'<button class="rg-rank-follow" data-action="edit-partner-creator" data-id="'+esc(m.id)+'">Edit</button><button class="rg-mini-remove" data-action="remove-partner-creator" data-id="'+esc(m.id)+'" aria-label="Remove partner creator">×</button>':'';if(m.creator_id===selfId)return '<span class="rg-rank-you">You</span>';const yes=(state.followingIds||[]).includes(m.creator_id);return '<button class="rg-rank-follow '+(yes?'is-following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(m.creator_id)+'" aria-pressed="'+yes+'">'+(yes?'Following':'Follow')+'</button>';}
+ const podium=top.map((m,i)=>'<article class="rg-podium-card place-'+(i+1)+'"><span class="rg-podium-medal">#'+(i+1)+'</span>'+profile(m,creatorAvatarMarkup(m,"rg-podium-avatar"))+'<strong>'+esc(m.display_name||"Creator")+'</strong>'+source(m)+'<span class="rg-rank-amount">'+money(m.total_earned,"USD")+'</span></article>').join("");
+ const rows=list.map((m,i)=>'<article class="rg-rank-row '+(m.creator_id===selfId?'is-self':'')+'"><span class="rg-rank-position">#'+(i+1)+'</span>'+profile(m,creatorAvatarMarkup(m,"rg-rank-avatar"))+'<div class="rg-rank-person">'+profile(m,'<strong>'+esc(m.display_name||"Creator")+'</strong>')+'<small>'+Number(m.follower_count||0).toLocaleString("en-US")+' followers</small>'+source(m)+'</div><div class="rg-rank-actions"><strong class="rg-rank-amount">'+money(m.total_earned,"USD")+'</strong>'+follow(m)+'</div></article>').join("");
+ return '<section class="rg-rewards-page"><header class="rg-rewards-title rg-rewards-title-with-action"><div><h1>Rewards</h1><p>RichGo and partner-app creator rankings.</p></div>'+(state.isAdmin&&state.partnersReady?'<button class="rg-rewards-add" data-action="edit-partner-creator" aria-label="Add partner creator">'+dockIcon("plus")+'</button>':'')+'</header><section class="rg-your-rank"><div class="rg-rank-icon">'+dockIcon("crown")+'</div><div class="rg-your-rank-copy"><small>Your rank</small><strong>'+(own?'#'+rank.get(selfId):'Not ranked yet')+'</strong></div>'+(own?'<strong class="rg-rank-amount">'+money(own.total_earned,"USD")+'</strong>':'')+'</section>'+(top.length?'<section class="rg-reward-section"><div class="rg-reward-heading"><h2>Top creators</h2><span>Top '+top.length+'</span></div><div class="rg-podium count-'+top.length+'">'+podium+'</div></section><section class="rg-reward-section"><div class="rg-reward-heading"><h2>Leaderboard</h2><span>'+list.length+' creators</span></div><div class="rg-rank-list">'+rows+'</div></section>':emptyState("Loading creators",state.loading?"Loading the leaderboard…":"No creator rankings yet.","","crown"))+'</section>';
 }
+
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
-  if(!member){state.page="leaderboard";return renderLeaderboardPage();}
+  if(!member){if(state.loading)return '<section class="public-creator-page"><header class="rg-wallet-toolbar">'+roundBack("navigate","leaderboard")+'</header><p class="rg-wallet-loading">Loading profile…</p></section>';state.page="leaderboard";return renderLeaderboardPage();}
   const isSelf=member.creator_id===state.user.id;
   const avatar=member.avatar_url?'<img src="'+esc(member.avatar_url)+'" alt="'+esc(member.display_name||"Creator")+'">':'<span>'+esc((member.display_name||"Creator").trim().charAt(0).toUpperCase())+'</span>';
-  return '<section class="public-creator-page"><button class="text-button" data-action="navigate" data-page="leaderboard">← Leaderboard</button><div class="public-creator-hero"><div class="public-creator-avatar">'+avatar+'</div><div><h1>'+esc(member.display_name||"Creator")+'</h1><p>RichGo creator'+(isSelf?' · You':'')+'</p></div></div><div class="public-creator-stats"><article><strong>'+money(member.total_earned,"USD")+'</strong><small>Total earned</small></article><article><strong>'+Number(member.follower_count||0).toLocaleString("en-US")+'</strong><small>Followers</small></article><article><strong>'+Number(member.approved_videos||0).toLocaleString("en-US")+'</strong><small>Approved videos</small></article></div>'+(isSelf?'':'<button class="btn btn-primary" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(state.followingIds.includes(member.creator_id)?'Following':'Follow creator')+'</button>')+'</section>';
+  return '<section class="public-creator-page"><header class="rg-wallet-toolbar">'+roundBack("navigate","leaderboard")+'</header><div class="public-creator-hero"><div class="public-creator-avatar">'+avatar+'</div><div><h1>'+esc(member.display_name||"Creator")+'</h1><p>RichGo creator'+(isSelf?' · You':'')+'</p></div></div><div class="public-creator-stats"><article><strong>'+money(member.total_earned,"USD")+'</strong><small>Total earned</small></article><article><strong>'+Number(member.follower_count||0).toLocaleString("en-US")+'</strong><small>Followers</small></article><article><strong>'+Number(member.approved_videos||0).toLocaleString("en-US")+'</strong><small>Approved videos</small></article></div>'+(isSelf?'':'<button class="btn btn-primary" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(state.followingIds.includes(member.creator_id)?'Following':'Follow creator')+'</button>')+'<article class="rg-profile-promo"><h3>Your creative journey starts here</h3><p>Choose a paid task, recreate it your own way and earn after approval.</p><button class="btn btn-primary" data-action="explore-paid-tasks">Explore paid tasks</button></article></section>';
 }
 function renderPageContent() {
   if (state.page === "overview") return renderOverview();
@@ -981,6 +958,7 @@ function render() {
   const nextRoute=getAppRoute();
   if(currentRoute&&JSON.stringify(currentRoute)!==JSON.stringify(nextRoute)) pushAppRoute(nextRoute);
   saveAppRoute();
+  if(state.pendingDetailRoute&&state.loading&&state.feedStatus!=="ready"){root.innerHTML='<main class="rg-wallet-loading" role="status">Loading post…</main>';return;}
   if (state.detailVideoId) { root.innerHTML = renderCreatorDetailPage(); return; }
   root.innerHTML = shellMarkup();
   if (state.page === "inbox") { const list=root.querySelector(".inbox-message-list"); if(list) list.scrollTop=list.scrollHeight; }
@@ -1299,13 +1277,8 @@ function openCreateMenuLegacy() {
       '<button class="create-menu-option" data-action="open-upload-image"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>JPG, PNG or WebP · image-only task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false, true);
   } else {
-    const available = state.videos.filter(function(v){return v.status === "published" && (v.media_type || "video") === "video" && hasPositiveReward(v) && !getVideoSubmission(v.id);}).slice(0,6);
-    modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Choose what to create</h2><p class="panel-intro">Photos and videos are separate post types, so your upload is categorized correctly from the start.</p>' +
-      '<div class="create-menu-list create-media-choices">' +
-      '<button class="create-menu-option" data-action="open-own-video-upload"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>Share an original video · MP4, WebM or MOV</small></span><span>›</span></button>' +
-      '<button class="create-menu-option" data-action="open-own-image-upload"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>Share an original photo · JPG, PNG or WebP</small></span><span>›</span></button>' +
-      '<button class="create-menu-option" data-action="browse-recreate"><span class="create-menu-icon">' + icon("refresh") + '</span><span><strong>Recreate a video</strong><small>Choose a video reference task</small></span><span>›</span></button></div>' +
-      (available.length ? '<div class="create-suggested-list"><span class="eyebrow">VIDEO TASKS TO RECREATE</span>' + available.map(function(v){return '<button class="create-menu-option" data-action="open-video" data-id="' + esc(v.id) + '"><span class="create-menu-icon">' + icon("play") + '</span><span><strong>' + esc(v.title) + '</strong><small>Reward ' + money(v.reward_amount, v.currency || "USD") + '</small></span><span>›</span></button>';}).join("") + '</div>' : emptyState("Your next idea awaits","Share your original media while new paid tasks become available.",paidTaskCTA())), false, true);
+  const item=(act,glyph,title,sub)=>'<button type="button" class="rg-create-choice" data-action="'+act+'"><span class="rg-create-choice-icon">'+icon(glyph)+'</span><span><strong>'+title+'</strong><small>'+sub+'</small></span><span class="rg-create-chevron">›</span></button>';
+  modal('<section class="rg-creator-studio"><h2>Creator Studio</h2><div class="rg-create-choices">'+item("open-own-video-upload","video","Upload video","Share your own video")+item("open-own-image-upload","image","Upload photo","Share your own photo")+item("browse-recreate","refresh","Recreate video","Find a paid video task")+'</div></section>',false,true);
   }
 }
 function openOwnUploadModal(mediaType) {
@@ -1588,14 +1561,22 @@ async function fetchRichGoRows(queryFactory,pageSize=250){
   const all=[];for(let from=0;;from+=pageSize){const result=await queryFactory().range(from,from+pageSize-1);if(result.error)return{data:null,error:result.error};const part=result.data||[];all.push(...part);if(part.length<pageSize)return{data:all,error:null};}
 }
 const stableCreated=(table,ascending=false)=>()=>supabase.from(table).select("*").order("created_at",{ascending}).order("id",{ascending});
+let feedLoadSequence=0;
+function activeInteraction(){return !!(state.detailVideoId||root.querySelector(".modal,[aria-busy=true]")||document.activeElement?.matches("input,textarea,select,[contenteditable=true]"));}
+async function loadFeedFirst(uid,seq){
+ let r;try{r=await fetchRichGoRows(stableCreated("reference_videos"));}catch(error){r={data:null,error};}
+ if(state.user?.id!==uid||seq!==feedLoadSequence)return r;
+ if(r.error)state.feedStatus="error";else{state.videos=r.data||[];const [sources,thumbs]=await Promise.all([signedMediaBatch("reference-videos",state.videos,"storage_path"),signedMediaBatch("thumbnails",state.videos,"thumbnail_path")]);if(state.user?.id!==uid||seq!==feedLoadSequence)return r;state.videoUrls=sources;state.thumbnailUrls=thumbs;state.feedStatus="ready";if(state.pendingDetailRoute){const id=state.pendingDetailRoute;state.pendingDetailRoute="";if(state.videos.some(v=>v.id===id)){state.detailVideoId=id;render();}}}
+ const grid=root.querySelector("#video-grid");if(grid&&state.page==="videos"&&!state.detailVideoId)grid.innerHTML=renderVideoGrid();return r;
+}
 async function loadData() {
-  if (!state.user) return;
-  state.loading = true;
+  if(!state.user)return;
+  const sequence=++feedLoadSequence;state.feedStatus="loading";state.loading=true;
   state.usdWalletReady=false;
   const loadingUser=state.user.id;
   render();
   const results = await Promise.all([
-    fetchRichGoRows(stableCreated("reference_videos")),
+    loadFeedFirst(loadingUser,sequence),
     fetchRichGoRows(stableCreated("submissions")),
     fetchRichGoRows(stableCreated("earnings")),
     fetchRichGoRows(stableCreated("withdrawal_requests")),
@@ -1605,8 +1586,8 @@ async function loadData() {
   results.forEach(function (result, index) {
     if (result.error) console.error("RichGo " + names[index] + " query:", result.error);
   });
-  if(state.user?.id!==loadingUser)return;
-  state.videos = results[0].error?(state.videos||[]):(results[0].data||[]); const metrics=await supabase.rpc("richgo_reference_task_metrics");state.taskMetrics=Object.fromEntries((metrics.error?[]:metrics.data||[]).map(x=>[x.video_id,x]));
+  if(state.user?.id!==loadingUser||sequence!==feedLoadSequence)return;
+  const metrics=await supabase.rpc("richgo_reference_task_metrics");state.taskMetrics=Object.fromEntries((metrics.error?[]:metrics.data||[]).map(x=>[x.video_id,x]));
   state.submissions = results[1].error?(state.submissions||[]):(results[1].data||[]);
   state.earnings = results[2].error?(state.earnings||[]):(results[2].data||[]);
   state.withdrawals = results[3].error?(state.withdrawals||[]):(results[3].data||[]);
@@ -1670,21 +1651,17 @@ async function loadData() {
   if(state.user?.id!==loadingUser)return;
   state.walletCurrency = !walletCurrency.error && walletCurrency.data ? String(walletCurrency.data).toUpperCase() : "USD";
   state.usdWalletReady = !walletCurrency.error && !!walletCurrency.data && state.walletCurrency==="USD"&&!results[2].error&&!results[3].error&&state.walletAdjustmentsReady;
-  const [videoSigned,thumbnailSigned,submissionSigned]=await Promise.all([
-    signedMediaBatch("reference-videos",state.videos,"storage_path"),
-    signedMediaBatch("thumbnails",state.videos,"thumbnail_path"),
-    signedMediaBatch("submissions",state.submissions,"submitted_path")
-  ]);
-  if(state.user?.id!==loadingUser)return;
-  state.videoUrls=videoSigned;state.thumbnailUrls=thumbnailSigned;state.submissionUrls=submissionSigned;
+  const [submissionSigned,partners]=await Promise.all([signedMediaBatch("submissions",state.submissions,"submitted_path"),supabase.from("richgo_partner_creators").select("*").order("position",{ascending:true})]);
+  if(state.user?.id!==loadingUser||sequence!==feedLoadSequence)return;
+  state.submissionUrls=submissionSigned;state.partnersReady=!partners.error;if(state.partnersReady)state.partnerCreators=partners.data||[];
   state.loading = false;
-  render();
+  if(!activeInteraction())render();
   if(results.some(result=>result.error))toast("Some data could not be refreshed. Try again when connected.","error");
 }
 async function acceptSession(session) {
   if (!session) {
     clearSubmissionPreview();
-    signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.usdWalletReady=false;state.loading=false;
+    feedLoadSequence++;state.feedStatus="idle";state.pendingDetailRoute="";state.partnerCreators=[];state.partnersReady=false;state.walletReturnPage="videos";signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.usdWalletReady=false;state.loading=false;
     state.session = null;
     state.user = null;
     state.profile = null;
@@ -1704,12 +1681,9 @@ async function acceptSession(session) {
     render();
     return;
   }
-  state.session = session;
-  state.user = session.user;
-  try {
-    await loadProfile();
-    await loadData();
-    restoreSavedAppRoute();
+  const saved=history.state?.richgoRoute||(()=>{try{return JSON.parse(sessionStorage.getItem(RICHGO_ROUTE_KEY)||"null")}catch{return null}})();state.session=session;state.user=session.user;
+  try{await loadProfile();if(state.user?.id!==session.user.id)return;if(saved){restoreAppRoute({...saved,detailVideoId:""});state.pendingDetailRoute=saved.detailVideoId||"";}
+    const startPage=state.page;await loadData();if(state.user?.id!==session.user.id||activeInteraction())return;if(state.page===startPage&&saved?.detailVideoId)restoreAppRoute(saved);
     try {
       if(history.state&&history.state.richgoRoute) {
         history.replaceState(Object.assign({},history.state,{richgoRoute:getAppRoute()}),"",location.href);
@@ -2167,6 +2141,7 @@ async function dispatchForm(form, event) {
     if (form.id === "own-image-form") return await createOwnVideo(form, "image");
     if (form.id === "image-task-form") return await createImageTask(form);
     if (form.id === "edit-reference-form") return await saveEditedReference(form);
+    if(form.id==="partner-creator-form")return await savePartnerCreator(form);
     if (form.id === "creator-highlight-form") return await saveCreatorHighlight(form);if(form.id==="member-adjustment-form")return await saveMemberAdjustment(form);if(form.id==="creator-target-form")return await saveCreatorTarget(form);
     if (form.id === "admin-review-filter") { if(!state.isAdmin)return; const d=Object.fromEntries(new FormData(form));if(d.from&&d.to&&d.from>d.to)throw new Error("Start date must be before end date.");if(d.min!==""&&d.max!==""&&Number(d.min)>Number(d.max))throw new Error("Minimum reward must not exceed maximum.");state.adminReviewFilters=d;render();return; }
     if (form.id === "submission-form") return await createSubmission(form);
@@ -2275,15 +2250,17 @@ async function dispatchAction(button) {
     state.publicCreatorId = button.dataset.creatorId || "";
     state.page = "public-creator";
     render();
+  } else if(action==="edit-partner-creator"){openPartnerCreator(button.dataset.id||"");
+  } else if(action==="remove-partner-creator"){if(!state.isAdmin||!confirm("Remove this partner listing?"))return;const r=await supabase.from("richgo_partner_creators").delete().eq("id",button.dataset.id);if(r.error)throw r.error;state.partnerCreators=state.partnerCreators.filter(x=>x.id!==button.dataset.id);closeModal();render();
   } else if (action === "toggle-follow") {
     const creatorId = button.dataset.creatorId;
-    if (!creatorId || creatorId === state.user.id) return;
-    const isFollowing = state.followingIds.includes(creatorId);
+    if (!creatorId || !state.user || creatorId === state.user.id || button.disabled) return;
+    button.disabled=true;const isFollowing = state.followingIds.includes(creatorId);
     const result = isFollowing
       ? await supabase.from("user_follows").delete().eq("follower_id", state.user.id).eq("following_id", creatorId)
       : await supabase.from("user_follows").insert({ follower_id: state.user.id, following_id: creatorId });
-    if (result.error) { toast("Follow feature is not ready yet. Please try again later.", "error"); return; }
-    await loadData();
+    if(result.error&&!(result.error.code==="23505"&&!isFollowing)){button.disabled=false;toast("Could not update follow. Try again.","error");return;}
+    state.followingIds=isFollowing?state.followingIds.filter(x=>x!==creatorId):[...new Set([...state.followingIds,creatorId])];const member=state.leaderboard.find(x=>x.creator_id===creatorId);if(member)member.follower_count=Math.max(0,Number(member.follower_count||0)+(isFollowing?-1:1));render();refreshRewardBoard().catch(()=>{});
   } else if (action === "toggle-auth") {
     state.authMode = state.authMode === "signin" ? "signup" : "signin";
     state.authNotice = "";
@@ -2358,9 +2335,10 @@ async function dispatchAction(button) {
   } else if(action==="withdrawal-max"){const input=button.closest("form")?.querySelector('[name="amount"]');if(input)input.value=balance().toFixed(2);}else if(action==="withdrawal-contact"){state.activeThreadId=button.dataset.id;state.page="inbox";state.inboxListOnly=false;render();}
   else if (action === "withdrawal-open-inbox") {
     closeModal();state.page="inbox";render();
+  } else if(action==="wallet-back"){closeModal();if(history.state?.richgoNavigation&&history.state?.richgoRoute?.page==="wallet"){history.back();return;}state.page=state.walletReturnPage==="wallet"?"videos":state.walletReturnPage||"videos";state.detailVideoId="";render();
   } else if (action === "navigate") {
     closeModal();
-    const nextRoute=Object.assign(getAppRoute(),{page:button.dataset.page,detailVideoId:""});
+    const nextRoute=Object.assign(getAppRoute(),{page:button.dataset.page,detailVideoId:""});if(button.dataset.page==="wallet"&&state.page!=="wallet"){nextRoute.walletReturnPage=state.page;state.walletReturnPage=state.page;}
     if(button.dataset.profileTab)nextRoute.profileTab=button.dataset.profileTab;
     pushAppRoute(nextRoute);
     state.detailVideoId="";
@@ -2433,7 +2411,7 @@ async function dispatchAction(button) {
     closeModal();
     await openVideoModal(id,action==="recreate-swipe-earn");
   } else if (action === "browse-recreate") {
-    closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
+    closeModal(); state.page = "videos"; state.feedMedia = "video"; state.feedFilter = "reward"; render();
   } else if (action === "open-own-upload" || action === "open-own-video-upload") {
     if (state.isAdmin) { toast("Use the admin upload option to publish an official reference.", "info"); return; }
     closeModal(); openOwnUploadModal("video");
@@ -2766,24 +2744,9 @@ async function refreshInboxMessages(){
 }
 window.setInterval(()=>{refreshInboxMessages().catch(()=>{});},15000);
 async function refreshWalletRequests(){if(document.hidden||state.loading||!state.user||state.isAdmin||state.page!=="wallet"||root.querySelector(".modal")||document.activeElement?.matches("input,textarea,select"))return;const uid=state.user.id;const r=await fetchRichGoRows(()=>supabase.from("withdrawal_requests").select("*").eq("user_id",uid).order("created_at",{ascending:false}).order("id",{ascending:false}));if(!r.error&&state.user?.id===uid&&state.page==="wallet"&&JSON.stringify(r.data||[])!==JSON.stringify(state.withdrawals)){state.withdrawals=r.data||[];render();}}window.setInterval(()=>{refreshWalletRequests().catch(()=>{});},15000);
+function syncChatViewport(){const vv=window.visualViewport,h=Math.floor(vv?.height||innerHeight),keyboard=state.page==="inbox"&&!!document.activeElement?.closest(".inbox-reply-form")&&h<innerHeight-80;document.documentElement.style.setProperty("--rg-chat-vh",h+"px");document.documentElement.classList.toggle("rg-chat-keyboard",keyboard);}
+window.visualViewport?.addEventListener("resize",syncChatViewport,{passive:true});window.addEventListener("resize",syncChatViewport,{passive:true});document.addEventListener("focusin",syncChatViewport);document.addEventListener("focusout",()=>setTimeout(syncChatViewport,40));window.setInterval(()=>{refreshRewardBoard().catch(()=>{});},15000);
 boot();
-
-// Inbox header auto-hides while scrolling down and returns near the top.
-(function(){
-  if(window.__richgoInboxHeaderScrollBound)return;
-  window.__richgoInboxHeaderScrollBound=true;
-  let lastTop=0;
-  document.addEventListener("scroll",function(event){
-    const target=event.target;
-    if(!target||!target.classList||!target.classList.contains("inbox-message-list"))return;
-    const top=target.scrollTop||0;
-    const frame=document.querySelector(".inbox-app-frame");
-    if(!frame)return;
-    if(top<24||top<lastTop-3)frame.classList.remove("inbox-header-hidden");
-    else if(top>lastTop+3)frame.classList.add("inbox-header-hidden");
-    lastTop=top;
-  },true);
-})();
 
 // Direction-sensitive Home header: collapse only on vertical scrolling,
 // leaving the filter row pinned. No interception of touch or wheel events.
