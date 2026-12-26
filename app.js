@@ -421,7 +421,7 @@ function homeFeedCard(video) {
   const actionType = isOpen ? "recreate-swipe-earn" : "open-video";
   const price = reward ? esc(money(video.reward_amount, video.currency || "USD")) : "";
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : "");
-  const controls = '<button class="rich-home-action" data-action="' + actionType + '" data-id="' + esc(video.id) + '" aria-label="' + action + ' ' + title + '">' + esc(action) + '</button>';
+  const controls = (!state.isAdmin && !reward && !submitted) ? "" : '<button class="rich-home-action" data-action="' + actionType + '" data-id="' + esc(video.id) + '" aria-label="' + action + ' ' + title + '">' + esc(action) + '</button>';
   const admin = state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '';
   return '<article class="home-video-card rich-home-card ' + (isImage ? 'home-photo-card' : 'home-video-task-card') + '">' +
     '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View photo ' : 'Watch video ') + title + '">' + cover +
@@ -455,7 +455,7 @@ function renderForYouFeed(items) {
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
-    return (state.isAdmin || (video.status === "published" && hasPositiveReward(video))) && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
+    return (state.isAdmin || video.status === "published") && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.filter(hasPositiveReward).sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
