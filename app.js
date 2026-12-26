@@ -161,8 +161,17 @@ const toast = function (message, kind) {
   window.setTimeout(function () { item.remove(); }, 3800);
 };
 function formSubmitButton(form){return form.querySelector('button[type="submit"]')||Array.from(form.elements||[]).find(el=>el.type==="submit");}
+const busyMediaForms=new Set();
+let uploadScreenLock=null,uploadScreenLockPending=false;
+async function reconcileUploadScreenLock(){
+  if(!busyMediaForms.size||document.hidden){const lock=uploadScreenLock;uploadScreenLock=null;if(lock&&!lock.released)try{await lock.release();}catch(e){}return;}
+  if(!navigator.wakeLock||uploadScreenLock||uploadScreenLockPending)return;
+  uploadScreenLockPending=true;
+  try{const lock=await navigator.wakeLock.request("screen");if(!busyMediaForms.size||document.hidden){await lock.release();return;}uploadScreenLock=lock;lock.addEventListener("release",()=>{if(uploadScreenLock===lock)uploadScreenLock=null;},{once:true});}catch(error){}finally{uploadScreenLockPending=false;}
+}
+document.addEventListener("visibilitychange",()=>{reconcileUploadScreenLock();});
 const setBusy = function (form, busy, label) {
- const isMedia=["video-form","image-task-form","own-video-form","own-image-form","submission-form"].includes(form.id);if(isMedia){form.classList.toggle("rg-upload-busy",busy);form.setAttribute("aria-busy",String(busy));let p=form.querySelector(".upload-progress");if(busy){if(!p){p=document.createElement("div");p.className="upload-progress";p.innerHTML='<div class="progress-meta"><span></span><strong></strong></div><div class="progress-track"><span></span></div>';form.append(p);}p.hidden=false;p.classList.add("rg-indeterminate");p.setAttribute("role","status");p.querySelector(".progress-meta span").textContent=label||"Uploading…";p.querySelector(".progress-meta strong").textContent="";}else if(p){p.hidden=true;p.classList.remove("rg-indeterminate");}}
+ const isMedia=["video-form","image-task-form","own-video-form","own-image-form","submission-form"].includes(form.id);if(isMedia){if(busy)busyMediaForms.add(form);else busyMediaForms.delete(form);reconcileUploadScreenLock();form.classList.toggle("rg-upload-busy",busy);form.setAttribute("aria-busy",String(busy));let p=form.querySelector(".upload-progress");if(busy){if(!p){p=document.createElement("div");p.className="upload-progress";p.innerHTML='<div class="progress-meta"><span></span><strong></strong></div><div class="progress-track"><span></span></div>';form.append(p);}p.hidden=false;p.classList.add("rg-indeterminate");p.setAttribute("role","status");p.querySelector(".progress-meta span").textContent=label||"Uploading…";p.querySelector(".progress-meta strong").textContent="";}else if(p){p.hidden=true;p.classList.remove("rg-indeterminate");}}
  const button = formSubmitButton(form);
   if (button) {
     if (button.classList.contains("inbox-send-button")) {
@@ -1079,12 +1088,23 @@ function clearSubmissionPreview(form) {
     state.submissionPreviewUrl = "";
   }
   if (!form) return;
+  delete form.dataset.rgSubmissionPath;delete form.dataset.rgUploadedPath;
   const preview = form.querySelector('[data-role="submission-preview"]');
   if (preview) {
     preview.innerHTML = "";
     preview.hidden = true;
   }
   setRecreationSelected(form,false);
+}
+function validPhotoFile(file,limit=10*1024*1024){return !!file&&file.size>0&&file.size<=limit&&["image/jpeg","image/png","image/webp"].includes(file.type);}
+function readLocalPhoto(input,file,img,onReady,onFailure){
+  const current=()=>img.isConnected&&input.files?.[0]===file;
+  const fail=()=>{if(current())onFailure();};
+  const reader=new FileReader();
+  img.onload=()=>{if(!current())return;img.hidden=false;onReady();};
+  img.onerror=fail;
+  reader.onload=()=>{if(!current())return;if(typeof reader.result!=="string"||!reader.result.startsWith("data:image/")){fail();return;}img.src=reader.result;};
+  reader.onerror=fail;reader.onabort=fail;try{reader.readAsDataURL(file);}catch(error){fail();}
 }
 function handleSubmissionFileInput(input) {
   const form = input.closest("#submission-form");
@@ -1299,7 +1319,7 @@ function openOwnUploadModal(mediaType) {
     '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="btn btn-primary btn-full" type="submit">Publish ' + label + '</button></form>', true, true);
 }
 async function refreshAfterUpload(){try{await loadData();}catch(e){state.loading=false;render();toast("Upload saved. Refresh to see the latest posts.","success");}}
-function showUploadSuccess({file,mediaType,id,message,externalUrl="",savedUrl=""}){const url=savedUrl||state.videoUrls[id]||((file instanceof File&&file.size>0)?URL.createObjectURL(file):"");const attr=url.startsWith("blob:")?' data-preview-url="'+esc(url)+'"':"";const media=url?(mediaType==="image"?'<img src="'+esc(url)+'" '+attr+' alt="Uploaded photo">':'<video src="'+esc(url)+'" '+attr+' controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>'):(externalUrl?playerMarkup({external_video_url:externalUrl,title:"Uploaded video",media_type:"video"},""):"");modal('<section class="rg-upload-success"><span class="rg-upload-success-icon">'+icon("check")+'</span><h2>'+esc(message)+'</h2>'+(media?'<div class="rg-upload-success-media">'+media+'</div>':'')+'<button type="button" class="btn btn-primary btn-full" data-action="close-modal">Done</button></section>',true,true);}
+function showUploadSuccess({file,mediaType,id,message,externalUrl="",savedUrl="",doneAction="close-modal"}){const url=savedUrl||state.videoUrls[id]||((file instanceof File&&file.size>0)?URL.createObjectURL(file):"");const attr=url.startsWith("blob:")?' data-preview-url="'+esc(url)+'"':"";const media=url?(mediaType==="image"?'<img src="'+esc(url)+'" '+attr+' alt="Uploaded photo">':'<video src="'+esc(url)+'" '+attr+' controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>'):(externalUrl?playerMarkup({external_video_url:externalUrl,title:"Uploaded video",media_type:"video"},""):"");modal('<section class="rg-upload-success"><span class="rg-upload-success-icon">'+icon("check")+'</span><h2>'+esc(message)+'</h2>'+(media?'<div class="rg-upload-success-media">'+media+'</div>':'')+'<button type="button" class="btn btn-primary btn-full" data-action="'+esc(doneAction)+'">Done</button></section>',true,true);if(mediaType==="image"&&file instanceof File&&file.size>0){const img=root.querySelector(".rg-upload-success-media img");if(img){let tried=false;const fallback=()=>{if(tried||!img.isConnected)return;tried=true;img.hidden=true;const reader=new FileReader();reader.onload=()=>{if(img.isConnected&&typeof reader.result==="string"){img.onload=()=>{img.hidden=false;};img.src=reader.result;}};reader.readAsDataURL(file);};img.addEventListener("error",fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();}}}
 async function createOwnVideo(form, mediaType) {
   const data = new FormData(form), file = data.get("video_file");
   const isImage = mediaType === "image";
@@ -1494,6 +1514,7 @@ async function uploadVideoFile(bucket, path, file, form, label, allowDirectFallb
       const upload = new tus.Upload(file, {
         endpoint: endpoint,
         retryDelays: [0, 1500, 3000, 6000, 10000],
+        fingerprint:()=>Promise.resolve("richgo:"+bucket+":"+path+":"+file.size+":"+file.lastModified),
         headers: {
           authorization: "Bearer " + session.access_token,
           apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -1524,7 +1545,7 @@ async function uploadVideoFile(bucket, path, file, form, label, allowDirectFallb
     });
   } catch (tusError) {
     if (!allowDirectFallback || file.size > 50 * 1024 * 1024) throw tusError;
-    uploadProgress(form, 8, "Switching to direct upload…");
+    const box=form.querySelector(".upload-progress");if(box){box.hidden=false;box.classList.add("rg-indeterminate");box.querySelector(".progress-meta span").textContent="Retrying upload…";box.querySelector(".progress-meta strong").textContent="";}
     const direct = await supabase.storage.from(bucket).upload(path, file, {
       cacheControl: "3600", upsert: false,
       contentType: getVideoMimeType(file) || file.type || "video/mp4"
@@ -2012,10 +2033,13 @@ async function createSubmission(form) {
   if (!Number.isFinite(proposedReward) || proposedReward <= 0 || proposedReward > 1000) throw new Error("This reward is unavailable.");
   setBusy(form, true, "Uploading submission…");
   const ext=isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:({"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"})[getVideoMimeType(file)]||"mp4";
-  const path = state.user.id + "/" + videoId + "/" + crypto.randomUUID() + "." + ext;
+  const path=form.dataset.rgSubmissionPath||(state.user.id+"/"+videoId+"/"+crypto.randomUUID()+"."+ext);form.dataset.rgSubmissionPath=path;
   try {
-    if (isImage) { const up=await supabase.storage.from("submissions").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type}); if(up.error) throw up.error; }
-    else await uploadVideoFile("submissions", path, file, form, "Uploading your recreation", true);
+    if(form.dataset.rgUploadedPath!==path){
+      if(isImage){const up=await supabase.storage.from("submissions").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(up.error)throw up.error;uploadProgress(form,100,"Uploading your recreation");}
+      else await uploadVideoFile("submissions",path,file,form,"Uploading your recreation",true);
+      form.dataset.rgUploadedPath=path;
+    }else uploadProgress(form,100,"Uploading your recreation");
     const insert = await supabase.from("submissions").insert({
       user_id: state.user.id,
       video_id: videoId,
@@ -2023,14 +2047,14 @@ async function createSubmission(form) {
       requested_reward_amount: Number(video.reward_amount || 0),
       media_type: isImage ? "image" : "video",
       note: "Title: "+recreationTitle(video,state.profile?.full_name)
-    });
-    if (insert.error) {
-      await supabase.storage.from("submissions").remove([path]);
-      throw insert.error;
-    }
+    }).select("*").single();
+    let saved=insert.data;
+    if(insert.error){const existing=await supabase.from("submissions").select("*").eq("user_id",state.user.id).eq("video_id",videoId).maybeSingle();if(existing.data?.submitted_path===path)saved=existing.data;else throw insert.error;}
+    if(!saved?.id)throw new Error("Submission not confirmed. Retry safely.");
+    state.submissions=[saved,...state.submissions.filter(s=>s.id!==saved.id)];
     state.detailVideoId="";
     if(state.submissionPreviewUrl){URL.revokeObjectURL(state.submissionPreviewUrl);state.submissionPreviewUrl="";}
-    await refreshAfterUpload(); render();const saved=state.submissions.find(s=>s.submitted_path===path);showUploadSuccess({file,mediaType:isImage?"image":"video",savedUrl:saved?state.submissionUrls[saved.id]:"",message:"Submitted for review"});
+    render();showUploadSuccess({file,mediaType:isImage?"image":"video",message:"Submitted for review",doneAction:"finish-recreation-upload"});
   } finally {
     setBusy(form, false);
   }
@@ -2493,6 +2517,8 @@ async function dispatchAction(button) {
     pushAppRoute(route);state.detailVideoId="";state.page="videos";render();
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
+  } else if (action === "finish-recreation-upload") {
+    closeModal();refreshAfterUpload();
   } else if (action === "close-modal") {
     if(root.querySelector(".rg-upload-busy"))return;closeModal();
   } else if (action === "review-submission") {
@@ -2531,7 +2557,18 @@ root.addEventListener("change", function (event) {if(event.target.matches('#prof
     const input = event.target, form = input.closest("#video-form, #own-video-form, #own-image-form, #image-task-form"), file = input.files && input.files[0];
     const preview = form && form.querySelector(".upload-selected-preview");
     if (preview) {
-      if (input.dataset.previewUrl) URL.revokeObjectURL(input.dataset.previewUrl);
+      if(input.dataset.previewUrl){URL.revokeObjectURL(input.dataset.previewUrl);delete input.dataset.previewUrl;}
+      const photoForm=form.id==="own-image-form"||form.id==="image-task-form";
+      if(photoForm&&file){
+        const submit=formSubmitButton(form);
+        if(!validPhotoFile(file)){input.value="";preview.hidden=true;preview.innerHTML="";if(submit)submit.disabled=false;toast("Choose a valid JPG, PNG or WebP photo up to 10 MB.","error");return;}
+        preview.innerHTML='<div class="rg-local-photo-loading" role="status">Preparing photo…</div><img alt="Selected photo" hidden><button type="button" class="rg-clear-media" data-action="clear-upload-preview" aria-label="Remove selected photo">×</button>';
+        preview.hidden=false;if(submit)submit.disabled=true;
+        const img=preview.querySelector("img"),loading=preview.querySelector(".rg-local-photo-loading");
+        readLocalPhoto(input,file,img,()=>{if(loading)loading.hidden=true;if(submit)submit.disabled=false;},()=>{input.value="";preview.hidden=true;preview.innerHTML="";if(submit)submit.disabled=false;toast("This photo could not be opened. Choose another JPG, PNG or WebP file.","error");});
+        return;
+      }
+      if(photoForm&&!file){const submit=formSubmitButton(form);if(submit)submit.disabled=false;}
       if (file) {
         const url = URL.createObjectURL(file); input.dataset.previewUrl = url;
         preview.innerHTML = file.type.startsWith("image/")
@@ -2549,13 +2586,14 @@ root.addEventListener("change", function (event) {if(event.target.matches('#prof
   }
   if(event.target.matches('#video-form [name="thumbnail_file"]')){const form=event.target.closest("#video-form"),input=event.target,file=input.files?.[0],box=form.querySelector(".admin-auto-thumbnail"),img=box?.querySelector("img");if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024)){input.value="";toast("Choose a JPG, PNG or WebP thumbnail up to 10 MB.","error");return;}const clear=form.querySelector(".rg-clear-thumbnail");if(clear)clear.hidden=!file;if(img){if(img.dataset.previewUrl)URL.revokeObjectURL(img.dataset.previewUrl);if(file){img.dataset.previewUrl=URL.createObjectURL(file);img.src=img.dataset.previewUrl;box.hidden=false;}else{box.hidden=true;const videoInput=form.querySelector('[name="video_file"]');if(videoInput?.files?.[0])videoInput.dispatchEvent(new Event("change",{bubbles:true}));}}return;}
   if (event.target.matches("#submission-image-input")) {
-    const form=event.target.closest("#submission-form"), file=event.target.files&&event.target.files[0], submit=form&&formSubmitButton(form);
+    const input=event.target,form=input.closest("#submission-form"),file=input.files?.[0];
     if(!form||!file)return;
-    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<=0||file.size>10*1024*1024){event.target.value="";toast("Choose a JPG, PNG or WebP image up to 10 MB.","error");if(submit)submit.disabled=true;return;}
-    clearSubmissionPreview(form);
-    const preview=form.querySelector('[data-role="submission-preview"]');
-    if(preview){state.submissionPreviewUrl=URL.createObjectURL(file);preview.innerHTML='<div class="selected-video-player"><img src="'+esc(state.submissionPreviewUrl)+'" alt="Selected image preview"></div><button class="rg-recreate-remove" type="button" data-action="remove-submission-video" aria-label="Remove selected photo">×</button><small class="rg-recreation-ready">Ready to submit · '+esc(formatFileSize(file.size))+'</small>';preview.hidden=false;}
-    setRecreationSelected(form,true);
+    if(!validPhotoFile(file)){input.value="";clearSubmissionPreview(form);toast("Choose a valid JPG, PNG or WebP photo up to 10 MB.","error");return;}
+    clearSubmissionPreview(form);const preview=form.querySelector('[data-role="submission-preview"]'),submit=formSubmitButton(form);if(!preview)return;
+    preview.innerHTML='<div class="selected-video-player"><div class="rg-local-photo-loading" role="status">Preparing photo…</div><img alt="Selected photo" hidden></div><button class="rg-recreate-remove" type="button" data-action="remove-submission-video" aria-label="Remove selected photo">×</button><small class="rg-recreation-ready" hidden>Ready to submit · '+esc(formatFileSize(file.size))+'</small>';
+    preview.hidden=false;setRecreationSelected(form,true);if(submit)submit.disabled=true;
+    const img=preview.querySelector("img"),loading=preview.querySelector(".rg-local-photo-loading"),ready=preview.querySelector(".rg-recreation-ready");
+    readLocalPhoto(input,file,img,()=>{if(loading)loading.hidden=true;if(ready)ready.hidden=false;setRecreationSelected(form,true);},()=>{input.value="";clearSubmissionPreview(form);toast("This photo could not be opened. Select another JPG, PNG or WebP file.","error");});
   }
   if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
     handleSubmissionFileInput(event.target);
