@@ -254,7 +254,7 @@ function authNoticeMarkup() {
 function authPasswordField(name, label, id, autocomplete, placeholder) {
   return '<label class="auth-field">' + label +
     '<span class="auth-input-wrap"><input id="' + id + '" name="' + name + '" type="password" autocomplete="' + autocomplete +
-    '" placeholder="' + placeholder + '" minlength="8" required>' +
+    '" placeholder="' + placeholder + '" '+(autocomplete==="new-password"?'minlength="12"':"")+' required>' +
     '<button class="password-toggle" type="button" data-action="toggle-password" data-target="' + id + '" aria-label="Show password">Show</button></span></label>';
 }
 function authMarkup() {
@@ -290,7 +290,7 @@ function authMarkup() {
       '<h2>Set a new password</h2><p>Choose a strong password you have not used before.</p></div>' +
       authNoticeMarkup() +
       '<form id="reset-form" class="form-stack">' +
-        authPasswordField("new_password", "New password", "reset-new-password", "new-password", "At least 8 characters") +
+        authPasswordField("new_password", "New password", "reset-new-password", "new-password", "At least 12 characters") +
         authPasswordField("confirm_password", "Confirm new password", "reset-confirm-password", "new-password", "Re-enter your password") +
         '<button class="btn btn-primary btn-full auth-submit" type="submit">Update password</button>' +
       '</form>' +
@@ -314,7 +314,7 @@ function authMarkup() {
     content += '<label class="auth-field">Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" value="' + emailValue + '" required></label>';
 
     if (signup) {
-      content += authPasswordField("password", "Password", "signup-password", "new-password", "At least 8 characters");
+      content += authPasswordField("password", "Password", "signup-password", "new-password", "At least 12 characters");
       content += authPasswordField("confirm_password", "Confirm password", "signup-confirm-password", "new-password", "Re-enter your password");
     } else if (!forgot) {
       content += authPasswordField("password", "Password", "signin-password", "current-password", "Enter your password");
@@ -380,7 +380,7 @@ function shellMarkup() {
   const desktopNav = nav;
   return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':state.page==="profile"?'rich-profile-frame':state.page==="leaderboard"?'rich-rewards-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     (state.page==="profile"&&state.isAdmin?'<strong class="rg-admin-top-title">Dashboard</strong><div class="topbar-actions"><button class="header-icon-btn" data-action="open-profile-settings" aria-label="Settings">'+icon("settings")+'</button></div>':state.page === "profile" ? '<button type="button" class="rich-profile-wallet-pill" data-action="navigate" data-page="wallet" aria-label="Open wallet">'+icon("wallet")+(state.preferences.showWalletBalance?'<strong>'+esc(money(myWalletBalance(),state.walletCurrency||"USD"))+'</strong>':'')+'</button><div class="topbar-actions rich-profile-actions"><button class="header-icon-btn" data-action="open-profile-settings" aria-label="Profile settings">'+icon("settings")+'</button></div>' : state.page === "inbox" ? '<div class="rich-chat-heading"><span class="rich-chat-heading-mark">'+dockIcon("chat")+'</span><strong>'+ (state.isAdmin ? "Chats" : "RichGo Support") + '</strong></div>' : ('<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "profile" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions">' + (state.preferences.showWalletBalance ? '<button type="button" class="header-total-earned" data-action="navigate" data-page="wallet" aria-label="Open wallet"><strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></button>' : '') + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>')) +
+    '<div class="topbar-actions">' + (state.preferences.showWalletBalance ? '<button type="button" class="header-total-earned" data-action="navigate" data-page="wallet" aria-label="Open wallet"><strong>' + (state.usdWalletReady?money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD"):"—") + '</strong></button>' : '') + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>')) +
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + nav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
@@ -695,6 +695,7 @@ function renderNotificationsPage() {
 
 function renderWalletPage() {
   const currency = state.walletCurrency || "USD";
+  if(!state.usdWalletReady||!state.walletAdjustmentsReady)return '<div class="wallet-page">'+pageHeading("Wallet","")+emptyState("Wallet is temporarily unavailable","Your balance could not be verified. Refresh before making a withdrawal.",'<button class="btn btn-primary" data-action="refresh">Refresh wallet</button>',"wallet")+'</div>';
   const debitRows=(state.walletAdjustments||[]).filter(x=>x.user_id===state.user.id&&x.kind==="debit").map(x=>'<article class="wallet-earning-row"><span class="wallet-earning-icon">'+icon("wallet")+'</span><span class="wallet-earning-copy"><strong>'+esc("Wallet adjustment: "+x.reason)+'</strong></span><strong class="wallet-earning-amount">−'+money(x.amount,"USD")+'</strong></article>').join("");
   const earningRows = state.earnings.filter(function (item) { return item.user_id === state.user.id; }).sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); }).map(function (item) {
     const source = item.description || "Creator reward";
@@ -1536,41 +1537,63 @@ async function loadProfile() {
   state.isAdmin = state.isAdminAccount;
   state.page = state.isAdmin ? "profile" : "videos";
 }
+const signedMediaCache=new Map();
+async function signedMediaBatch(bucket,rows,pathKey){
+  const owner=state.user?.id;if(!owner)return {};const cachePrefix=owner+":"+bucket+":";const paths=[...new Set(rows.map(row=>row[pathKey]).filter(Boolean))],now=Date.now(),urls=new Map(),missing=[];
+  for(const path of paths){const cached=signedMediaCache.get(cachePrefix+path);if(cached&&cached.expires>now)urls.set(path,cached.url);else missing.push(path);}
+  for(let i=0;i<missing.length;i+=50){
+    const batch=missing.slice(i,i+50);try{
+      const result=await supabase.storage.from(bucket).createSignedUrls(batch,3600);
+      if(state.user?.id!==owner)return {};if(result.error)throw result.error;
+      for(const item of result.data||[]){if(!item.path||!item.signedUrl||item.error)continue;urls.set(item.path,item.signedUrl);signedMediaCache.set(cachePrefix+item.path,{url:item.signedUrl,expires:now+50*60*1000});}
+    }catch(error){console.warn("RichGo media batch failed:",error?.message||error);}
+  }
+  // Limit stale cached paths; never retain signed media across sign-out.
+  for(const [key,val] of signedMediaCache){if(val.expires<=now)signedMediaCache.delete(key);}
+  return Object.fromEntries(rows.map(row=>[row.id,urls.get(row[pathKey])]).filter(pair=>pair[1]));
+}
+async function fetchRichGoRows(queryFactory,pageSize=250){
+  const all=[];for(let from=0;;from+=pageSize){const result=await queryFactory().range(from,from+pageSize-1);if(result.error)return{data:null,error:result.error};const part=result.data||[];all.push(...part);if(part.length<pageSize)return{data:all,error:null};}
+}
+const stableCreated=(table,ascending=false)=>()=>supabase.from(table).select("*").order("created_at",{ascending}).order("id",{ascending});
 async function loadData() {
   if (!state.user) return;
   state.loading = true;
+  state.usdWalletReady=false;
+  const loadingUser=state.user.id;
   render();
   const results = await Promise.all([
-    supabase.from("reference_videos").select("*").order("created_at", { ascending: false }),
-    supabase.from("submissions").select("*").order("created_at", { ascending: false }),
-    supabase.from("earnings").select("*").order("created_at", { ascending: false }),
-    supabase.from("withdrawal_requests").select("*").order("created_at", { ascending: false }),
-    state.isAdmin ? supabase.from("profiles").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null })
+    fetchRichGoRows(stableCreated("reference_videos")),
+    fetchRichGoRows(stableCreated("submissions")),
+    fetchRichGoRows(stableCreated("earnings")),
+    fetchRichGoRows(stableCreated("withdrawal_requests")),
+    state.isAdmin ? fetchRichGoRows(stableCreated("profiles")) : Promise.resolve({data:[],error:null})
   ]);
   const names = ["reference videos", "submissions", "earnings", "withdrawals", "members"];
   results.forEach(function (result, index) {
     if (result.error) console.error("RichGo " + names[index] + " query:", result.error);
   });
-  state.videos = results[0].data || []; const metrics=await supabase.rpc("richgo_reference_task_metrics");state.taskMetrics=Object.fromEntries((metrics.error?[]:metrics.data||[]).map(x=>[x.video_id,x]));
-  state.submissions = results[1].data || [];
-  state.earnings = results[2].data || [];
-  state.withdrawals = results[3].data || [];
+  if(state.user?.id!==loadingUser)return;
+  state.videos = results[0].error?(state.videos||[]):(results[0].data||[]); const metrics=await supabase.rpc("richgo_reference_task_metrics");state.taskMetrics=Object.fromEntries((metrics.error?[]:metrics.data||[]).map(x=>[x.video_id,x]));
+  state.submissions = results[1].error?(state.submissions||[]):(results[1].data||[]);
+  state.earnings = results[2].error?(state.earnings||[]):(results[2].data||[]);
+  state.withdrawals = results[3].error?(state.withdrawals||[]):(results[3].data||[]);
   if (state.isAdminAccount) {
     state.adminAllSubmissions = state.submissions.slice();
     state.adminAllEarnings = state.earnings.slice();
     state.adminAllWithdrawals = state.withdrawals.slice();
   }
-  state.profiles = results[4].data || [];
-  const threadQuery = supabase.from("inbox_threads").select("*").order("updated_at", {ascending:false});
+  state.profiles = results[4].error?(state.profiles||[]):(results[4].data||[]);
+  const threadQuery = fetchRichGoRows(()=>supabase.from("inbox_threads").select("*").order("updated_at",{ascending:false}).order("id",{ascending:false}));
   const notificationQuery = supabase.from("user_notifications").select("*").order("created_at", {ascending:false}).limit(100);
   const inboxResult = await threadQuery;
   if (inboxResult.error) console.error("RichGo inbox:", inboxResult.error);
-  state.inboxThreads = (inboxResult.data || []).filter(function(t){return state.isAdmin ? true : t.user_id===state.user.id;});
+  if(!inboxResult.error)state.inboxThreads = (inboxResult.data || []).filter(function(t){return state.isAdmin ? true : t.user_id===state.user.id;});
   if (state.isAdminAccount && state.adminViewAsUser) state.inboxThreads = state.inboxThreads.filter(function(t){return t.user_id===state.user.id;});
   const threadIds=state.inboxThreads.map(function(t){return t.id;});
-  const messageResult=threadIds.length?await supabase.from("inbox_messages").select("*").in("thread_id",threadIds).order("created_at",{ascending:true}):{data:[],error:null};
+  const messageResult=threadIds.length?await loadInboxMessageRows(threadIds):{data:[],error:null};
   if(messageResult.error) console.error("RichGo inbox messages:",messageResult.error);
-  state.inboxMessages=messageResult.data||[];
+  if(!messageResult.error)state.inboxMessages=messageResult.data||[];
   state.memberAvatars={};if(state.isAdmin){const ids=[...new Set(state.inboxThreads.map(t=>t.user_id))].slice(0,100);await Promise.all(ids.map(async id=>{const p=state.profiles.find(x=>x.id===id);if(p?.avatar_path){try{const url=await signedUrl("profile-media",p.avatar_path);if(url)state.memberAvatars[id]=url;}catch(e){}}}));}
   const notificationResult=await notificationQuery;
   if(notificationResult.error) console.error("RichGo notifications:",notificationResult.error);
@@ -1590,7 +1613,7 @@ async function loadData() {
   state.bonusReady=!bonusResult.error;state.bonusClaims=state.bonusReady?(bonusResult.data||[]):[];
   const featured=await supabase.from("richgo_creator_highlights").select("user_id,featured_position,reported_followers,reported_earnings_usd,updated_at").order("featured_position",{ascending:true});
   state.highlightsReady=!featured.error;state.creatorHighlights=state.highlightsReady?(featured.data||[]):[];
- const adj=await supabase.from("richgo_wallet_adjustments").select("id,user_id,kind,amount,reason,earning_id,created_at").order("created_at",{ascending:false});state.walletAdjustmentsReady=!adj.error;state.walletAdjustments=state.walletAdjustmentsReady?(adj.data||[]):[];if(state.isAdmin){const targets=await supabase.from("richgo_creator_admin_targets").select("user_id,follower_target");state.creatorAdminTargets=targets.error?[]:(targets.data||[]);}else state.creatorAdminTargets=[];
+ const adj=await fetchRichGoRows(()=>supabase.from("richgo_wallet_adjustments").select("id,user_id,kind,amount,reason,earning_id,created_at").order("created_at",{ascending:false}).order("id",{ascending:false}));state.walletAdjustmentsReady=!adj.error;state.walletAdjustments=state.walletAdjustmentsReady?(adj.data||[]):[];if(state.isAdmin){const targets=await supabase.from("richgo_creator_admin_targets").select("user_id,follower_target");state.creatorAdminTargets=targets.error?[]:(targets.data||[]);}else state.creatorAdminTargets=[];
   const profileExtra = await Promise.all([
     supabase.from("profile_saved_videos").select("video_id,created_at").eq("user_id",state.user.id).order("created_at",{ascending:false}),
     supabase.rpc("richgo_my_rank"),
@@ -1612,26 +1635,24 @@ async function loadData() {
     state.leaderboard = leaderboardResult.data || [];
   }
   const walletCurrency = await supabase.rpc("richgo_wallet_currency");
+  if(state.user?.id!==loadingUser)return;
   state.walletCurrency = !walletCurrency.error && walletCurrency.data ? String(walletCurrency.data).toUpperCase() : "USD";
-  state.usdWalletReady = state.walletCurrency === "USD";
-  const videoSigned = await Promise.all(state.videos.map(async function (video) {
-    return [video.id, await signedUrl("reference-videos", video.storage_path)];
-  }));
-  const thumbnailSigned = await Promise.all(state.videos.map(async function (video) {
-    return [video.id, await signedUrl("thumbnails", video.thumbnail_path)];
-  }));
-  const submissionSigned = await Promise.all(state.submissions.map(async function (item) {
-    return [item.id, await signedUrl("submissions", item.submitted_path)];
-  }));
-  state.videoUrls = Object.fromEntries(videoSigned.filter(function (pair) { return pair[1]; }));
-  state.thumbnailUrls = Object.fromEntries(thumbnailSigned.filter(function (pair) { return pair[1]; }));
-  state.submissionUrls = Object.fromEntries(submissionSigned.filter(function (pair) { return pair[1]; }));
+  state.usdWalletReady = !walletCurrency.error && !!walletCurrency.data && state.walletCurrency==="USD"&&!results[2].error&&!results[3].error&&state.walletAdjustmentsReady;
+  const [videoSigned,thumbnailSigned,submissionSigned]=await Promise.all([
+    signedMediaBatch("reference-videos",state.videos,"storage_path"),
+    signedMediaBatch("thumbnails",state.videos,"thumbnail_path"),
+    signedMediaBatch("submissions",state.submissions,"submitted_path")
+  ]);
+  if(state.user?.id!==loadingUser)return;
+  state.videoUrls=videoSigned;state.thumbnailUrls=thumbnailSigned;state.submissionUrls=submissionSigned;
   state.loading = false;
   render();
+  if(results.some(result=>result.error))toast("Some data could not be refreshed. Try again when connected.","error");
 }
 async function acceptSession(session) {
   if (!session) {
     clearSubmissionPreview();
+    signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.usdWalletReady=false;state.loading=false;
     state.session = null;
     state.user = null;
     state.profile = null;
@@ -1701,7 +1722,7 @@ async function submitAuth(form) {
   if (mode === "signup" && password !== String(data.get("confirm_password") || "")) {
     throw new Error("Your passwords do not match.");
   }
-  if (mode === "signup" && password.length < 8) throw new Error("Use a password with at least 8 characters.");
+  if (mode === "signup" && password.length < 12) throw new Error("Use a password with at least 12 characters.");
 
   setBusy(form, true, mode === "signup" ? "Creating account…" : (mode === "forgot" ? "Sending reset link…" : "Signing in…"));
   state.authEmail = email;
@@ -1767,7 +1788,7 @@ async function submitResetPassword(form) {
   const data = new FormData(form);
   const password = String(data.get("new_password") || "");
   const confirmation = String(data.get("confirm_password") || "");
-  if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+  if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
   if (password !== confirmation) throw new Error("Your passwords do not match.");
 
   setBusy(form, true, "Updating password…");
@@ -2114,7 +2135,7 @@ async function dispatchForm(form, event) {
     if (form.id === "admin-review-filter") { if(!state.isAdmin)return; const d=Object.fromEntries(new FormData(form));if(d.from&&d.to&&d.from>d.to)throw new Error("Start date must be before end date.");if(d.min!==""&&d.max!==""&&Number(d.min)>Number(d.max))throw new Error("Minimum reward must not exceed maximum.");state.adminReviewFilters=d;render();return; }
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
-    if(form.id==="withdrawal-amount-form"){const amount=Number(new FormData(form).get("amount"));if(!Number.isFinite(amount)||amount<=0||amount>balance()||Math.abs(amount*100-Math.round(amount*100))>1e-6)throw new Error("Choose an amount within your available balance.");openWithdrawalMethod(amount);return;}
+    if(form.id==="withdrawal-amount-form"){if(!state.usdWalletReady||!state.walletAdjustmentsReady)throw new Error("Refresh your wallet before making a withdrawal.");const amount=Number(new FormData(form).get("amount"));if(!Number.isFinite(amount)||amount<=0||amount>balance()||Math.abs(amount*100-Math.round(amount*100))>1e-6)throw new Error("Choose an amount within your available balance.");openWithdrawalMethod(amount);return;}
     if (form.id === "withdrawal-form") return await requestWithdrawal(form);
     if (form.id === "new-support-form") {
       const d=new FormData(form), subject=String(d.get("subject")||"Message to RichGo").trim(), body=String(d.get("body")||"").trim();
@@ -2644,7 +2665,29 @@ function registerRichGoUpdates(registration){
   window.addEventListener("focus",check);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
   setInterval(check,120000);setInterval(refreshWhenSafe,5000);check();
 }
-async function refreshWalletRequests(){if(document.hidden||state.loading||!state.user||state.isAdmin||state.page!=="wallet"||root.querySelector(".modal")||document.activeElement?.matches("input,textarea,select"))return;const r=await supabase.from("withdrawal_requests").select("*").eq("user_id",state.user.id).order("created_at",{ascending:false});if(!r.error&&state.page==="wallet"&&JSON.stringify(r.data||[])!==JSON.stringify(state.withdrawals)){state.withdrawals=r.data||[];render();}}window.setInterval(()=>{refreshWalletRequests().catch(()=>{});},15000);
+async function loadInboxMessageRows(threadIds){const rows=[];for(let i=0;i<threadIds.length;i+=40){const ids=threadIds.slice(i,i+40);const r=await fetchRichGoRows(()=>supabase.from("inbox_messages").select("*").in("thread_id",ids).order("created_at",{ascending:true}).order("id",{ascending:true}));if(r.error)return r;rows.push(...r.data);}return{data:rows,error:null};}
+let inboxRefreshBusy=false;
+function inboxBusy(){return !!(root.querySelector(".modal,[aria-busy=true]")||document.activeElement?.matches("textarea,input,select")||root.querySelector("#inbox-reply-form textarea")?.value.trim());}
+async function refreshInboxMessages(){
+  if(inboxRefreshBusy||document.hidden||state.loading||!state.user||state.page!=="inbox"||inboxBusy())return;
+  const uid=state.user.id,role=state.isAdmin;inboxRefreshBusy=true;
+  try{
+    const previousById=new Map(state.inboxThreads.map(t=>[t.id,t]));
+    const newest=state.inboxThreads.map(t=>t.updated_at||t.created_at).sort().at(-1);
+    const t=await fetchRichGoRows(()=>{let q=supabase.from("inbox_threads").select("*").order("updated_at",{ascending:false}).order("id",{ascending:false});if(newest)q=q.gte("updated_at",newest);return q;});
+    if(t.error||state.user?.id!==uid||state.page!=="inbox"||role!==state.isAdmin)return;
+    const changed=(t.data||[]).filter(x=>(role||x.user_id===uid)&&(!previousById.has(x.id)||previousById.get(x.id).updated_at!==x.updated_at));
+    if(!changed.length)return;
+    const messages=await loadInboxMessageRows(changed.map(x=>x.id));
+    if(messages.error||state.user?.id!==uid||state.page!=="inbox"||role!==state.isAdmin||inboxBusy())return;
+    const ids=new Set(changed.map(x=>x.id)),list=root.querySelector(".inbox-message-list"),scroll=list?.scrollTop||0,atBottom=!list||list.scrollHeight-list.scrollTop-list.clientHeight<60;
+    state.inboxThreads=[...state.inboxThreads.filter(t=>!ids.has(t.id)),...changed];
+    state.inboxMessages=[...state.inboxMessages.filter(m=>!ids.has(m.thread_id)),...messages.data];
+    render();if(!atBottom){const current=root.querySelector(".inbox-message-list");if(current)current.scrollTop=scroll;}
+  }finally{inboxRefreshBusy=false;}
+}
+window.setInterval(()=>{refreshInboxMessages().catch(()=>{});},15000);
+async function refreshWalletRequests(){if(document.hidden||state.loading||!state.user||state.isAdmin||state.page!=="wallet"||root.querySelector(".modal")||document.activeElement?.matches("input,textarea,select"))return;const uid=state.user.id;const r=await fetchRichGoRows(()=>supabase.from("withdrawal_requests").select("*").eq("user_id",uid).order("created_at",{ascending:false}).order("id",{ascending:false}));if(!r.error&&state.user?.id===uid&&state.page==="wallet"&&JSON.stringify(r.data||[])!==JSON.stringify(state.withdrawals)){state.withdrawals=r.data||[];render();}}window.setInterval(()=>{refreshWalletRequests().catch(()=>{});},15000);
 boot();
 
 // Inbox header auto-hides while scrolling down and returns near the top.

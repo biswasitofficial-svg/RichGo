@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v39-admin-media-download";
+const CACHE_NAME = "richgo-workers-v40-audit-hardening";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -81,7 +81,7 @@ self.addEventListener("fetch", function (event) {
         return response;
       }).catch(function () {
         return caches.match(request).then(function (cached) {
-          return cached || caches.match("/index.html");
+          return cached || caches.match(url.pathname).then(function(asset){return asset || (request.mode === "navigate" ? caches.match("/index.html") : Response.error());});
         });
       })
     );
