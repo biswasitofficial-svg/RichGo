@@ -75,7 +75,7 @@ const state = {
   notifications: [],
   activeThreadId: "",
   inboxListOnly: false,
-  preferences: { showWalletBalance: true, reduceMotion: false, compactFeed: false }
+  preferences: { showWalletBalance: true, reduceMotion: false, compactFeed: false, createSoundEnabled: true }
 };
 
 const RICHGO_ROUTE_KEY = "richgo-current-route-v1";
@@ -1187,6 +1187,7 @@ function openRecreateSwipe(index) {
   renderRecreateSwipe();
 }
 function mediaControlIcon(kind){const paths={play:'<path d="m8 5 11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',mute:'<path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6m0-6-5 6"/>',sound:'<path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',error:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';}
+function createSoundEnabled(){return state.preferences.createSoundEnabled!==false;}
 function swipeVideoMarkup(video, mediaUrl, thumbnailUrl) {
   // Signed media is preferred over a thumbnail. External provider pages cannot be
   // controlled like a local video; open them explicitly instead of faking playback.
@@ -1200,8 +1201,8 @@ function swipeVideoMarkup(video, mediaUrl, thumbnailUrl) {
     }
   } catch (error) {}
   if (directUrl) {
-    return '<video class="recreate-swipe-video" src="' + esc(directUrl) + '"' + (thumbnailUrl ? ' poster="' + esc(thumbnailUrl) + '"' : '') + ' aria-label="' + esc(video.title) + '" muted playsinline autoplay loop preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback></video>' +
-      '<div class="recreate-video-controls"><button type="button" class="recreate-video-control" data-action="recreate-video-play" aria-label="Pause video" title="Pause video">'+mediaControlIcon("pause")+'</button><button type="button" class="recreate-video-control" data-action="recreate-video-sound" aria-label="Unmute video" title="Unmute video">'+mediaControlIcon("mute")+'</button></div>';
+    return '<video class="recreate-swipe-video" src="' + esc(directUrl) + '"' + (thumbnailUrl ? ' poster="' + esc(thumbnailUrl) + '"' : '') + ' aria-label="' + esc(video.title) + '"'+(createSoundEnabled()?"":" muted")+' playsinline autoplay loop preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback></video>' +
+      '<div class="recreate-video-controls"><button type="button" class="recreate-video-control" data-action="recreate-video-play" aria-label="Pause video" title="Pause video">'+mediaControlIcon("pause")+'</button><button type="button" class="recreate-video-control" data-action="recreate-video-sound" aria-label="'+(createSoundEnabled()?"Mute video":"Unmute video")+'" title="'+(createSoundEnabled()?"Mute video":"Unmute video")+'">'+mediaControlIcon(createSoundEnabled()?"sound":"mute")+'</button></div>';
   }
   const preview = thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">Video preview unavailable</div>';
   return preview + (externalUrl ? '<a class="recreate-external-video" href="' + esc(externalUrl) + '" target="_blank" rel="noopener noreferrer">Open video ↗</a>' : '');
@@ -1211,6 +1212,8 @@ function syncSwipeVideoControls(holder) {
   if (!player) return;
   const play = holder.querySelector('[data-action="recreate-video-play"]');
   const sound = holder.querySelector('[data-action="recreate-video-sound"]');
+  if(!play||!sound)return;
+  player.muted=!createSoundEnabled();
   const sync = function () {
     const muted=player.muted||player.volume===0;
     play.innerHTML=mediaControlIcon(player.paused?"play":"pause");
@@ -1221,6 +1224,9 @@ function syncSwipeVideoControls(holder) {
   ["play","pause","volumechange","loadedmetadata"].forEach(function(event){player.addEventListener(event,sync);});
   player.addEventListener("error",function(){play.innerHTML=mediaControlIcon("error");play.setAttribute("aria-label","Video unavailable");play.title="Video unavailable";play.disabled=true;sound.disabled=true;});
   sync();
+  // A user gesture may permit audible autoplay. If blocked, keep the selected
+  // sound preference and expose the play icon rather than silently changing it.
+  if(player.paused)player.play().catch(()=>sync());
 }
 function renderRecreateSwipe() {
   const holder = root.querySelector(".recreate-swipe-body");
@@ -2387,9 +2393,10 @@ async function dispatchAction(button) {
       if (player.paused) player.play().catch(function(){toast("Video could not play. Try again.", "error");});
       else player.pause();
     } else {
-      const mute = !(player.muted || player.volume === 0);
-      player.muted = mute;
-      if (!mute && player.volume === 0) player.volume = 1;
+      const enable=player.muted||player.volume===0;
+      state.preferences.createSoundEnabled=enable;savePreferences();
+      player.muted=!enable;if(enable&&player.volume===0)player.volume=1;
+      if(enable&&player.paused)player.play().catch(()=>toast("Tap play to start this video with sound.","info"));
     }
   } else if (action === "recreate-swipe-next" || action === "recreate-swipe-prev" || action === "recreate-swipe-go") {
     const total=(state.recreateSwipeItems||[]).length;

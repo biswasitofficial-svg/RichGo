@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v42-centered-mobile-signin";
+const CACHE_NAME = "richgo-workers-v42-mobile-auth-create-sound";
 const APP_SHELL = [
   "/",
   "/index.html",
