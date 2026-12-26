@@ -89,7 +89,7 @@ function saveAppRoute() {
   try{history.replaceState(Object.assign({},history.state||{},{richgoRoute:route}),"",location.href);}catch(error){}
 }
 function pushAppRoute(route) {
-  try{history.replaceState(Object.assign({},history.state||{},{richgoRoute:getAppRoute()}),"",location.href);history.pushState({richgoRoute:route,richgoNavigation:true},"",location.href);}catch(error){}
+  try{history.replaceState(Object.assign({},history.state||{},{richgoRoute:getAppRoute(),richgoScrollY:window.scrollY||0}),"",location.href);history.pushState({richgoRoute:route,richgoNavigation:true},"",location.href);}catch(error){}
   try{sessionStorage.setItem(RICHGO_ROUTE_KEY,JSON.stringify(route));}catch(error){}
 }
 function restoreAppRoute(route) {
@@ -109,9 +109,11 @@ function restoreSavedAppRoute() {
 }
 window.addEventListener("popstate",function(event){
   if(!state.user)return;
+  if(state.detailVideoId&&root.querySelector("form.rg-upload-busy")){try{history.pushState({richgoRoute:getAppRoute(),richgoNavigation:true},"",location.href);}catch(error){}return;}
+  if(state.detailVideoId)clearSubmissionPreview();
   let route=event.state&&event.state.richgoRoute;
   if(!route){try{route=JSON.parse(sessionStorage.getItem(RICHGO_ROUTE_KEY)||"null");}catch(error){}}
-  if(route){restoreAppRoute(route);render();}
+  if(route){restoreAppRoute(route);render();if(!state.detailVideoId)requestAnimationFrame(()=>window.scrollTo({top:Number(event.state?.richgoScrollY)||0,behavior:"instant"}));}
   else{state.detailVideoId="";state.page=state.isAdmin?"overview":"videos";render();}
   if(event.state&&event.state.richgoBackGuard){try{history.pushState({richgoRoute:getAppRoute(),richgoBackGuard:true},"",location.href);}catch(error){}}
 });
@@ -158,9 +160,10 @@ const toast = function (message, kind) {
   region.appendChild(item);
   window.setTimeout(function () { item.remove(); }, 3800);
 };
+function formSubmitButton(form){return form.querySelector('button[type="submit"]')||Array.from(form.elements||[]).find(el=>el.type==="submit");}
 const setBusy = function (form, busy, label) {
  const isMedia=["video-form","image-task-form","own-video-form","own-image-form","submission-form"].includes(form.id);if(isMedia){form.classList.toggle("rg-upload-busy",busy);form.setAttribute("aria-busy",String(busy));let p=form.querySelector(".upload-progress");if(busy){if(!p){p=document.createElement("div");p.className="upload-progress";p.innerHTML='<div class="progress-meta"><span></span><strong></strong></div><div class="progress-track"><span></span></div>';form.append(p);}p.hidden=false;p.classList.add("rg-indeterminate");p.setAttribute("role","status");p.querySelector(".progress-meta span").textContent=label||"Uploading…";p.querySelector(".progress-meta strong").textContent="";}else if(p){p.hidden=true;p.classList.remove("rg-indeterminate");}}
- const button = form.querySelector('[type="submit"]');
+ const button = formSubmitButton(form);
   if (button) {
     if (button.classList.contains("inbox-send-button")) {
       button.disabled = busy;
@@ -445,7 +448,16 @@ function videoCard(video) {
 function homeCreatorIdentity(video){const member=(state.leaderboard||[]).find(m=>m.creator_id===video.created_by&&!m.isDemo),p=(state.profiles||[]).find(p=>p.id===video.created_by),own=state.user?.id===video.created_by;const name=member?.display_name||p?.full_name||(own?state.profile?.full_name:"")||"RichGo creator";const photo=(own?state.profileAvatarUrl:"")||state.memberAvatars?.[video.created_by]||member?.avatar_url||p?.avatar_url;const avatar='<span class="rg-feed-avatar">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span>'+esc(name.trim().charAt(0).toUpperCase()||"R")+'</span>')+'</span><span class="rg-feed-creator-name">'+esc(name)+'</span>';return member?'<button class="rg-feed-creator" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'" aria-label="View '+esc(name)+' profile">'+avatar+'</button>':'<span class="rg-feed-creator">'+avatar+'</span>';}
 function photoShape(video){const ratio=Number(state.photoShapes?.[video.id]||1);return{ratio,wide:ratio<.9||ratio>1.1};}
 let photoReflowQueued=false;document.addEventListener("load",event=>{const img=event.target,id=img?.dataset?.rgPhotoId;if(!id||!img.naturalWidth||!img.naturalHeight||state.photoShapes[id])return;const ratio=img.naturalWidth/img.naturalHeight;state.photoShapes[id]=ratio;if(ratio>=.9&&ratio<=1.1)return;if(!photoReflowQueued&&state.page==="videos"){photoReflowQueued=true;requestAnimationFrame(()=>{photoReflowQueued=false;const grid=root.querySelector("#video-grid");if(!grid||state.page!=="videos")return;const y=scrollY;grid.innerHTML=renderVideoGrid();scrollTo(0,y);});}},true);
-function homeTaskStats(video){const m=state.taskMetrics?.[video.id];let real="";if(m){if(Number(m.recreation_count)>0)real=Number(m.recreation_count).toLocaleString("en-US")+" recreated · "+money(m.total_earned_usd||0,"USD")+" earned";else if(hasPositiveReward(video))real="Be the first to recreate";}const reported=[];if(video.reported_download_count!=null)reported.push(Number(video.reported_download_count).toLocaleString("en-US")+" downloads");if(video.reported_earner_count!=null)reported.push(Number(video.reported_earner_count).toLocaleString("en-US")+" earners");if(video.reported_total_earned_usd!=null)reported.push(money(video.reported_total_earned_usd,"USD")+" earned");return (real?'<span class="rg-home-task-stats">'+esc(real)+'</span>':"")+(reported.length?'<span class="rg-home-task-reported">Admin-reported: '+esc(reported.join(" · "))+'</span>':"");}
+function compactStat(value){return new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:1}).format(Math.max(0,Number(value)||0));}
+function compactDollars(value){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2,minimumFractionDigits:0}).format(Math.max(0,Number(value)||0));}
+function homeTaskStats(video){
+ const m=state.taskMetrics?.[video.id];let real="";
+ if(m&&Number(m.recreation_count)>0)real='<span title="Verified recreations">'+icon("users")+' '+compactStat(m.recreation_count)+'</span><span title="Claimed earnings">'+compactDollars(m.total_earned_usd||0)+' earned</span>';
+ else if(m&&hasPositiveReward(video))real='<span>Be the first to recreate</span>';
+ const reported=[];
+ if(state.isAdmin){if(video.reported_download_count!=null)reported.push(compactStat(video.reported_download_count)+" downloads");if(video.reported_earner_count!=null)reported.push(compactStat(video.reported_earner_count)+" earners");if(video.reported_total_earned_usd!=null)reported.push(compactDollars(video.reported_total_earned_usd)+" earned");}
+ return (real?'<div class="rg-home-task-stats">'+real+'</div>':"")+(reported.length?'<span class="rg-home-task-reported">Reported · '+esc(reported.join(" · "))+'</span>':"");
+}
 function homeFeedCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
   const isImage = video.media_type === "image";const shape=isImage?photoShape(video):{wide:false,ratio:1};
@@ -469,9 +481,9 @@ function homeFeedCard(video) {
     (isImage ? '' : '<span class="home-video-play">' + icon("play") + '</span>') +
     '</button>'+(!state.isAdmin?bookmarkButton(video,"rich-home-save rg-save-overlay"):"")+'</div>' +
     '<div class="home-video-info rich-home-info">' +
-    '<button class="rich-home-title" data-action="open-video" data-id="' + esc(video.id) + '">' + title + '</button>' + homeTaskStats(video) +
-    '<div class="rich-home-meta-row"><div class="rich-home-meta">'+homeCreatorIdentity(video)+'<span class="rich-home-source">' + (video.app_exclusive ? "App reward task" : reward ? "Creator task" : "Community post") + '</span><span class="rich-home-date">' + published + '</span>' + status + '</div>' +
-    '</div><div class="rich-home-controls rg-home-action-row"><strong class="rich-home-reward' + (reward ? '' : ' is-no-reward') + '">' + price + '</strong>' + controls + '</div></div>' + admin + '</article>';
+    '<button class="rich-home-title" data-action="open-video" data-id="' + esc(video.id) + '">' + title + '</button>' +
+    '<div class="rich-home-meta-row"><div class="rich-home-meta">'+homeCreatorIdentity(video)+(video.app_exclusive?'<span class="rg-feed-app-tag">App only</span>':'')+status+'</div></div>'+homeTaskStats(video)+
+    '<div class="rich-home-controls rg-home-action-row"><strong class="rich-home-reward' + (reward ? '' : ' is-no-reward') + '">' + price + '</strong>' + controls + '</div></div>' + admin + '</article>';
 }
 function renderForYouFeed(items) {
   const videos = items.filter(function(item){ return (item.media_type || "video") !== "image"; });
@@ -962,20 +974,31 @@ function renderCreatorDetailPage() {
   if(!video){state.detailVideoId="";return shellMarkup();}
   const existing=getVideoSubmission(video.id), isImage=video.media_type==="image";
   const titleDefault=video.title+" — Recreation";
-  const taskNotes=[video.description,video.instructions].filter(function(text,index,list){return text&&list.indexOf(text)===index;});
+  const taskNotes=[video.instructions].filter(function(text,index,list){return text&&list.indexOf(text)===index;});
+  const eligible=hasPositiveReward(video)&&video.status==="published"&&!existing;
   const form=existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+'<p>' + esc(existing.reviewer_note||"Submitted for review.")+'</p></section>':
-  !hasPositiveReward(video)?'<section class="creator-detail-submitted"><strong>Free</strong><p>No reward for this post.</p></section>':
-  '<form id="submission-form" class="creator-detail-form simple-user-submission" data-video-id="'+esc(video.id)+'">'+
-  '<div class="creator-detail-reward"><span>Earn after approval</span><strong>'+money(video.reward_amount,video.currency||"USD")+'</strong></div>'+
+  !eligible?'<section class="creator-detail-submitted"><strong>Free</strong><p>No reward for this post.</p></section>':
+  '<form id="submission-form" class="creator-detail-form simple-user-submission" data-video-id="'+esc(video.id)+'" hidden>'+
   (taskNotes.length?'<details class="creator-detail-instructions"><summary>Task details</summary>'+taskNotes.map(function(note){return '<p>'+esc(note)+'</p>';}).join("")+'</details>':'')+
   (isImage?'<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-image"><span class="creator-detail-upload-icon">'+icon("image")+'</span><strong>Upload photo</strong><small>JPG, PNG or WebP · 10 MB max</small></button><input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/*" required></div>':
   '<div class="creator-detail-upload-box"><button class="creator-detail-upload-main" type="button" data-action="choose-upload"><span class="creator-detail-upload-icon">'+icon("video")+'</span><strong>Upload video</strong><small>MP4, WebM or MOV · 1 GB max</small></button><button class="creator-detail-camera-link" type="button" data-action="choose-camera">Record video</button></div><input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*">')+
   '<div class="selected-video" data-role="submission-preview" hidden></div>'+
   '<div class="creator-detail-generated"><label>Title<input name="submission_title" maxlength="180" required value="'+esc(titleDefault)+'"></label><label>Description <span class="optional">(optional)</span><textarea name="submission_description" rows="2" maxlength="1000" placeholder="Add a description"></textarea></label></div>'+
-  '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="creator-detail-submit" type="submit" disabled>Submit for review</button></form>';
+  '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div></form>';
   const media=playerMarkup(video,state.videoUrls[video.id]||"");
-  const originalCreator=(state.profiles.find(function(p){return p.id===video.created_by;})||{}).full_name||"";
-  return '<main class="creator-detail-page"><div class="creator-detail-controls"><button class="creator-detail-icon-button" data-action="detail-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button class="creator-detail-icon-button" data-action="detail-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><section class="creator-detail-content"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1>'+(originalCreator?'<small>'+esc(originalCreator)+'</small>':'')+'</div>'+form+'</section><div class="toast-region"></div></main>';
+  const originalCreator=(state.profiles.find(p=>p.id===video.created_by)||{}).full_name||"";
+  const reward=hasPositiveReward(video)?money(video.reward_amount,video.currency||"USD"):"Free";
+  const footer=eligible?'<footer class="rg-detail-footer"><div><small>Reward</small><strong>'+reward+'</strong></div><button class="creator-detail-submit" type="button" data-action="show-recreation-upload" aria-controls="submission-form" aria-expanded="false">Recreate</button><button class="creator-detail-submit" type="submit" form="submission-form" disabled hidden>Submit recreation</button></footer>':'';
+  return '<main class="creator-detail-page rg-detail-page"><section class="creator-detail-content rg-detail-layout"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="rg-detail-scroll"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1>'+(originalCreator?'<small>'+esc(originalCreator)+'</small>':'')+'</div>'+(video.description?'<p class="rg-detail-description">'+esc(video.description)+'</p>':'')+form+'</div>'+footer+'</section><div class="toast-region"></div></main>';
+}
+function showRecreationUpload(){
+  const form=root.querySelector("#submission-form");
+  const button=root.querySelector('[data-action="show-recreation-upload"]');
+  const submit=form&&formSubmitButton(form);
+  if(!form||!button||!submit)return;
+  form.hidden=false;button.setAttribute("aria-expanded","true");button.hidden=true;submit.hidden=false;
+  const scroll=root.querySelector(".rg-detail-scroll");
+  if(scroll)scroll.scrollTo({top:Math.max(0,form.offsetTop-4),behavior:state.preferences.reduceMotion?"instant":"smooth"});
 }
 function modal(content, wide, sheet) {
   clearSubmissionPreview();
@@ -1046,7 +1069,7 @@ function clearSubmissionPreview(form) {
     preview.innerHTML = "";
     preview.hidden = true;
   }
-  const submit = form.querySelector('button[type="submit"]');
+  const submit = formSubmitButton(form);
   if (submit) submit.disabled = true;
 }
 function handleSubmissionFileInput(input) {
@@ -1080,11 +1103,11 @@ function handleSubmissionFileInput(input) {
     '<div class="selected-video-meta"><div><strong>' + esc(file.name) + '</strong><span>' + esc(formatFileSize(file.size)) + ' · Ready to submit</span></div>' +
     '<button class="text-button selected-video-remove" type="button" data-action="remove-submission-video">Remove</button></div>';
   preview.hidden = false;
-  const submit = form.querySelector('button[type="submit"]');
+  const submit = formSubmitButton(form);
   if (submit) submit.disabled = false;
 }
 
-async function openVideoModal(id) {
+async function openVideoModal(id,showUpload=false) {
   const video=state.videos.find(function(item){return item.id===id;});
   if(!video)return;
   if(!state.isAdmin){
@@ -1092,7 +1115,7 @@ async function openVideoModal(id) {
     state.detailReturnPage=state.page;
     const detailRoute=Object.assign(getAppRoute(),{detailVideoId:id});
     pushAppRoute(detailRoute);
-    state.detailVideoId=id;render();return;
+    state.detailVideoId=id;render();if(showUpload)showRecreationUpload();return;
   }
   const userForm = !state.isAdmin && !existing
     ? '<section class="submission-chooser">' +
@@ -2227,6 +2250,7 @@ async function dispatchAction(button) {
       const uploadInput = form.querySelector("#submission-upload-input");
       if (cameraInput) cameraInput.value = "";
       if (uploadInput) uploadInput.value = "";
+      const imageInput=form.querySelector("#submission-image-input");if(imageInput)imageInput.value="";
       clearSubmissionPreview(form);
     }
   } else if (action === "feed-media") {
@@ -2320,8 +2344,7 @@ async function dispatchAction(button) {
   } else if (action === "recreate-swipe-recreate" || action === "recreate-swipe-earn") {
     const id=button.dataset.id;
     closeModal();
-    await openVideoModal(id);
-    if(action==="recreate-swipe-earn") requestAnimationFrame(function(){const form=root.querySelector("#submission-form");if(form)form.scrollIntoView({behavior:"smooth",block:"center"});});
+    await openVideoModal(id,action==="recreate-swipe-earn");
   } else if (action === "browse-recreate") {
     closeModal(); state.page = "videos"; state.feedMedia = "all"; state.feedFilter = "all"; render();
   } else if (action === "open-own-upload" || action === "open-own-video-upload") {
@@ -2393,6 +2416,8 @@ async function dispatchAction(button) {
     const zone=button.closest(".rg-admin-media-zone"),input=zone?.querySelector('input[type="file"]');if(input){input.value="";input.dispatchEvent(new Event("change",{bubbles:true}));input.focus();}
   } else if (action === "choose-image") {
     const form=button.closest("#submission-form"); const input=form&&form.querySelector("#submission-image-input"); if(input) input.click();
+  } else if (action === "show-recreation-upload") {
+    showRecreationUpload();
   } else if (action === "detail-back") {
     if(history.state&&history.state.richgoRoute)history.back();
     else{state.detailVideoId="";state.page=state.detailReturnPage||"videos";render();}
@@ -2457,7 +2482,7 @@ root.addEventListener("change", function (event) {if(event.target.matches('#prof
   }
   if(event.target.matches('#video-form [name="thumbnail_file"]')){const form=event.target.closest("#video-form"),input=event.target,file=input.files?.[0],box=form.querySelector(".admin-auto-thumbnail"),img=box?.querySelector("img");if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024)){input.value="";toast("Choose a JPG, PNG or WebP thumbnail up to 10 MB.","error");return;}const clear=form.querySelector(".rg-clear-thumbnail");if(clear)clear.hidden=!file;if(img){if(img.dataset.previewUrl)URL.revokeObjectURL(img.dataset.previewUrl);if(file){img.dataset.previewUrl=URL.createObjectURL(file);img.src=img.dataset.previewUrl;box.hidden=false;}else{box.hidden=true;const videoInput=form.querySelector('[name="video_file"]');if(videoInput?.files?.[0])videoInput.dispatchEvent(new Event("change",{bubbles:true}));}}return;}
   if (event.target.matches("#submission-image-input")) {
-    const form=event.target.closest("#submission-form"), file=event.target.files&&event.target.files[0], submit=form&&form.querySelector('button[type="submit"]');
+    const form=event.target.closest("#submission-form"), file=event.target.files&&event.target.files[0], submit=form&&formSubmitButton(form);
     if(!form||!file)return;
     if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024){event.target.value="";toast("Choose a JPG, PNG or WebP image up to 10 MB.","error");if(submit)submit.disabled=true;return;}
     clearSubmissionPreview(form);
