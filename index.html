@@ -14,6 +14,7 @@
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/launch.css">
 </head>
 <body>
   <div id="app">
@@ -26,7 +27,7 @@
         if (failed) return;
         failed = true;
         var app = document.getElementById("app");
-        if (!app) return;
+        if (!app || !app.querySelector(".boot-screen")) return;
         var safeMessage = String(message || "").replace(/[<>&"]/g, "");
         app.innerHTML = '<main style="min-height:100dvh;display:grid;place-content:center;gap:14px;padding:28px;text-align:center;background:#05070c;color:#fff;font:15px system-ui"><div style="font-size:24px;font-weight:800;color:#3979ed">R!CHGO</div><strong>RichGo could not start</strong><p style="max-width:300px;margin:0 auto;color:#aab4c5;line-height:1.5">Please check your internet connection and try again. ' + safeMessage + '</p><button onclick="location.reload()" style="margin:8px auto 0;padding:13px 24px;border:0;border-radius:999px;background:#3979ed;color:white;font-weight:700">Reload app</button></main>';
       }
@@ -47,3 +48,4 @@
   <script type="module" src="/app.js"></script>
 </body>
 </html>
+
