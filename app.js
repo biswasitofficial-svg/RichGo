@@ -334,9 +334,20 @@ function authMarkup() {
     '<div class="toast-region"></div></div>';
 }
 
+function dockIcon(name) {
+  const paths = {
+    house: ['<path d="M3.5 10.5 10.7 4.2a2 2 0 0 1 2.6 0l7.2 6.3V19a2 2 0 0 1-2 2H15v-6.5H9V21H5.5a2 2 0 0 1-2-2z"/>','<path d="M3 10.4 10.7 3.8a2 2 0 0 1 2.6 0l7.7 6.6V19a2 2 0 0 1-2 2h-4.3v-6.2H9.3V21H5a2 2 0 0 1-2-2z"/>'],
+    crown: ['<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5z"/><path d="M5.5 19h13"/>','<path d="M2.5 6.4a1 1 0 0 1 1.6-.5L8 9.1l3.1-5.5a1 1 0 0 1 1.8 0L16 9.1l3.9-3.2a1 1 0 0 1 1.6.9l-2.1 12A1.5 1.5 0 0 1 18 20H6a1.5 1.5 0 0 1-1.4-1.2z"/>'],
+    chat: ['<path d="M7 3.8h10a3 3 0 0 1 3 3v8.6a3 3 0 0 1-3 3h-3.1l-4 3v-3H7a3 3 0 0 1-3-3V6.8a3 3 0 0 1 3-3z"/><path d="M8 8.5v4M12 7v7M16 9.5v2"/>','<path fill-rule="evenodd" d="M7 3h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-3l-4.5 3v-3H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm.1 5v5h1.8V8Zm4-1.5v8h1.8v-8Zm4 2.5v3h1.8V9Z"/>'],
+    profile: ['<circle cx="12" cy="7.3" r="3.7"/><path d="M20 18.3c0 2-3.6 3.1-8 3.1s-8-1.1-8-3.1 3.6-4.6 8-4.6 8 2.6 8 4.6z"/>','<circle cx="12" cy="7" r="4.3"/><path d="M21 18.4c0 2.6-4 3.6-9 3.6s-9-1-9-3.6c0-3.3 4-5.4 9-5.4s9 2.1 9 5.4z"/>'],
+    plus: ['<path d="M12 5v14M5 12h14"/>','<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5"/>']
+  };
+  const shapes=paths[name]||paths.house;
+  return '<svg class="icon icon-dual rich-dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="icon-outline">'+shapes[0]+'</g><g class="icon-filled" fill="currentColor" stroke="none">'+shapes[1]+'</g></svg>';
+}
 function navItem(page, label, glyph) {
-  const iconMarkup = icon(glyph);
-  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '">' +
+  const iconMarkup = dockIcon(glyph);
+  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '" aria-label="' + label + '"' + (state.page === page ? ' aria-current="page"' : '') + '>' +
     iconMarkup + '<span>' + label + '</span></button>';
 }
 function pageHeading(title, subtitle, action) {
@@ -344,11 +355,11 @@ function pageHeading(title, subtitle, action) {
 }
 function shellMarkup() {
   const nav = navItem("videos", "Home", "house") +
-    navItem("leaderboard", "Leaderboard", "trophy") +
-    '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + icon("plus-circle") + '<span>Create</span></button>' +
-    navItem("inbox", "Inbox", "message-circle") + navItem("profile", "Profile", "user-round");
+    navItem("leaderboard", "Discover", "crown") +
+    '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + dockIcon("plus") + '<span>Create</span></button>' +
+    navItem("inbox", "Chat", "chat") + navItem("profile", "Profile", "profile");
   const desktopNav = nav;
-  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
+  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<div class="topbar-actions">' + '<span class="header-total-earned" title="Total earnings">Earned <strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></span>' + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>' +
     
@@ -390,19 +401,29 @@ function homeFeedCard(video) {
   const submitted = !state.isAdmin && getVideoSubmission(video.id);
   const isImage = video.media_type === "image";
   const imageUrl = state.thumbnailUrls[video.id];
+  const videoUrl = state.videoUrls[video.id];
   const cover = isImage
-    ? (state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder image-placeholder"><span>IMAGE PREVIEW</span></div>'))
-    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : (state.videoUrls[video.id] ? '<video class="video-frame-thumbnail" src="' + esc(state.videoUrls[video.id]) + '" muted playsinline preload="metadata" aria-label="' + esc(video.title) + '"></video>' : '<div class="video-placeholder video-frame-fallback"></div>'));
-  const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
-  return '<article class="home-video-card ' + (isImage ? 'home-photo-card' : 'home-video-task-card') + '">' +
-    '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '<span class="home-media-kind">PHOTO</span>' : '<span class="home-media-kind">VIDEO</span><span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
-    '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
-    '<div class="home-video-copy"><div class="home-video-heading"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button><strong class="home-reward">' + (hasPositiveReward(video) ? money(video.reward_amount, video.currency || "USD") : "Community post") + '</strong></div>' +
-    '<div class="home-video-description">' + esc(video.description || (isImage ? "Explore this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</div>' +
-    '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span></div>' +
-    '</div></div>' +
-    (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
-    '</article>';
+    ? ((videoUrl || imageUrl) ? '<img src="' + esc(videoUrl || imageUrl) + '" alt="" loading="lazy" decoding="async">' : '<div class="rich-home-placeholder">' + icon("image") + '</div>')
+    : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" loading="lazy" decoding="async">' : (videoUrl ? '<video class="video-frame-thumbnail" src="' + esc(videoUrl) + '" muted playsinline preload="metadata" aria-hidden="true"></video>' : '<div class="rich-home-placeholder">' + icon("video") + '</div>'));
+  const reward = hasPositiveReward(video);
+  const title = esc(video.title || (isImage ? "Photo task" : "Video task"));
+  const published = esc(dateText(video.created_at));
+  const isOpen = reward && video.status === "published" && !submitted && !state.isAdmin;
+  const action = state.isAdmin ? "Preview" : (submitted ? "View status" : (isOpen ? "Recreate" : "View post"));
+  const actionType = isOpen ? "recreate-swipe-earn" : "open-video";
+  const price = reward ? esc(money(video.reward_amount, video.currency || "USD")) : "";
+  const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : "");
+  const controls = '<button class="rich-home-action" data-action="' + actionType + '" data-id="' + esc(video.id) + '" aria-label="' + action + ' ' + title + '">' + esc(action) + '</button>';
+  const admin = state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '';
+  return '<article class="home-video-card rich-home-card ' + (isImage ? 'home-photo-card' : 'home-video-task-card') + '">' +
+    '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View photo ' : 'Watch video ') + title + '">' + cover +
+    (isImage ? '<span class="rich-photo-kind">' + icon("image") + '</span>' : '<span class="home-video-play">' + icon("play") + '</span>') +
+    (isImage && reward ? '<span class="rich-photo-reward" aria-label="Reward ' + price + '">' + price + '</span>' : '') +
+    (isImage ? '<span class="rich-photo-title">' + title + '</span>' : '') + '</button>' +
+    '<div class="home-video-info rich-home-info">' +
+    (!isImage ? '<button class="rich-home-title" data-action="open-video" data-id="' + esc(video.id) + '">' + title + '</button>' : '') +
+    '<div class="rich-home-meta-row"><div class="rich-home-meta"><span class="rich-home-source">' + (reward ? "Creator task" : "Community post") + '</span><span class="rich-home-date">' + published + '</span>' + status + '</div>' +
+    '<div class="rich-home-controls">' + (!isImage && reward ? '<strong class="rich-home-reward"><small>Reward</small>' + price + '</strong>' : '') + controls + '</div></div></div>' + admin + '</article>';
 }
 function renderForYouFeed(items) {
   const videos = items.filter(function(item){ return (item.media_type || "video") !== "image"; });
@@ -433,7 +454,7 @@ function renderVideoGrid() {
   if (state.feedFilter === "submitted") items = items.filter(function(video){return hasPositiveReward(video) && !getVideoSubmission(video.id);});
   if (!items.length) return emptyState(state.feedMedia === "image" ? "No images found" : "No posts found", query ? "Try another search term." : (state.feedMedia === "image" ? "New image tasks will appear here when published." : "New reference tasks will appear here when published."));
   if (state.feedMedia === "all" && state.feedFilter === "all") return renderForYouFeed(items);
-  return '<div class="video-grid home-video-grid">' + items.map(homeFeedCard).join("") + '</div>';
+  return '<div class="rich-filtered-feed ' + (state.feedMedia === 'image' ? 'rich-filtered-photos' : '') + '">' + items.map(homeFeedCard).join("") + '</div>';
 }
 function renderOverview() {
   if (state.isAdmin) {
@@ -475,11 +496,11 @@ function renderVideosPage() {
     { label: "Videos", action: "feed-media", media: "video", active: state.feedMedia === "video" },
     { label: "Images", action: "feed-media", media: "image", active: state.feedMedia === "image" }
   ];
-  return '<section class="feed-section"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos and images">' +
+  return '<section class="feed-section rich-home-feed"><div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos and images">' +
     tabs.map(function (item) {
       return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" role="tab" aria-selected="' + (item.active ? 'true' : 'false') + '" data-action="' + item.action + '" ' + (item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"') + '>' + item.label + '</button>';
     }).join('') +
-    '</div></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
+    '</div></div>' + (state.search ? '<div class="rich-search-state"><span>Search: ' + esc(state.search) + '</span><button type="button" data-action="clear-home-search">Clear</button></div>' : '') + '<div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
 function renderCreatePage() {
   if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
@@ -1951,6 +1972,8 @@ async function dispatchAction(button) {
     state.feedFilter = button.dataset.filter || "all";
     render();
     requestAnimationFrame(function () { const active = root.querySelector(".feed-chip.active"); if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); });
+  } else if (action === "clear-home-search") {
+    state.search = ""; render();
   } else if (action === "focus-search") {
     modal('<span class="eyebrow">DISCOVER RICHGO</span><h2>Search videos</h2><form id="search-form" class="form-stack"><label>Search title or description<input name="query" type="search" value="' + esc(state.search || "") + '" placeholder="Try a creator, topic or style"></label><button class="btn btn-primary btn-full" type="submit">Search</button></form>', false, true);
   } else if (action === "open-withdrawal") {

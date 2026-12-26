@@ -1,8 +1,9 @@
-const CACHE_NAME = "richgo-workers-v24-flow";
+const CACHE_NAME = "richgo-workers-v26-home-brand";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/styles.css",
+  "/home-ui.css",
   "/app.js",
   "/config.js",
   "/manifest.webmanifest",
@@ -58,6 +59,7 @@ self.addEventListener("fetch", function (event) {
     url.pathname === "/index.html" ||
     url.pathname === "/app.js" ||
     url.pathname === "/styles.css" ||
+    url.pathname === "/home-ui.css" ||
     url.pathname === "/config.js" ||
     url.pathname === "/sw.js";
 
