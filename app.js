@@ -368,7 +368,7 @@ function shellMarkup() {
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + dockIcon("plus") + '</button>' +
     navItem("inbox", "Chat", "chat") + navItem("profile", "Profile", "profile");
   const desktopNav = nav;
-  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':state.page==="profile"?'rich-profile-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
+  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':state.page==="profile"?'rich-profile-frame':state.page==="leaderboard"?'rich-rewards-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     (state.page === "profile" ? '<button type="button" class="rich-profile-wallet-pill" data-action="navigate" data-page="wallet" aria-label="Open wallet">'+icon("wallet")+(state.preferences.showWalletBalance?'<strong>'+esc(money(myWalletBalance(),state.walletCurrency||"USD"))+'</strong>':'')+'</button><div class="topbar-actions rich-profile-actions"><button class="header-icon-btn" data-action="open-profile-settings" aria-label="Profile settings">'+icon("settings")+'</button></div>' : state.page === "inbox" ? '<div class="rich-chat-heading"><span class="rich-chat-heading-mark">'+dockIcon("chat")+'</span><strong>'+ (state.isAdmin ? "Chats" : "RichGo Support") + '</strong></div>' : ('<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<div class="topbar-actions">' + (state.preferences.showWalletBalance ? '<span class="header-total-earned" title="Total earnings"><strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></span>' : '') + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>')) +
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
@@ -726,38 +726,36 @@ function creatorAvatarMarkup(member, className) {
   return '<span class="' + className + '">' + photo + '</span>';
 }
 function renderLeaderboardPage() {
-  const realMembers = (state.leaderboard || []).slice();
-  const selfId = state.user && state.user.id;
-  const members=realMembers.filter(x=>!x.isDemo).sort((a,b)=>Number(b.total_earned||0)-Number(a.total_earned||0)).slice(0,100);
-  const myRankIndex=members.findIndex(m=>m.creator_id===selfId);
+  const selfId=state.user&&state.user.id;
+  const members=(state.leaderboard||[]).filter(x=>!x.isDemo).sort((a,b)=>Number(b.total_earned||0)-Number(a.total_earned||0)).slice(0,100);
   const rankFor=member=>1+members.filter(m=>Number(m.total_earned||0)>Number(member.total_earned||0)).length;
-  const actualRank=myRank();
-  if(!members.length)return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Top creators ranked by actual approved earnings.</p></header>'+emptyState("No ranked creators yet","Approved rewards will appear here when creators earn.")+'</section>';
+  const yourRank=myRank();
+  const self=members.find(m=>m.creator_id===selfId);
   function profileLink(member,html,extra){
-    if(member.isDemo)return '<span class="leaderboard-simple-profile '+(extra||'')+'">'+html+'</span>';
-    return '<button class="leaderboard-simple-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'">'+html+'</button>';
+    return '<button type="button" class="rg-rank-profile '+(extra||'')+'" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'" aria-label="View '+esc(member.display_name||"Creator")+' profile">'+html+'</button>';
   }
-  function creatorRow(member,index,top){
-    const self=member.creator_id===selfId;
-    const following=!member.isDemo&&(state.followingIds||[]).includes(member.creator_id);
-    return '<article class="leaderboard-simple-card'+(member.isDemo?' leaderboard-demo-card':'')+(self?' leaderboard-self-row':'')+'">'+
-      '<span class="leaderboard-position">'+rankFor(member)+'</span>'+
-      profileLink(member,creatorAvatarMarkup(member,"leaderboard-simple-avatar"),'avatar-link')+
-      '<div class="leaderboard-simple-info">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
-      '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved posts</small></div>'+
-      (self?'<span class="leaderboard-pro-you">YOU</span>':'')+
-      '<strong class="leaderboard-simple-earned">'+money(member.total_earned,"USD")+'</strong>'+
-      (member.isDemo||self?'':'<button class="leaderboard-pro-follow '+(following?'following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'">'+(following?'Following':'Follow')+'</button>')+
-      '</article>';
+  function creatorRow(member){
+    const own=member.creator_id===selfId;
+    const following=(state.followingIds||[]).includes(member.creator_id);
+    return '<article class="rg-rank-row'+(own?' is-self':'')+'">'+
+      '<span class="rg-rank-position" aria-label="Rank '+rankFor(member)+'">#'+rankFor(member)+'</span>'+
+      profileLink(member,creatorAvatarMarkup(member,"rg-rank-avatar"),'avatar-link')+
+      '<div class="rg-rank-person">'+profileLink(member,'<strong>'+esc(member.display_name||"Creator")+'</strong>')+
+      '<small>'+Number(member.follower_count||0).toLocaleString("en-US")+' followers · '+Number(member.approved_videos||0)+' approved</small></div>'+
+      '<div class="rg-rank-actions"><strong class="rg-rank-amount">'+money(member.total_earned,"USD")+'</strong>'+
+      (own?'<span class="rg-rank-you">You</span>':'<button type="button" class="rg-rank-follow '+(following?'is-following':'')+'" data-action="toggle-follow" data-creator-id="'+esc(member.creator_id)+'" aria-pressed="'+following+'">'+(following?'Following':'Follow')+'</button>')+'</div></article>';
   }
-  const topThree=members.slice(0,3);
-  const topMarkup=topThree.map(function(m,i){return '<div class="leaderboard-top-card rank-'+(i+1)+'"><span class="leaderboard-top-rank">#'+(i+1)+'</span>'+profileLink(m,creatorAvatarMarkup(m,"leaderboard-top-avatar"))+'<strong>'+esc(m.display_name||"Creator")+'</strong><small>'+money(m.total_earned,"USD")+' earned</small>'+'</div>';}).join("");
-  const list=members.map(function(m,i){return creatorRow(m,i,false);}).join("");
-  const myRankCard=actualRank&&myRankIndex>=0?'<div class="leaderboard-my-rank"><div><small>YOUR CURRENT RANK</small><strong>#'+actualRank+'</strong></div><div class="leaderboard-my-rank-name">'+esc(members[myRankIndex].display_name||"You")+'</div><strong>'+money(members[myRankIndex].total_earned,"USD")+'</strong></div>':actualRank?'<div class="leaderboard-my-rank"><div><small>YOUR CURRENT RANK</small><strong>#'+actualRank+'</strong></div></div>':'<div class="leaderboard-my-rank leaderboard-not-ranked"><div><small>YOUR CURRENT RANK</small><strong>Not ranked yet</strong></div><span>Start earning to appear here.</span></div>';
-  return '<section class="leaderboard-simple"><header class="leaderboard-simple-header"><h1>Leaderboard</h1><p>Top creators ranked by total earnings.</p></header>'+
-    '<section class="leaderboard-top-section"><h2>Top 3 Creators</h2><div class="leaderboard-top-grid">'+topMarkup+'</div></section>'+
-    myRankCard+
-    '<section class="leaderboard-all-section"><h2>All Creators</h2><div class="leaderboard-simple-list">'+list+'</div></section></section>';
+  const top=members.slice(0,3);
+  const podium=top.map(function(member,i){return '<article class="rg-podium-card place-'+(i+1)+'">'+
+    '<span class="rg-podium-medal">#'+rankFor(member)+'</span>'+
+    profileLink(member,creatorAvatarMarkup(member,"rg-podium-avatar"),'avatar-link')+
+    '<strong>'+esc(member.display_name||"Creator")+'</strong><span class="rg-rank-amount">'+money(member.total_earned,"USD")+'</span></article>';}).join("");
+  return '<section class="rg-rewards-page"><header class="rg-rewards-title"><h1>Rewards</h1><p>Top creators ranked by approved earnings.</p></header>'+
+    '<section class="rg-your-rank" aria-label="Your current rank"><div class="rg-rank-icon">'+dockIcon("crown")+'</div><div class="rg-your-rank-copy"><small>Your rank</small><strong>'+(yourRank?'#'+yourRank:'Not ranked yet')+'</strong></div>'+
+    (self?'<strong class="rg-rank-amount">'+money(self.total_earned,"USD")+'</strong>':'')+'</section>'+
+    (top.length?'<section class="rg-reward-section"><div class="rg-reward-heading"><h2>Top creators</h2><span>Top '+top.length+'</span></div><div class="rg-podium count-'+top.length+'">'+podium+'</div></section>'+
+    '<section class="rg-reward-section"><div class="rg-reward-heading"><h2>Leaderboard</h2><span>'+members.length+' creators</span></div><div class="rg-rank-list">'+members.map(creatorRow).join("")+'</div></section>':
+    '<div class="rg-reward-empty"><span class="rg-rank-icon">'+dockIcon("crown")+'</span><h2>No ranked creators yet</h2><p>Approved rewards will appear here when creators earn.</p><button class="rg-rank-follow" data-action="navigate" data-page="videos">Explore tasks</button></div>')+'</section>';
 }
 function renderPublicCreatorPage() {
   const member=(state.leaderboard||[]).find(function(item){return item.creator_id===state.publicCreatorId;});
