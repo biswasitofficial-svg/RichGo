@@ -266,7 +266,9 @@ function authMarkup() {
   const emailValue = esc(state.authEmail || "");
   let content = "";
 
-  if (verify) {
+  if (mode==="confirm-email") {
+    content='<div class="auth-state-view"><div class="auth-state-icon">✉</div><span class="eyebrow">RICHGO ACCOUNT</span><h2>Verify your email</h2><p>Confirm your email to securely activate and sign in to your RichGo account.</p>'+authNoticeMarkup()+'<button class="btn btn-primary btn-full" type="button" data-action="verify-email-link">Verify & sign in</button><button class="btn btn-quiet btn-full" type="button" data-action="back-to-signin">Back to sign in</button></div>';
+  } else if (verify) {
     const isReset = mode === "reset-sent";
     content = '<div class="auth-state-view"><div class="auth-state-icon">' + (isReset ? '↗' : '✉') + '</div>' +
       '<span class="eyebrow">' + (isReset ? "PASSWORD RECOVERY" : "EMAIL VERIFICATION") + '</span>' +
@@ -962,7 +964,7 @@ function savePreferences() {
 }
 function render() {
   applyPreferences();
-  if (!state.user || state.authMode === "reset") { root.innerHTML = authMarkup(); return; }
+  if (!state.user || state.authMode === "reset" || state.authMode==="confirm-email") { root.innerHTML = authMarkup(); return; }
   const currentRoute=history.state&&history.state.richgoRoute;
   const nextRoute=getAppRoute();
   if(currentRoute&&JSON.stringify(currentRoute)!==JSON.stringify(nextRoute)) pushAppRoute(nextRoute);
@@ -2262,7 +2264,10 @@ async function dispatchAction(button) {
     state.authMode = "forgot";
     state.authNotice = "";
     render();
+  } else if (action === "verify-email-link") {
+    await verifyEmailLink(button);
   } else if (action === "back-to-signin") {
+    pendingEmailConfirmation=null;emailLinkActive=false;
     state.authMode = "signin";
     state.authNotice = "";
     if (state.session) {
@@ -2553,7 +2558,10 @@ root.addEventListener("input", function (event) {if(event.target.matches('[data-
   if (grid) grid.innerHTML = renderVideoGrid();
 });
 
+let pendingEmailConfirmation=null;
+let emailLinkActive=new URLSearchParams(window.location.search).get("auth")==="confirm";
 supabase.auth.onAuthStateChange(function (event, session) {
+  if(emailLinkActive&&event!=="SIGNED_OUT")return;
   if (event === "SIGNED_OUT") {
     acceptSession(null);
     return;
@@ -2582,27 +2590,47 @@ supabase.auth.onAuthStateChange(function (event, session) {
   }
 });
 
+function readEmailConfirmation(urlValue){
+  const url=new URL(urlValue),fragment=new URLSearchParams(url.hash.slice(1));
+  if(url.searchParams.get("auth")!=="confirm")return null;
+  const tokenHash=fragment.get("token_hash")||url.searchParams.get("token_hash")||"";
+  const type=url.searchParams.get("type")||fragment.get("type")||"email";
+  url.searchParams.delete("auth");url.searchParams.delete("token_hash");url.searchParams.delete("type");url.hash="";
+  return {cleanUrl:url.pathname+url.search,tokenHash:/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash)&&["email","signup"].includes(type)?tokenHash:"",type};
+}
+async function verifyEmailLink(button){
+  const info=pendingEmailConfirmation;if(!info?.tokenHash||button.disabled)return;
+  button.disabled=true;button.textContent="Verifying…";
+  try{
+    const result=await supabase.auth.verifyOtp({token_hash:info.tokenHash,type:info.type});
+    if(result.error)throw result.error;
+    pendingEmailConfirmation=null;state.authMode="signin";
+    if(result.data?.session){await acceptSession(result.data.session);toast("Email confirmed. Welcome to RichGo!","success");}
+    else {state.authNotice="Your email has been verified. Sign in to continue.";state.authNoticeKind="success";render();}
+    emailLinkActive=false;
+  }catch(error){
+    const expired=/expired|invalid|already|otp/i.test(error?.message||"");
+    if(expired){pendingEmailConfirmation=null;emailLinkActive=false;state.authMode="signin";}
+    state.authNotice=expired?"This confirmation link is invalid or expired. Sign in or request a new confirmation email.":"Could not verify your email. Please try again.";
+    state.authNoticeKind="error";render();
+  }finally{button.disabled=false;button.textContent="Verify & sign in";}
+}
 async function boot() {
   try {
-    const result = await supabase.auth.getSession();
-    if (result.error) throw result.error;
-    const session = result.data.session;
-    const authFlow = new URLSearchParams(window.location.search).get("auth");
-
-    if (authFlow === "confirm") {
-      const tokenHash = new URLSearchParams(window.location.search).get("token_hash");
-      const type = new URLSearchParams(window.location.search).get("type") || "signup";
-      if (!tokenHash) throw new Error("This confirmation link is invalid or incomplete.");
-      const verified = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type });
-      if (verified.error) throw verified.error;
-      if (verified.data.session) await acceptSession(verified.data.session);
-      else {
-        state.authMode = "signin";
-        state.authNotice = "Your email has been confirmed. You can now sign in.";
-        state.authNoticeKind = "success";
-        render();
+    const authFlow=new URLSearchParams(window.location.search).get("auth");
+    if(authFlow==="confirm"){
+      const info=readEmailConfirmation(window.location.href);
+      window.history.replaceState({},document.title,info.cleanUrl);
+      if(info.tokenHash){
+        pendingEmailConfirmation=info;state.authMode="confirm-email";state.authNotice="";render();
+      }else{
+        emailLinkActive=false;state.authMode="signin";state.authNotice="This confirmation link is invalid or incomplete. Request a new link.";state.authNoticeKind="error";render();
       }
-    } else if (authFlow === "reset") {
+    }else{
+      const result = await supabase.auth.getSession();
+      if (result.error) throw result.error;
+      const session = result.data.session;
+      if (authFlow === "reset") {
       if (session) {
         state.session = session;
         state.user = session.user;
@@ -2632,6 +2660,7 @@ async function boot() {
       cleanUrl.searchParams.delete("type");
       cleanUrl.hash = "";
       window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
+    }
     }
   } catch (error) {
     console.error(error);

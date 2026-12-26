@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v40-audit-hardening";
+const CACHE_NAME = "richgo-workers-v41-branded-email-verification";
 const APP_SHELL = [
   "/",
   "/index.html",
