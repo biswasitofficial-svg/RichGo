@@ -41,7 +41,7 @@ return {auth:{getSession:async()=>({data:{session:role==='guest'?null:session}})
 }
 `;
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
  for(const [role,width,height] of [['guest',390,844],['guest',1280,800],['member',390,844],['member',768,1024],['member',1280,800],['admin',390,844],['admin',1280,800]]){
  const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
  await context.addInitScript(({role,fixture})=>{localStorage.setItem('role',role);localStorage.setItem('fixtures',JSON.stringify(fixture));}, {role,fixture});
@@ -63,7 +63,13 @@ return {auth:{getSession:async()=>({data:{session:role==='guest'?null:session}})
    assert.equal(errors.length,0,errors.join('\n'));
    await context.close();console.log('PASS guest',width);continue;
  }
- if(role==='admin')await page.getByRole('button',{name:width>=1024?'Reference tasks':'Tasks',exact:true}).click();
+ if(role==='admin'){
+   await page.locator('.admin-app-frame').waitFor();
+   await page.screenshot({path:path.join(output,'admin-overview-'+width+'.png')});
+   const nav=page.getByRole('button',{name:width>=1024?'Reference tasks':'Tasks',exact:true});
+   assert(await nav.locator('span').isVisible(),'Task navigation label should be visible');
+   await nav.click();
+ }
  await page.locator('.launch-video-grid').waitFor();
  assert.equal(await page.locator('.home-video-card').count(),role==='admin'?4:3);
  assert.equal(await page.getByText('Hidden draft reference',{exact:true}).count(),role==='admin'?1:0);

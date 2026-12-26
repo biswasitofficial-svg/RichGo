@@ -335,7 +335,7 @@ function authMarkup() {
 
 function navItem(page, label, glyph) {
   const iconMarkup = icon(glyph);
-  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '"' + (state.page === page ? ' aria-current="page"' : '') + '>' +
+  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '" aria-label="' + esc(label) + '"' + (state.page === page ? ' aria-current="page"' : '') + '>' +
     iconMarkup + '<span>' + label + '</span></button>';
 }
 function pageHeading(title, subtitle, action) {
