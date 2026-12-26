@@ -1,0 +1,42 @@
+/* Shared modern studio UI — member original uploads, recreations and admin tasks. */
+#app .rich-upload-dialog{
+  background:#171717!important;color:#f1f1f1!important;border:1px solid #383838!important;
+  border-radius:24px!important;padding:22px!important;box-shadow:0 24px 70px rgba(0,0,0,.55)!important;
+  max-width:min(690px,calc(100vw - 18px))!important;max-height:calc(100dvh - 28px)!important;
+  overflow-y:auto!important;scrollbar-width:none;overscroll-behavior:contain;
+}
+#app .rich-upload-dialog::-webkit-scrollbar{display:none;}
+#app .rich-upload-dialog>.eyebrow{color:#ff7897!important;font-size:11px!important;letter-spacing:1.2px!important;font-weight:750!important;}
+#app .rich-upload-dialog>h2{font-size:clamp(23px,5vw,31px)!important;line-height:1.2!important;margin:6px 45px 4px 0!important;letter-spacing:-.5px!important;}
+#app .rich-upload-dialog>.panel-intro{color:#bdbdbd!important;font-size:13px!important;line-height:1.5!important;margin:0 32px 16px 0!important;}
+#app .rich-upload-dialog .form-stack{gap:15px!important;}
+#app .rich-upload-dialog .form-stack label{color:#e4e4e4!important;font-weight:650!important;font-size:13px!important;gap:6px!important;min-width:0!important;}
+#app .rich-upload-dialog .form-stack :is(input:not([type=file]),textarea,select){min-height:44px!important;border:1px solid #414141!important;border-radius:11px!important;background:#101010!important;color:#f1f1f1!important;font-size:14px!important;box-shadow:none!important;padding:10px 12px!important;}
+#app .rich-upload-dialog .form-stack :is(input:not([type=file]),textarea,select):focus{border-color:#ff6a91!important;}
+#app .rich-upload-dialog .upload-dropzone{min-height:128px!important;padding:15px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;background:linear-gradient(155deg,#301e27,#1b1b1b 70%)!important;border:1px dashed #cb5577!important;border-radius:17px!important;text-align:center!important;}
+#app .rich-upload-dialog .upload-dropzone .upload-drop-icon{width:43px!important;height:43px!important;border-radius:14px!important;display:grid!important;place-items:center!important;color:#fff!important;background:var(--rg-brand-gradient)!important;box-shadow:none!important;}
+#app .rich-upload-dialog .upload-drop-icon .icon{width:23px!important;height:23px!important;}
+#app .rich-upload-dialog .upload-dropzone strong{font-size:14px!important;color:#f1f1f1!important;}
+#app .rich-upload-dialog .upload-dropzone small{font-size:11px!important;color:#bcbcbc!important;}
+#app .rich-upload-dialog input[type=file]{width:100%!important;max-width:100%!important;background:transparent!important;border:0!important;padding:5px!important;font-size:12px!important;color:#bcbcbc!important;}
+#app .rich-upload-dialog input[type=file]::file-selector-button{background:#f1f1f1;border:0;border-radius:999px;color:#111;font-weight:750;padding:7px 12px;margin-right:6px;cursor:pointer;}
+#app .rich-upload-dialog .upload-selected-preview:not([hidden]){display:grid!important;place-items:center!important;border-radius:14px!important;background:#101010!important;border:1px solid #343434!important;max-height:200px!important;overflow:hidden!important;}
+#app .rich-upload-dialog .upload-selected-preview :is(img,video){max-width:100%!important;width:100%!important;max-height:195px!important;object-fit:contain!important;}
+#app .rich-upload-dialog .admin-video-link,.rich-upload-dialog .reported-task-fields,.rich-upload-dialog .admin-auto-thumbnail{border:1px solid #3e3e3e!important;background:#202020!important;border-radius:14px!important;padding:12px!important;}
+#app .rich-upload-dialog .admin-video-link .detail-label,#app .rich-upload-dialog .reported-task-fields legend{color:#ff9caa!important;font-size:11px!important;}
+#app .rich-upload-dialog .form-stack .btn[type=submit]{min-height:48px!important;background:var(--rg-brand-gradient)!important;color:white!important;border:0!important;border-radius:999px!important;font-size:14px!important;font-weight:750!important;box-shadow:none!important;}
+#app .rich-upload-dialog .create-menu-option{background:#242424!important;border:1px solid #3c3c3c!important;border-radius:15px!important;margin-bottom:8px!important;min-height:68px!important;padding:12px!important;}
+#app .rich-upload-dialog .create-menu-icon{background:var(--rg-brand-gradient)!important;color:white!important;border-radius:12px!important;box-shadow:none!important;}
+#app .rich-upload-dialog .create-menu-option strong{color:#f1f1f1!important;font-size:14px!important;}
+#app .rich-upload-dialog .create-menu-option small{color:#bcbcbc!important;font-size:11px!important;}
+#app .rich-studio-upload{min-height:35px;padding:0 11px;border:0;border-radius:999px;color:#fff;background:var(--rg-brand-gradient);font-weight:750;font-size:12px;white-space:nowrap;}
+#app .recreate-swipe-header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-right:56px!important;}
+#app .creator-detail-page .creator-detail-upload-main{min-height:90px!important;display:grid!important;justify-items:center!important;gap:5px!important;border:1px dashed #d55c7d!important;background:linear-gradient(145deg,#33212a,#212121)!important;border-radius:17px!important;}
+#app .creator-detail-page .creator-detail-upload-icon{background:var(--rg-brand-gradient)!important;color:#fff!important;width:38px!important;height:38px!important;border-radius:12px!important;}
+#app .creator-detail-page .creator-detail-submit{min-height:48px!important;border-radius:999px!important;background:var(--rg-brand-gradient)!important;color:#fff!important;border:0!important;}
+#app .creator-detail-page .creator-detail-reward strong{color:#ff92a9!important;}
+@media(max-width:560px){#app .rich-upload-dialog{padding:17px 14px!important;max-height:calc(100dvh - 13px)!important;border-radius:22px 22px 0 0!important;}#app .rich-upload-dialog .form-stack{gap:12px!important;}#app .rich-upload-dialog .admin-video-fields,#app .rich-upload-dialog .form-two{grid-template-columns:minmax(0,1fr) minmax(100px,.65fr)!important;}}
+/* The sheet sits above the fixed bottom dock, so its viewport budget must
+   exclude that dock and safe area; leave the heading and close control visible. */
+#app .modal-sheet.rich-upload-dialog{max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))!important;border-radius:22px!important;}
+@media(max-width:560px){#app .modal-sheet.rich-upload-dialog{max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))!important;border-radius:22px 22px 12px 12px!important;}}

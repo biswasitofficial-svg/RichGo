@@ -161,3 +161,27 @@
 #app .app-frame .bottom-nav>.nav-plus-item>.rich-dock-icon .icon-outline{display:block!important;fill:none!important;stroke:#fff!important;stroke-width:2.6!important;}
 #app .app-frame .bottom-nav>.nav-plus-item>.rich-dock-icon .icon-filled{display:none!important;}
 #app .app-frame .bottom-nav{background:rgba(17,17,17,.94)!important;}
+/* Compact, vivid balance amount; the currency symbol already communicates money. */
+#app .header-total-earned{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex-direction:row!important;gap:0!important;white-space:nowrap!important;padding:0 5px!important;}
+#app .header-total-earned strong,#app .rich-home-frame .header-total-earned strong{font-size:17px!important;line-height:1.1!important;font-weight:850!important;color:#ff6893!important;background:linear-gradient(115deg,#ff4c96 10%,#ff6b73 48%,#ffae43 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+#app .rich-home-frame .rich-home-reward{color:#ff7897;}
+#app .rich-home-frame .rich-home-reward strong{color:#ff7897;}
+@media(max-width:360px){#app .rich-home-frame .header-total-earned strong{font-size:15px!important;}}
+#app .rich-home-frame .rich-photo-reward{font-size:14px!important;font-weight:850!important;color:#fff!important;background:linear-gradient(130deg,#b81a58,#ce3d36)!important;padding:5px 9px!important;border:1px solid rgba(255,255,255,.30);}
+#app .rich-home-frame .rich-home-reward{font-size:19px!important;font-weight:850!important;color:#ff7897!important;}
+/* Header reveal without trapping the scrolling page or moving the bottom dock. */
+html:has(#app .rich-home-frame),body:has(#app .rich-home-frame),#app .rich-home-frame,#app .rich-home-frame .main-container{scrollbar-width:none!important;-ms-overflow-style:none!important;}
+html:has(#app .rich-home-frame)::-webkit-scrollbar,body:has(#app .rich-home-frame)::-webkit-scrollbar,#app .rich-home-frame::-webkit-scrollbar,#app .rich-home-frame .main-container::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
+#app .rich-home-frame .topbar{transform:translateY(0)!important;transition:transform .18s ease!important;}
+#app .rich-home-frame .feed-toolbar{transition:top .18s ease!important;}
+#app .rich-home-frame.rich-home-header-hidden .topbar{transform:translateY(-100%)!important;pointer-events:none!important;}
+#app .rich-home-frame.rich-home-header-hidden .feed-toolbar{top:0!important;}
+#app .rich-home-frame.rich-home-header-hidden .topbar:focus-within{transform:translateY(0)!important;pointer-events:auto!important;}
+#app .rich-home-frame.rich-home-header-hidden:has(.topbar:focus-within) .feed-toolbar{top:var(--home-header-height)!important;}
+@media(prefers-reduced-motion:reduce){#app .rich-home-frame .topbar,#app .rich-home-frame .feed-toolbar{transition:none!important;}}
+.richgo-reduce-motion #app .rich-home-frame .topbar,.richgo-reduce-motion #app .rich-home-frame .feed-toolbar{transition:none!important;}
+/* Uniform photo tiles: landscape and square uploads are fully visible in an
+   identical frame. The reward and title remain legible without media badges. */
+#app .rich-home-frame .home-photo-card .home-video-cover{aspect-ratio:1/1!important;background:#181818!important;}
+#app .rich-home-frame .home-photo-card .home-video-cover>img{object-fit:contain!important;object-position:center!important;}
+#app .rich-home-frame .rich-photo-kind,#app .rich-home-frame .home-media-kind{display:none!important;}

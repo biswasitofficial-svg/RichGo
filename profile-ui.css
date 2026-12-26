@@ -1,0 +1,111 @@
+/* RichGo profile — compact, account-first, true watch history and upload library. */
+#app .rich-profile-frame,.rich-profile-frame .rich-profile-page,#app .rich-profile-frame>.main-container{background:#111!important;color:#f1f1f1!important;}
+#app .rich-profile-frame .topbar,#app .rich-profile-frame .topbar-inner{background:#111!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+#app .rich-profile-frame .topbar-inner{width:100%!important;max-width:1040px!important;display:flex!important;justify-content:space-between!important;align-items:center!important;min-height:59px!important;height:59px!important;padding:0 14px!important;gap:8px!important;}
+#app .rich-account-pill{display:inline-flex;align-items:center;gap:9px;height:39px;border:0;border-radius:999px;padding:0 15px;background:#292929;color:#f1f1f1;font-weight:750;font-size:14px;}
+#app .rich-profile-frame .rich-profile-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;margin-left:auto!important;}
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;flex:0 0 42px!important;background:transparent!important;border:0!important;color:#f1f1f1!important;padding:0!important;}
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn .icon{width:24px!important;height:24px!important;color:#f1f1f1!important;}
+#app .rich-profile-frame>.main-container{width:100%!important;max-width:1040px!important;margin:0 auto!important;padding:0 0 calc(88px + env(safe-area-inset-bottom))!important;}
+#app .rich-profile-frame #page-content{width:100%!important;min-width:0!important;padding:0!important;margin:0!important;}
+#app .rich-profile-page{max-width:100%!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:26px!important;margin:0 auto!important;padding:12px 15px 28px!important;}
+#app .rich-profile-hero{display:flex;flex-direction:column;gap:14px;padding:6px 0 0;}
+#app .rich-profile-person{display:flex;align-items:center;gap:15px;min-width:0;}
+#app .rich-profile-avatar{display:grid;place-items:center;width:76px;height:76px;flex:0 0 76px;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#ff3093,#ff4367 44%,#ff9b21);font-size:29px;font-weight:800;color:white;}
+#app .rich-profile-avatar img{display:block;width:100%;height:100%;object-fit:cover;}
+#app .rich-profile-identity{flex:1;min-width:0;}
+#app .rich-profile-identity h1{font-size:clamp(23px,6vw,34px);line-height:1.17;letter-spacing:-.7px;font-weight:800;margin:0 0 4px;overflow-wrap:anywhere;}
+#app .rich-profile-identity p{margin:0;color:#aaa;font-size:13px;}
+#app .rich-profile-social{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:8px;color:#bcbcbc;font-size:11px;}
+#app .rich-profile-social strong{color:#f1f1f1;font-weight:750;}
+#app .rich-profile-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+#app .rich-profile-buttons button{min-height:43px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:750;font-size:14px;border:0;border-radius:999px;}
+#app .rich-profile-primary{background:#f1f1f1;color:#111;}
+#app .rich-profile-secondary{background:#292929;color:#f1f1f1;}
+#app .rich-profile-buttons .icon{width:17px;height:17px;}
+#app .rich-profile-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+#app .rich-profile-metric{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:66px;min-width:0;padding:9px 10px;border-radius:12px;border:0;background:#222;color:#f1f1f1;text-align:left;}
+#app .rich-profile-metric:first-child strong{color:#ffbba0;}
+#app .rich-profile-metric strong{font-weight:800;font-size:18px;line-height:1.15;overflow-wrap:anywhere;}
+#app .rich-profile-metric small{font-size:10px;line-height:1.3;color:#bdbdbd;}
+#app .rich-profile-history,#app .rich-profile-library{min-width:0;width:100%;margin:0!important;padding:0!important;}
+#app .rich-profile-history h2,#app .rich-profile-library h2{font-weight:780;color:#f1f1f1;font-size:22px;letter-spacing:-.4px;line-height:1.2;margin:0 0 13px;}
+#app .rich-profile-history h2 span{font-size:26px;color:#aaa;margin-left:3px;}
+#app .rich-history-track{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,42vw,176px);align-items:start;gap:11px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:0 0 8px;scrollbar-width:thin;scrollbar-color:#444 transparent;}
+#app .rich-history-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:0;min-width:0;scroll-snap-align:start;text-align:left;border:0;background:transparent;color:#f1f1f1;}
+#app .rich-history-cover{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:11px;background:#242424;}
+#app .rich-history-cover>img{display:block;width:100%;height:100%;object-fit:cover;}
+#app .rich-history-placeholder{display:grid;place-items:center;height:100%;color:#aaa;background:#272727;}
+#app .rich-history-placeholder .icon{width:25px;height:25px;}
+#app .rich-history-kind{position:absolute;bottom:5px;right:5px;background:rgba(0,0,0,.68);color:white;padding:4px;border-radius:7px;}
+#app .rich-history-kind .icon{width:17px;height:17px;}
+#app .rich-history-card>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;font-weight:700;line-height:1.3;}
+#app .rich-history-card>small{font-size:11px;color:#aaa;}
+#app .rich-profile-empty{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#222;border-radius:13px;padding:14px;font-size:13px;color:#bcbcbc;}
+#app .rich-profile-empty button{border:0;background:#f1f1f1;color:#111;border-radius:999px;padding:8px 13px;font-weight:700;font-size:12px;min-height:36px;}
+#app .rich-profile-library .rich-library-tabs{position:static!important;display:flex!important;flex-wrap:nowrap!important;overflow:auto!important;white-space:nowrap!important;scrollbar-width:none;gap:8px!important;margin:0 0 15px!important;padding:0 0 3px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+#app .rich-profile-library .rich-library-tabs .creator-profile-tab{flex:0 0 auto;background:#282828!important;color:#f1f1f1!important;border-radius:9px!important;border:0!important;min-height:38px!important;padding:0 13px!important;font-size:13px!important;font-weight:650!important;white-space:nowrap;}
+#app .rich-profile-library .rich-library-tabs .creator-profile-tab.active{background:#f1f1f1!important;color:#111!important;}
+#app .rich-profile-library .creator-profile-tab:after{display:none!important;}
+#app .rich-profile-library .creator-profile-tab-content{margin:0!important;padding:0!important;}
+#app .rich-profile-library .rich-library-grid{display:grid!important;grid-template-columns:1fr!important;gap:15px!important;margin:0!important;padding:0!important;}
+#app .rich-profile-library .rich-library-row{display:grid!important;grid-template-columns:minmax(0,42%) minmax(0,1fr)!important;align-items:center!important;gap:12px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;}
+#app .rich-profile-library .creator-library-cover{aspect-ratio:16/9!important;height:auto!important;width:100%!important;border-radius:11px!important;overflow:hidden!important;background:#242424!important;padding:0!important;border:0!important;}
+#app .rich-profile-library .creator-library-cover img{width:100%!important;height:100%!important;object-fit:cover!important;}
+#app .rich-profile-library .creator-library-meta{min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important;padding:0!important;margin:0!important;}
+#app .rich-profile-library .rich-library-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:left;overflow:hidden;font-size:15px;font-weight:750;line-height:1.3;max-width:100%;border:0;padding:0;background:transparent;color:#f1f1f1;}
+#app .rich-profile-library .creator-library-meta small{color:#aaa!important;font-size:12px!important;}
+#app .rich-profile-library .empty-state{background:#222!important;border:0!important;box-shadow:none!important;border-radius:14px!important;padding:24px 14px!important;}
+@media(max-width:360px){#app .rich-profile-page{padding-inline:12px!important;}#app .rich-profile-avatar{width:64px;height:64px;flex-basis:64px;}#app .rich-profile-metric strong{font-size:16px;}#app .rich-profile-social{font-size:10px;gap:3px 7px;}}
+@media(min-width:821px){#app .rich-profile-page{padding:20px 32px 40px!important;gap:32px!important;}#app .rich-profile-avatar{width:100px;height:100px;flex-basis:100px;}#app .rich-profile-person{gap:22px;}#app .rich-profile-buttons{max-width:520px;}#app .rich-profile-metrics{max-width:720px;}#app .rich-history-track{grid-auto-columns:200px;}#app .rich-profile-library .rich-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:20px!important;}}
+/* Keep Chat focused on conversations. The existing message composer and
+   admin thread navigation are deliberately unchanged. */
+#app .inbox-app-frame .topbar,#app .inbox-app-frame .topbar-inner{background:#111!important;background-image:none!important;border:0!important;box-shadow:none!important;}
+#app .inbox-app-frame .topbar-inner{display:flex!important;justify-content:flex-start!important;align-items:center!important;width:100%!important;max-width:1040px!important;margin:0 auto!important;gap:10px!important;height:58px!important;min-height:58px!important;padding:0 15px!important;}
+#app .rich-chat-heading{display:flex;align-items:center;gap:10px;min-width:0;color:#f1f1f1;}
+#app .rich-chat-heading-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:#2a2a2a;color:#f1f1f1;}
+#app .rich-chat-heading-mark .icon{width:21px;height:21px;}
+#app .rich-chat-heading strong{font-size:17px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Minimal conversation frame: a single transparent composer and brand-colour accent. */
+#app .inbox-app-frame .rich-chat-heading-mark{background:var(--rg-brand-gradient)!important;color:#fff!important;border-radius:12px!important;}
+#app .inbox-app-frame .rich-chat-heading-mark .icon .icon-outline{display:block!important;stroke:#fff!important;fill:none!important;}
+#app .inbox-app-frame .rich-chat-heading-mark .icon .icon-filled{display:none!important;}
+#app .inbox-app-frame .inbox-fullscreen .inbox-reply-form{background:transparent!important;box-shadow:none!important;border:1.5px solid #f55884!important;border-radius:999px!important;padding:4px 5px 4px 14px!important;}
+#app .inbox-app-frame .inbox-fullscreen .inbox-reply-form textarea{background:transparent!important;border:0!important;box-shadow:none!important;color:#f1f1f1!important;outline:0!important;}
+#app .inbox-app-frame .inbox-fullscreen .inbox-reply-form textarea::placeholder{color:#ababab!important;}
+#app .inbox-app-frame .inbox-fullscreen .inbox-reply-form:focus-within{border-color:#ffad49!important;box-shadow:0 0 0 2px rgba(255,89,124,.10)!important;}
+#app .inbox-app-frame .inbox-fullscreen .inbox-send-button{background:var(--rg-brand-gradient)!important;color:#fff!important;border:0!important;border-radius:50%!important;box-shadow:none!important;}
+#app .inbox-app-frame .inbox-fullscreen .inbox-send-button svg{color:#fff!important;stroke:#fff!important;}
+#app .inbox-app-frame :is(.inbox-dock,.inbox-dock-body,.inbox-conversation,.inbox-fullscreen,.inbox-message-list){
+ background:#111!important;background-color:#111!important;background-image:none!important;box-shadow:none!important;
+}
+#app .inbox-app-frame .inbox-fullscreen .inbox-conversation>.inbox-reply-form,
+#app .inbox-app-frame .inbox-fullscreen .inbox-conversation>.inbox-reply-form>textarea[name="body"]{
+ background:transparent!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important;
+}
+#app .inbox-app-frame .inbox-fullscreen .inbox-conversation>.inbox-reply-form>textarea[name="body"]{border-radius:0!important;border:0!important;}
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn .icon{
+ width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;transform:none!important;transition:none!important;
+}
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn .icon-outline,
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn:hover .icon-outline,
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn:focus-visible .icon-outline{display:block!important;fill:none!important;stroke:currentColor!important;}
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn .icon-outline :is(path,circle){fill:none!important;stroke:currentColor!important;}
+#app .rich-profile-frame .rich-profile-actions .header-icon-btn .icon-filled{display:none!important;}
+#app .rich-profile-wallet-pill{display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-height:44px;border:0;border-radius:999px;padding:0 8px;background:transparent;color:#f1f1f1;font-weight:800;}
+#app .rich-profile-wallet-pill .icon{width:24px;height:24px;color:#f1f1f1;transform:none!important;}
+#app .rich-profile-wallet-pill .icon-outline{display:block!important;stroke:currentColor!important;fill:none!important;}
+#app .rich-profile-wallet-pill .icon-filled{display:none!important;}
+#app .rich-profile-wallet-pill strong{font-size:20px;line-height:1.1;font-weight:850;letter-spacing:-.25px;color:#ff6893;background:linear-gradient(115deg,#ff4c96 10%,#ff6b73 48%,#ffae43 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+#app .rich-profile-cover{display:block;width:100%;height:clamp(92px,24vw,160px);padding:0;border:0;border-radius:15px;overflow:hidden;background:#262626;}
+#app .rich-profile-cover img{display:block;width:100%;height:100%;object-fit:cover;}
+#app .rich-profile-metrics-six{grid-template-columns:repeat(3,minmax(0,1fr));}
+#app .rich-profile-library .rich-save-button{margin-top:2px;}
+#app .rich-save-button{min-width:34px;min-height:36px;display:inline-grid;place-items:center;border:0;border-radius:10px;background:transparent;color:#f1f1f1;padding:5px;flex:0 0 auto;}
+#app .rich-save-button[aria-pressed="true"]{color:#ff6a91; background:#3a252b;}
+#app .rich-save-button:disabled{opacity:.4;cursor:not-allowed;}
+#app .rich-home-frame .home-photo-card .rich-home-meta-row{justify-content:flex-end;}
+#app .rich-home-frame .home-photo-card .rich-home-meta{display:none;}
+#app .rich-home-frame .home-photo-card .rich-home-controls{width:100%;justify-content:space-between;gap:4px;}
+#app .rich-home-frame .rich-home-controls{gap:6px;}
+@media(max-width:360px){#app .rich-home-frame .rich-home-controls{gap:4px;}#app .rich-home-frame .rich-home-save{min-width:29px;padding:3px;}}
