@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v34-profile-chat";
+const CACHE_NAME = "richgo-workers-v35-gallery-picker";
 const APP_SHELL = [
   "/",
   "/index.html",
