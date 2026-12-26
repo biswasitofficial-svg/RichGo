@@ -1158,7 +1158,7 @@ function hasPositiveReward(video) {
 }
 function getRecreateTasks() {
   return state.videos.filter(function(video) {
-    return video.status === "published" && hasPositiveReward(video) && !getVideoSubmission(video.id);
+    return video.status === "published";
   });
 }
 function openRecreateSwipe(index) {
@@ -1174,6 +1174,7 @@ function openRecreateSwipe(index) {
   if (dialog) dialog.classList.add("recreate-swipe-modal");
   renderRecreateSwipe();
 }
+function mediaControlIcon(kind){const paths={play:'<path d="m8 5 11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',mute:'<path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6m0-6-5 6"/>',sound:'<path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',error:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';}
 function swipeVideoMarkup(video, mediaUrl, thumbnailUrl) {
   // Signed media is preferred over a thumbnail. External provider pages cannot be
   // controlled like a local video; open them explicitly instead of faking playback.
@@ -1188,7 +1189,7 @@ function swipeVideoMarkup(video, mediaUrl, thumbnailUrl) {
   } catch (error) {}
   if (directUrl) {
     return '<video class="recreate-swipe-video" src="' + esc(directUrl) + '"' + (thumbnailUrl ? ' poster="' + esc(thumbnailUrl) + '"' : '') + ' aria-label="' + esc(video.title) + '" muted playsinline autoplay loop preload="metadata"></video>' +
-      '<div class="recreate-video-controls"><button type="button" class="recreate-video-control" data-action="recreate-video-play" aria-label="Pause video">Pause</button><button type="button" class="recreate-video-control" data-action="recreate-video-sound" aria-label="Unmute video">Sound off</button></div>';
+      '<div class="recreate-video-controls"><button type="button" class="recreate-video-control" data-action="recreate-video-play" aria-label="Pause video" title="Pause video">'+mediaControlIcon("pause")+'</button><button type="button" class="recreate-video-control" data-action="recreate-video-sound" aria-label="Unmute video" title="Unmute video">'+mediaControlIcon("mute")+'</button></div>';
   }
   const preview = thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">Video preview unavailable</div>';
   return preview + (externalUrl ? '<a class="recreate-external-video" href="' + esc(externalUrl) + '" target="_blank" rel="noopener noreferrer">Open video ↗</a>' : '');
@@ -1199,13 +1200,14 @@ function syncSwipeVideoControls(holder) {
   const play = holder.querySelector('[data-action="recreate-video-play"]');
   const sound = holder.querySelector('[data-action="recreate-video-sound"]');
   const sync = function () {
-    play.textContent = player.paused ? "Play" : "Pause";
-    play.setAttribute("aria-label", player.paused ? "Play video" : "Pause video");
-    sound.textContent = player.muted || player.volume === 0 ? "Sound off" : "Sound on";
-    sound.setAttribute("aria-label", player.muted || player.volume === 0 ? "Unmute video" : "Mute video");
+    const muted=player.muted||player.volume===0;
+    play.innerHTML=mediaControlIcon(player.paused?"play":"pause");
+    play.setAttribute("aria-label",player.paused?"Play video":"Pause video");play.title=play.getAttribute("aria-label");
+    sound.innerHTML=mediaControlIcon(muted?"mute":"sound");
+    sound.setAttribute("aria-label",muted?"Unmute video":"Mute video");sound.title=sound.getAttribute("aria-label");
   };
   ["play","pause","volumechange","loadedmetadata"].forEach(function(event){player.addEventListener(event,sync);});
-  player.addEventListener("error",function(){play.textContent="Unavailable";play.disabled=true;sound.disabled=true;});
+  player.addEventListener("error",function(){play.innerHTML=mediaControlIcon("error");play.setAttribute("aria-label","Video unavailable");play.title="Video unavailable";play.disabled=true;sound.disabled=true;});
   sync();
 }
 function renderRecreateSwipe() {
@@ -1224,6 +1226,8 @@ function renderRecreateSwipe() {
     ? (mediaUrl ? '<img src="' + esc(mediaUrl) + '" alt="' + esc(video.title) + '">' : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>'))
     : swipeVideoMarkup(video,mediaUrl,thumbnailUrl);
   const reward = money(video.reward_amount, video.currency || "USD");
+  const eligible=hasPositiveReward(video)&&!getVideoSubmission(video.id);
+  const cta=eligible?("Earn "+reward):getVideoSubmission(video.id)?"View submission":"Free · View post";
   function neighborPreview(item, direction) {
     if (!item) return "";
     const url = state.thumbnailUrls[item.id] || (item.media_type === "image" ? state.videoUrls[item.id] : "");
@@ -1235,8 +1239,9 @@ function renderRecreateSwipe() {
     neighborPreview(items[index - 1], "prev") +
     '<div class="recreate-swipe-media">' + media + '</div>' +
     neighborPreview(items[index + 1], "next") + '</div>' +
-    '<div class="recreate-swipe-copy"><h3>' + esc(video.title) + '</h3>' + reportedTaskSummary(video) + '</div></div>' +
-    '<div class="recreate-swipe-footer recreate-reward-footer"><button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + (video.media_type === "image" ? "Upload photo for this task" : "Upload video for this task") + '" title="' + (video.media_type === "image" ? "Upload photo" : "Upload video") + '">' + icon(video.media_type === "image" ? "image" : "video") + '</button><button class="recreate-swipe-primary recreate-earn-cta" data-action="recreate-swipe-earn" data-id="' + esc(video.id) + '" aria-label="' + esc(Number(video.reward_amount) > 0 ? "Earn " + reward + " after approval" : "No reward, open task") + '"><strong>' + (Number(video.reward_amount) > 0 ? 'Earn ' + esc(reward) : 'No reward') + '</strong></button></div>';
+    '<div class="recreate-swipe-copy"><span class="rg-swipe-position">'+(index+1)+' / '+items.length+'</span><h3>' + esc(video.title) + '</h3>' + homeTaskStats(video) + '</div></div>' +
+    '<div class="recreate-swipe-footer recreate-reward-footer'+(eligible?'':' rg-swipe-view-only')+'">'+(eligible?'<button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="'+esc(video.id)+'" aria-label="Upload recreation" title="Upload recreation">'+icon(video.media_type==="image"?"image":"video")+'</button>':'')+'<button class="recreate-swipe-primary recreate-earn-cta" data-action="'+(eligible?'recreate-swipe-earn':'recreate-swipe-recreate')+'" data-id="'+esc(video.id)+'" aria-label="'+esc(eligible?cta+" after approval":cta)+'"><strong>'+esc(cta)+'</strong></button></div>';
+
   syncSwipeVideoControls(holder);
   const stage = holder.querySelector(".recreate-swipe-stage");
   if (stage) {

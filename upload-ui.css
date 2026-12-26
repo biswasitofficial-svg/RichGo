@@ -293,3 +293,13 @@
 #app .rich-home-frame .rg-home-action-row .rich-home-reward{font-size:18px!important;font-variant-numeric:tabular-nums;line-height:1.2!important}
 #app .rich-home-frame .rg-home-action-row .rich-home-reward.is-no-reward{font-size:13px!important}
 @media(max-width:480px){#app .rich-home-frame .home-photo-card:not(.rg-wide-photo) .rich-home-info{padding:8px!important;gap:4px!important}#app .rich-home-frame .home-photo-card:not(.rg-wide-photo) .rich-home-title{font-size:14px!important}#app .rich-home-frame .home-photo-card:not(.rg-wide-photo) .rg-home-action-row .rich-home-reward{font-size:15px!important}#app .rich-home-frame .home-photo-card:not(.rg-wide-photo) .rg-home-action-row .rich-home-action{font-size:11px!important;padding:5px 8px!important}}
+
+/* Create swipe controls, all visible posts, actual reward */
+#app .recreate-swipe-modal .recreate-video-control{width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;border:0!important;border-radius:50%!important;background:#111b!important;display:grid;place-items:center;box-shadow:0 3px 12px #0004;backdrop-filter:blur(8px)}
+#app .recreate-swipe-modal .recreate-video-control svg{width:22px;height:22px}
+#app .recreate-swipe-modal .recreate-video-control:focus-visible{outline:2px solid #ff7897;outline-offset:3px}
+#app .recreate-swipe-modal .rg-swipe-position{font-size:11px;color:#aaa;float:right;margin:5px 0 0 8px;font-variant-numeric:tabular-nums}
+#app .recreate-swipe-modal .rg-home-task-stats{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;line-height:1.4;color:#aaa}
+#app .recreate-swipe-modal .rg-home-task-stats span{display:inline-flex;align-items:center;gap:4px}
+#app .recreate-swipe-modal .rg-home-task-stats svg{width:13px;height:13px}
+#app .recreate-swipe-modal .rg-swipe-view-only{grid-template-columns:minmax(0,1fr)!important}
