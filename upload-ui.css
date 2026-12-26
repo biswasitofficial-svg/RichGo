@@ -40,3 +40,64 @@
    exclude that dock and safe area; leave the heading and close control visible. */
 #app .modal-sheet.rich-upload-dialog{max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))!important;border-radius:22px!important;}
 @media(max-width:560px){#app .modal-sheet.rich-upload-dialog{max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))!important;border-radius:22px 22px 12px 12px!important;}}
+
+/* Compact admin studio, selectable boxes and real recreation review tools */
+#app .rich-admin-publish-dialog{padding:15px!important;max-width:min(580px,calc(100vw - 18px))!important;}
+#app .rich-admin-publish-dialog>.eyebrow{display:none!important;}
+#app .rich-admin-publish-dialog>h2{font-size:23px!important;margin:0 40px 3px 0!important;}
+#app .rich-admin-publish-dialog>.panel-intro{font-size:12px!important;margin:0 30px 10px 0!important;line-height:1.4!important;}
+#app .rich-admin-publish-dialog .form-stack{gap:9px!important;}
+#app .rich-admin-publish-dialog .upload-dropzone{min-height:90px!important;padding:10px!important;gap:3px!important;}
+#app .rich-admin-publish-dialog .upload-drop-icon{width:34px!important;height:34px!important;border-radius:11px!important;}
+#app .rich-admin-publish-dialog .upload-drop-icon .icon{width:19px!important;height:19px!important;}
+#app .rich-admin-publish-dialog .form-stack label{font-size:12px!important;gap:4px!important;}
+#app .rich-admin-publish-dialog .form-stack :is(input:not([type=file]):not([type=radio]),textarea,select){min-height:38px!important;padding:8px 10px!important;font-size:13px!important;border-radius:10px!important;}
+#app .rich-admin-publish-dialog textarea{resize:vertical!important;min-height:58px!important;}
+#app .rich-admin-publish-dialog .upload-selected-preview:not([hidden]){max-height:126px!important;}
+#app .rich-admin-publish-dialog .upload-selected-preview :is(img,video){max-height:126px!important;}
+#app .rich-admin-publish-dialog .admin-video-fields,#app .rich-admin-publish-dialog .form-two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
+#app .rich-publish-advanced{border:1px solid #424242!important;border-radius:11px!important;background:#212121!important;padding:9px 11px!important;min-width:0!important;}
+#app .rich-publish-advanced summary{font-weight:700!important;color:#f1f1f1!important;font-size:12px!important;cursor:pointer!important;}
+#app .rich-publish-advanced[open]>*:not(summary){margin-top:9px!important;}
+#app .rich-admin-publish-dialog .reported-task-fields{padding:6px 0!important;background:transparent!important;border:0!important;}
+#app .rg-choice-group{border:0!important;margin:0!important;padding:0!important;min-width:0;}
+#app .rg-choice-group legend{font-size:12px;font-weight:700;color:#d8d8d8;margin:0 0 5px;padding:0;}
+#app .rg-choice-grid{display:flex;flex-wrap:wrap;gap:5px;}
+#app .rg-choice-grid label{position:relative;flex:1 1 auto;display:block!important;min-width:0;margin:0!important;padding:0!important;cursor:pointer;}
+#app .rg-choice-grid input[type=radio]{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0;clip-path:inset(50%);padding:0!important;}
+#app .rg-choice-grid label span{display:flex;align-items:center;justify-content:center;min-height:36px;padding:6px 9px;border:1px solid #444;border-radius:10px;color:#ccc;background:#191919;font-size:12px;font-weight:650;text-align:center;line-height:1.2;}
+#app .rg-choice-grid label input:checked+span{background:#462734;border-color:#e16b8a;color:#fff;}
+#app .rg-choice-grid label input:focus-visible+span{outline:2px solid #ff6893;outline-offset:2px;}
+#app .rich-admin-publish-dialog .form-stack button[type=submit]{min-height:42px!important;}
+#app .rich-home-reward.is-no-reward{color:#c9c9c9!important;font-size:13px!important;}
+#app .rich-photo-reward.is-no-reward{background:rgba(23,23,23,.85)!important;color:#f1f1f1!important;font-size:12px!important;}
+#app .home-video-admin{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;}
+#app .rich-edit-post{display:inline-flex!important;align-items:center!important;gap:6px!important;color:#ff9baa!important;}
+#app .rich-edit-post .icon{width:15px!important;height:15px!important;}
+#app .rg-admin-filter{display:flex;flex-direction:column;gap:12px;background:#212121;padding:12px;border-radius:15px;}
+#app .rg-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+#app .rg-filter-grid>label{font-size:12px;min-width:0;color:#d6d6d6;display:grid;gap:5px;}
+#app .rg-filter-grid input{min-width:0;width:100%;background:#111;color:#f1f1f1;border:1px solid #444;border-radius:9px;padding:8px;font:inherit;min-height:35px;box-sizing:border-box;}
+#app .rg-filter-actions{display:flex;gap:8px;justify-content:flex-end;}
+#app .rg-filter-actions .btn{min-height:36px;padding:8px 17px;}
+#app .rg-review-count{font-size:12px;color:#aaa;margin:12px 0 7px;}
+#app .rg-admin-review-list{display:flex;flex-direction:column;gap:8px;}
+#app .rg-admin-review-row{display:flex;align-items:center;gap:10px;background:#212121;border:1px solid #333;border-radius:14px;padding:12px;min-width:0;}
+#app .rg-review-kind{display:grid;place-items:center;background:#38232e;border-radius:12px;width:41px;height:41px;flex:0 0 41px;color:#ff88a5;}
+#app .rg-review-kind .icon{width:22px;height:22px;}
+#app .rg-review-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:4px;}
+#app .rg-review-copy strong{font-size:13px;color:#f1f1f1;font-weight:750;overflow-wrap:anywhere;}
+#app .rg-review-copy span,#app .rg-review-copy small{font-size:11px;color:#bdbdbd;overflow-wrap:anywhere;}
+#app .rg-review-actions{display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex:0 0 auto;}
+#app .rg-review-actions>strong{font-size:14px;color:#ff9b88;font-weight:800;white-space:nowrap;}
+#app .rg-review-actions .btn{min-height:30px;padding:5px 12px;font-size:12px;border-radius:999px;}
+#app .rg-install-banner{display:flex;align-items:center;gap:9px;margin:5px 12px 11px;padding:10px 12px;background:#212121;border:1px solid #353535;border-radius:15px;}
+#app .rg-install-banner>div{flex:1;display:grid;gap:3px;min-width:0;}
+#app .rg-install-banner strong{font-size:13px;color:#f1f1f1;}
+#app .rg-install-banner small{font-size:11px;color:#aaa;}
+#app .rg-install-banner button{background:#333;border:0;border-radius:999px;min-height:33px;padding:5px 12px;color:#fff;font-weight:750;font-size:12px;white-space:nowrap;}
+#app .rg-install-banner button[data-action=install-richgo]{background:var(--rg-brand-gradient);}
+#app .rg-install-banner button[data-action=dismiss-install]{min-width:26px;padding:4px;background:none;font-size:18px;color:#aaa;}
+#app .rg-video-stage{position:relative;min-width:0;}
+#app .rg-video-watermark{position:absolute;top:10px;right:10px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;font-size:10px;font-weight:750;padding:5px 7px;border-radius:6px;background:rgba(0,0,0,.58);color:#fff;}
+@media(max-width:560px){#app .rich-admin-publish-dialog .admin-video-fields,#app .rich-admin-publish-dialog .form-two{grid-template-columns:minmax(0,1fr)!important;}#app .rg-filter-grid{grid-template-columns:minmax(0,1fr);}#app .rg-review-kind{width:34px;height:34px;flex-basis:34px;}#app .rg-admin-review-row{padding:9px;gap:8px;}}
