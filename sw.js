@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v38-clean-recreate-v2";
+const CACHE_NAME = "richgo-workers-v39-admin-media-download";
 const APP_SHELL = [
   "/",
   "/index.html",

@@ -42,6 +42,32 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = String(body.action || "");
 
+    if (action === "download_media") {
+      const id=String(body.media_id||"");
+      const kind=String(body.media_kind||"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!["reference","submission"].includes(kind))return json({error:"Invalid media request"},400);
+      let path="",title="RichGo media",bucket="reference-videos";
+      if(kind==="submission"){
+        const {data:submission,error}=await adminClient.from("submissions").select("submitted_path,video_id").eq("id",id).single();
+        if(error||!submission)return json({error:"Submission not found"},404);
+        path=submission.submitted_path||"";bucket="submissions";
+        const {data:reference}=await adminClient.from("reference_videos").select("title").eq("id",submission.video_id).maybeSingle();
+        title=(reference?.title||"RichGo")+" recreation";
+      }else{
+        const {data:reference,error}=await adminClient.from("reference_videos").select("storage_path,title").eq("id",id).single();
+        if(error||!reference)return json({error:"Reference not found"},404);
+        path=reference.storage_path||"";title=reference.title||title;
+      }
+      if(!path)return json({error:"This media is hosted externally. Open its source instead."},404);
+      const ext=path.split(".").pop()?.toLowerCase()||"";
+      if(!["mp4","mov","webm","jpg","jpeg","png","webp"].includes(ext))return json({error:"Unsupported media extension"},400);
+      const safeTitle=Array.from(title.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim()||"RichGo").slice(0,100).join("");
+      const filename=safeTitle+"."+ext;
+      const {data,error}=await adminClient.storage.from(bucket).createSignedUrl(path,90,{download:filename});
+      if(error||!data?.signedUrl)return json({error:"Media unavailable for download"},404);
+      return json({url:data.signedUrl,filename});
+    }
+
     if (action === "review_submission") {
       const submissionId = String(body.submission_id || "");
       const status = String(body.status || "");

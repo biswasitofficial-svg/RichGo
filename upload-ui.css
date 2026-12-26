@@ -341,3 +341,7 @@
 #app .rg-detail-v2 .rg-detail-footer .creator-detail-submit{white-space:normal;font-size:15px!important;min-height:48px}
 #app .rg-detail-v2 .rg-detail-scroll>:not(form)[hidden],#app .rg-detail-v2 :is(.rg-recreate-choose,.selected-video,.creator-detail-submit)[hidden]{display:none!important}
 #app .rg-detail-v2:has(form.rg-upload-busy) .rg-detail-intro{display:none!important}
+
+#app .rg-admin-post-actions .rg-admin-download{background:var(--rg-brand-gradient)!important;color:white!important;font-weight:750}
+#app .rg-review-actions .rg-admin-download{font-size:11px;white-space:nowrap}
+#app .rich-home-action[data-action=admin-download-media]:disabled{opacity:.65}

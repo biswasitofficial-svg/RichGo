@@ -437,11 +437,12 @@ function videoCard(video) {
   const cover = isImage
     ? (state.videoUrls[video.id] ? '<img src="' + esc(state.videoUrls[video.id]) + '" alt="' + esc(video.title) + '" loading="lazy">' : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : '<div class="video-placeholder image-placeholder"><span>IMAGE PREVIEW</span></div>'))
     : (imageUrl ? '<img src="' + esc(imageUrl) + '" alt="' + esc(video.title) + '" loading="lazy">' : (state.videoUrls[video.id] ? '<video class="video-frame-thumbnail" src="' + esc(state.videoUrls[video.id]) + '" muted playsinline preload="metadata" aria-label="' + esc(video.title) + '"></video>' : '<div class="video-placeholder video-frame-fallback"></div>'));
-  const actionLabel = state.isAdmin ? "Preview" : (submitted ? "View status" : (isImage ? "View photo" : "Watch video"));
+  const actionLabel = state.isAdmin ? (video.storage_path?"Download":"Preview") : (submitted ? "View status" : (isImage ? "View photo" : "Watch video"));
+  const actionType=state.isAdmin&&video.storage_path?"admin-download-media":"open-video";
   return '<article class="video-card ' + (isImage ? 'photo-card' : 'video-task-card') + '"><button class="video-cover ' + (isImage ? 'image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View photo ' : 'Watch video ') + esc(video.title) + '">' + cover + '<span class="card-media-kind">' + (isImage ? 'PHOTO' : 'VIDEO') + '</span></button>' +
     '<div class="video-card-body"><div class="card-meta">' + status + '<span class="reward-label"><span class="reward-caption">REWARD</span> ' + money(video.reward_amount, video.currency || "USD") + '</span></div>' +
       '<h3>' + esc(video.title) + '</h3><p>' + esc(video.description || (isImage ? "View this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</p>' +
-      '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="open-video" data-id="' + esc(video.id) + '">' + actionLabel + '</button></div>' +
+      '<div class="video-card-footer"><span>' + esc(dateText(video.created_at)) + '</span><button class="btn btn-soft btn-small" data-action="'+actionType+'" data-id="' + esc(video.id) + '">' + actionLabel + '</button></div>' +
       (state.isAdmin ? '<div class="admin-card-actions"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</div></article>';
 }
@@ -470,8 +471,8 @@ function homeFeedCard(video) {
   const title = esc(video.title || (isImage ? "Photo task" : "Video task"));
   const published = esc(dateText(video.created_at));
   const isOpen = reward && video.status === "published" && !submitted && !state.isAdmin;
-  const action = state.isAdmin ? "Preview" : (submitted ? "View status" : "Recreate");
-  const actionType = isOpen ? "recreate-swipe-earn" : "open-video";
+  const action = state.isAdmin ? (video.storage_path?"Download":"Preview") : (submitted ? "View status" : "Recreate");
+  const actionType = state.isAdmin&&video.storage_path?"admin-download-media":isOpen?"recreate-swipe-earn":"open-video";
   const price = reward ? esc(money(video.reward_amount, video.currency || "USD")) : "Free";
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : "");
   const controls = (!state.isAdmin && !reward && !submitted) ? "" : '<button class="rich-home-action" data-action="' + actionType + '" data-id="' + esc(video.id) + '" aria-label="' + action + ' ' + title + '">' + esc(action) + '</button>';
@@ -516,7 +517,7 @@ function renderVideoGrid() {
   return '<div class="rich-filtered-feed ' + (state.feedMedia === 'image' ? 'rich-filtered-photos' : '') + '">' + items.map(homeFeedCard).join("") + '</div>';
 }
 function adminStat(label,value,detail,glyph,page,filter=""){return '<button type="button" class="stat-card rg-click-stat" data-action="admin-dashboard-link" data-page="'+page+'" data-filter="'+filter+'"><div class="stat-top"><span>'+esc(label)+'</span><span class="stat-icon">'+icon(glyph)+'</span></div><strong>'+esc(value)+'</strong><small>'+esc(detail)+'</small></button>';}
-function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"),kind=state.adminPublishedTab||"video",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=kind==="image"?photos:videos;return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-admin-published-tabs"><button data-action="admin-published-tab" data-kind="video" class="'+(kind==="video"?"active":"")+'">Videos · '+videos.length+'</button><button data-action="admin-published-tab" data-kind="image" class="'+(kind==="image"?"active":"")+'">Photos · '+photos.length+'</button></div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row"><button class="rg-admin-post-thumb" data-action="open-video" data-id="'+esc(v.id)+'">'+referenceProfileThumb(v)+'</button><div class="rg-admin-post-info"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions"><button data-action="edit-reference" data-id="'+esc(v.id)+'">Edit</button><button data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published">Archive</button><button data-action="admin-delete-post" data-id="'+esc(v.id)+'">Delete</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
+function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"),kind=state.adminPublishedTab||"video",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=kind==="image"?photos:videos;return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-admin-published-tabs"><button data-action="admin-published-tab" data-kind="video" class="'+(kind==="video"?"active":"")+'">Videos · '+videos.length+'</button><button data-action="admin-published-tab" data-kind="image" class="'+(kind==="image"?"active":"")+'">Photos · '+photos.length+'</button></div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row"><button class="rg-admin-post-thumb" data-action="open-video" data-id="'+esc(v.id)+'">'+referenceProfileThumb(v)+'</button><div class="rg-admin-post-info"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions">'+(v.storage_path?'<button class="rg-admin-download" data-action="admin-download-media" data-id="'+esc(v.id)+'">Download</button>':'')+'<button data-action="edit-reference" data-id="'+esc(v.id)+'">Edit</button><button data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published">Archive</button><button data-action="admin-delete-post" data-id="'+esc(v.id)+'">Delete</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
 async function adminDeletePost(button){if(!state.isAdmin)return;const v=state.videos.find(v=>v.id===button.dataset.id);if(!v)return;if(v.source_submission_id||state.submissions.some(s=>s.video_id===v.id)){toast("This post has recreation history. Archive instead.","info");return;}if(!confirm("Permanently remove this unused post?"))return;button.disabled=true;try{const r=await supabase.from("reference_videos").delete().eq("id",v.id).select("id").single();if(r.error||!r.data)throw r.error||new Error("Deletion not confirmed.");await loadData();toast("Post removed from catalog.","success");}catch(e){toast(e.message||"Archive instead.","error");button.disabled=false;}}
 function renderOverview() {
   if (state.isAdmin) {
@@ -633,7 +634,7 @@ function renderAdminSubmissions(sourceItems,options={}) {
   const visible=options.limit?list.slice(0,options.limit):list;
   const rows=visible.map(item=>{
     const v=state.videos.find(x=>x.id===item.video_id),p=state.profiles.find(x=>x.id===item.user_id);
-    return '<article class="rg-admin-review-row"><div class="rg-review-kind">'+icon(adminSubmissionMedia(item)==="image"?"image":"video")+'</div><div class="rg-review-copy"><strong>'+esc(submissionDisplayTitle(item,v,p?.full_name))+'</strong><span>'+esc(p?.full_name||"Creator")+' · '+esc(dateText(item.created_at))+'</span><small>'+esc(adminSubmissionMedia(item)==="image"?"Photo":"Video")+' · '+esc(item.status||"pending")+'</small></div><div class="rg-review-actions"><strong>'+money(adminSubmissionAmount(item),v?.currency||"USD")+'</strong><button class="btn btn-soft btn-small" data-action="review-submission" data-id="'+esc(item.id)+'">Review</button></div></article>';
+    return '<article class="rg-admin-review-row"><div class="rg-review-kind">'+icon(adminSubmissionMedia(item)==="image"?"image":"video")+'</div><div class="rg-review-copy"><strong>'+esc(submissionDisplayTitle(item,v,p?.full_name))+'</strong><span>'+esc(p?.full_name||"Creator")+' · '+esc(dateText(item.created_at))+'</span><small>'+esc(adminSubmissionMedia(item)==="image"?"Photo":"Video")+' · '+esc(item.status||"pending")+'</small></div><div class="rg-review-actions"><strong>'+money(adminSubmissionAmount(item),v?.currency||"USD")+'</strong>'+(item.submitted_path?'<button class="btn btn-soft btn-small rg-admin-download" data-action="admin-download-submission" data-id="'+esc(item.id)+'">Download</button>':'')+'<button class="btn btn-soft btn-small" data-action="review-submission" data-id="'+esc(item.id)+'">Review</button></div></article>';
   }).join("");
   return (options.filters===false?"":renderAdminFilter()+'<p class="rg-review-count">'+list.length+' submissions</p>')+(rows?'<div class="rg-admin-review-list">'+rows+'</div>':emptyState("Review queue is clear","New recreation submissions will appear here, or choose a different filter.",'',"list"));
 }
@@ -1143,7 +1144,7 @@ async function openVideoModal(id,showUpload=false) {
       (existing.reviewer_note ? '<p>' + esc(existing.reviewer_note) + '</p>' : '<p>We will show reviewer feedback here when available.</p>') + '</div>' : '');
   const followTools = !state.isAdmin && video.created_by && video.created_by !== state.user.id
     ? '<div class="creator-follow-row"><span class="creator-follow-avatar">' + icon("user-round") + '</span><span><strong>RichGo Creator</strong><small>Task publisher</small></span><button class="btn ' + (state.followingIds.includes(video.created_by) ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(video.created_by) + '">' + (state.followingIds.includes(video.created_by) ? 'Following' : 'Follow') + '</button></div>' : '';
-  const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) + (state.videoUrls[id] ? '<a class="btn btn-soft btn-small" href="' + esc(state.videoUrls[id]) + '" download="' + esc(video.title || "richgo-media") + '">Download</a><button class="btn btn-soft btn-small" data-action="share-media" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-media" data-id="' + esc(id) + '">Screenshot</button>' : '') +
+  const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) + (state.videoUrls[id] ? '<button class="btn btn-soft btn-small" data-action="admin-download-media" data-id="'+esc(id)+'">Download</button><button class="btn btn-soft btn-small" data-action="share-media" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-media" data-id="' + esc(id) + '">Screenshot</button>' : '') +
     '<button class="btn btn-soft btn-small" data-action="edit-reference" data-id="' + esc(id) + '">' + icon("edit") + ' Edit post</button><button class="btn btn-soft btn-small" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive task" : "Publish task") + '</button></div>' : '';
   modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
     '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
@@ -1193,7 +1194,7 @@ function swipeVideoMarkup(video, mediaUrl, thumbnailUrl) {
     }
   } catch (error) {}
   if (directUrl) {
-    return '<video class="recreate-swipe-video" src="' + esc(directUrl) + '"' + (thumbnailUrl ? ' poster="' + esc(thumbnailUrl) + '"' : '') + ' aria-label="' + esc(video.title) + '" muted playsinline autoplay loop preload="metadata"></video>' +
+    return '<video class="recreate-swipe-video" src="' + esc(directUrl) + '"' + (thumbnailUrl ? ' poster="' + esc(thumbnailUrl) + '"' : '') + ' aria-label="' + esc(video.title) + '" muted playsinline autoplay loop preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback></video>' +
       '<div class="recreate-video-controls"><button type="button" class="recreate-video-control" data-action="recreate-video-play" aria-label="Pause video" title="Pause video">'+mediaControlIcon("pause")+'</button><button type="button" class="recreate-video-control" data-action="recreate-video-sound" aria-label="Unmute video" title="Unmute video">'+mediaControlIcon("mute")+'</button></div>';
   }
   const preview = thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">Video preview unavailable</div>';
@@ -1286,7 +1287,7 @@ function openOwnUploadModal(mediaType) {
     '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="btn btn-primary btn-full" type="submit">Publish ' + label + '</button></form>', true, true);
 }
 async function refreshAfterUpload(){try{await loadData();}catch(e){state.loading=false;render();toast("Upload saved. Refresh to see the latest posts.","success");}}
-function showUploadSuccess({file,mediaType,id,message,externalUrl="",savedUrl=""}){const url=savedUrl||state.videoUrls[id]||((file instanceof File&&file.size>0)?URL.createObjectURL(file):"");const attr=url.startsWith("blob:")?' data-preview-url="'+esc(url)+'"':"";const media=url?(mediaType==="image"?'<img src="'+esc(url)+'" '+attr+' alt="Uploaded photo">':'<video src="'+esc(url)+'" '+attr+' controls controlsList="nodownload" playsinline preload="metadata"></video>'):(externalUrl?playerMarkup({external_video_url:externalUrl,title:"Uploaded video",media_type:"video"},""):"");modal('<section class="rg-upload-success"><span class="rg-upload-success-icon">'+icon("check")+'</span><h2>'+esc(message)+'</h2>'+(media?'<div class="rg-upload-success-media">'+media+'</div>':'')+'<button type="button" class="btn btn-primary btn-full" data-action="close-modal">Done</button></section>',true,true);}
+function showUploadSuccess({file,mediaType,id,message,externalUrl="",savedUrl=""}){const url=savedUrl||state.videoUrls[id]||((file instanceof File&&file.size>0)?URL.createObjectURL(file):"");const attr=url.startsWith("blob:")?' data-preview-url="'+esc(url)+'"':"";const media=url?(mediaType==="image"?'<img src="'+esc(url)+'" '+attr+' alt="Uploaded photo">':'<video src="'+esc(url)+'" '+attr+' controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>'):(externalUrl?playerMarkup({external_video_url:externalUrl,title:"Uploaded video",media_type:"video"},""):"");modal('<section class="rg-upload-success"><span class="rg-upload-success-icon">'+icon("check")+'</span><h2>'+esc(message)+'</h2>'+(media?'<div class="rg-upload-success-media">'+media+'</div>':'')+'<button type="button" class="btn btn-primary btn-full" data-action="close-modal">Done</button></section>',true,true);}
 async function createOwnVideo(form, mediaType) {
   const data = new FormData(form), file = data.get("video_file");
   const isImage = mediaType === "image";
@@ -1423,8 +1424,8 @@ async function openSubmissionModal(id) {
   const url = state.submissionUrls[id];
   const preview = !url ? '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>' :
     (item.media_type === "image" ? '<img class="protected-image" src="' + esc(url) + '" alt="Creator image submission">' :
-    '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload" playsinline preload="metadata"></video>');
-  const adminActions = state.isAdmin && url ? '<div class="admin-modal-tools"><a class="btn btn-soft btn-small" href="' + esc(url) + '" download="richgo-submission">Download</a><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
+    '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>');
+  const adminActions = state.isAdmin && url ? '<div class="admin-modal-tools"><button class="btn btn-soft btn-small" data-action="admin-download-submission" data-id="'+esc(id)+'">Download</button><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
   modal('<span class="eyebrow">SUBMISSION DETAILS</span><h2>' + esc(submissionDisplayTitle(item,video,profile?.full_name)) + '</h2>' +
     '<div class="modal-player protected-media">' + preview + '</div>' + adminActions +
     '<div class="task-detail-grid"><div><span class="detail-label">CREATOR</span><strong>' + esc(profile && profile.full_name || "You") + '</strong></div><div><span class="detail-label">SUBMITTED</span><strong>' + esc(dateText(item.created_at)) + '</strong></div></div>' +
@@ -1439,8 +1440,8 @@ function openReviewModal(id) {
   const url = state.submissionUrls[id];
   const preview = !url ? '<div class="video-placeholder player-placeholder">Submission preview is unavailable.</div>' :
     (item.media_type === "image" ? '<img class="protected-image" src="' + esc(url) + '" alt="Creator image submission">' :
-    '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload" playsinline preload="metadata"></video>');
-  const adminActions = url ? '<div class="admin-modal-tools"><a class="btn btn-soft btn-small" href="' + esc(url) + '" download="richgo-creator-submission">Download</a><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
+    '<video class="video-player" src="' + esc(url) + '" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>');
+  const adminActions = url ? '<div class="admin-modal-tools"><button class="btn btn-soft btn-small" data-action="admin-download-submission" data-id="'+esc(id)+'">Download</button><button class="btn btn-soft btn-small" data-action="share-submission" data-id="' + esc(id) + '">Share</button><button class="btn btn-soft btn-small" data-action="capture-submission" data-id="' + esc(id) + '">Screenshot</button></div>' : '';
   modal('<span class="eyebrow">ADMIN REVIEW</span><h2>Review creator submission</h2>' +
     '<div class="review-context"><strong>' + esc(submissionDisplayTitle(item,video,profile?.full_name)) + '</strong><span>Submitted by ' + esc(profile && profile.full_name || shortId(item.user_id)) + ' · ' + esc(dateText(item.created_at)) + '</span></div>' +
     '<div class="modal-player protected-media">' + preview + '</div>' + adminActions +
@@ -2172,6 +2173,21 @@ async function dispatchForm(form, event) {
     setBusy(form, false);
   }
 }
+async function downloadAdminMedia(button,kind){
+  if(!state.isAdmin||!state.isAdminAccount||state.profile?.role!=="admin")return;
+  if(button.disabled)return;
+  const id=button.dataset.id,record=(kind==="submission"?state.submissions:state.videos).find(v=>v.id===id);
+  if(!record)return;
+  if(!(kind==="submission"?record.submitted_path:record.storage_path)){toast("This media is hosted externally. Open its source instead.","info");return;}
+  const original=button.textContent;button.disabled=true;button.textContent="Preparing…";
+  try{
+    const result=await callAdmin({action:"download_media",media_kind:kind,media_id:id});
+    if(!state.isAdmin||!state.isAdminAccount)return;
+    if(!result?.url||!result?.filename)throw new Error("Download unavailable.");
+    const url=new URL(result.url);if(url.origin!==new URL(SUPABASE_URL).origin||url.protocol!=="https:")throw new Error("Invalid download URL.");
+    const link=document.createElement("a");link.href=url.href;link.download=result.filename;link.rel="noopener";document.body.append(link);link.click();link.remove();
+  }catch(error){toast(error.message||"Could not download this file.","error");}finally{button.disabled=false;button.textContent=original;}
+}
 async function dispatchAction(button) {
   const action = button.dataset.action;
   if (action === "toggle-saved-video") {
@@ -2394,6 +2410,8 @@ async function dispatchAction(button) {
   } else if (action === "open-upload-image" || action === "open-image-upload") {
     if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
     openImageUploadModal();
+  } else if (action === "admin-download-media" || action === "admin-download-submission") {
+    await downloadAdminMedia(button,action==="admin-download-submission"?"submission":"reference");
   } else if (action === "share-media") {
     if (!state.isAdmin) return;
     const v=state.videos.find(function(x){return x.id===button.dataset.id;}); const u=state.videoUrls[button.dataset.id];
@@ -2453,8 +2471,8 @@ async function dispatchAction(button) {
   }
 }
 
-root.addEventListener("contextmenu", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover, .creator-detail-media, .protected-image-stage, .rg-video-stage")) event.preventDefault(); });
-root.addEventListener("dragstart", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover, .creator-detail-media, .protected-image-stage, .rg-video-stage")) event.preventDefault(); });
+root.addEventListener("contextmenu", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover, .creator-detail-media, .protected-image-stage, .rg-video-stage, .recreate-swipe-media, .creator-library-cover")) event.preventDefault(); });
+root.addEventListener("dragstart", function(event){ if (!state.isAdmin && event.target.closest(".modal-player, .video-cover, .home-video-cover, .creator-detail-media, .protected-image-stage, .rg-video-stage, .recreate-swipe-media, .creator-library-cover")) event.preventDefault(); });
 root.addEventListener("click", function (event) {
   if (event.target.classList && event.target.classList.contains("modal-backdrop")) {
     if(root.querySelector(".rg-upload-busy"))return;closeModal();
