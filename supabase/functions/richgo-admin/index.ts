@@ -46,64 +46,32 @@ Deno.serve(async (req: Request) => {
       const submissionId = String(body.submission_id || "");
       const status = String(body.status || "");
       const reviewerNote = String(body.reviewer_note || "").slice(0, 2000);
-      if (!submissionId || !["approved", "rejected", "revision_requested"].includes(status)) {
-        return json({ error: "Invalid review request" }, 400);
-      }
-
-      const { data: submission, error: readError } = await adminClient
-        .from("submissions")
-        .select("id,user_id,video_id,status")
-        .eq("id", submissionId).single();
-      if (readError || !submission) return json({ error: "Submission not found" }, 404);
-
-      const { data: video, error: videoError } = await adminClient
-        .from("reference_videos")
-        .select("reward_amount,currency,title")
-        .eq("id", submission.video_id).single();
-      if (videoError || !video) return json({ error: "Reference video not found" }, 404);
-
-      const { error: updateError } = await adminClient.from("submissions").update({
-        status,
-        reviewer_note: reviewerNote,
-        reviewed_by: user.id,
-        reviewed_at: new Date().toISOString(),
-      }).eq("id", submissionId);
-      if (updateError) throw updateError;
-
-      const { data: existingEarning, error: earningReadError } = await adminClient
-        .from("earnings").select("id,status").eq("submission_id", submissionId).maybeSingle();
-      if (earningReadError) throw earningReadError;
-
-      if (status === "approved" && Number(video.reward_amount) > 0) {
-        const earningPayload = {
-          user_id: submission.user_id,
-          submission_id: submission.id,
-          amount: video.reward_amount,
-          currency: video.currency || "USD",
-          status: "available",
-          description: "Approved: " + video.title,
-          created_by: user.id,
-        };
-        if (!existingEarning) {
-          const { error } = await adminClient.from("earnings").insert(earningPayload);
-          if (error) throw error;
-        } else if (existingEarning.status === "reversed") {
-          const { error } = await adminClient.from("earnings").update({
-            amount: video.reward_amount,
-            currency: video.currency || "USD",
-            status: "available",
-            description: "Approved: " + video.title,
-            created_by: user.id,
-          }).eq("id", existingEarning.id);
-          if (error) throw error;
+      if (!/^[0-9a-f-]{36}$/i.test(submissionId) || !["approved","rejected","revision_requested"].includes(status)) return json({error:"Invalid review request"},400);
+      const {data:submission,error:readError}=await adminClient.from("submissions").select("id,user_id,video_id,status,requested_reward_amount,submitted_path,note,media_type").eq("id",submissionId).single();
+      if(readError||!submission)return json({error:"Submission not found"},404);
+      if(submission.user_id===user.id)return json({error:"Cannot review your own recreation"},403);
+      const {data:video,error:videoError}=await adminClient.from("reference_videos").select("reward_amount,currency,title,media_type").eq("id",submission.video_id).single();
+      if(videoError||!video)return json({error:"Reference not found"},404);
+      const approvedReward=Number(body.approved_reward_amount??submission.requested_reward_amount??video.reward_amount??0);
+      if(!Number.isFinite(approvedReward)||approvedReward<0||approvedReward>1000||Math.abs(approvedReward*100-Math.round(approvedReward*100))>1e-6)return json({error:"Approved reward must be 0–1000, with up to two decimals"},400);
+      let publishedPath:string|null=null;
+      // Copy server-side. Do not load a user video into the Edge process memory.
+      // The deterministic destination supports retries; the DB transaction checks it.
+      if(status==="approved"&&submission.status!=="approved"&&submission.submitted_path){
+        const extension=submission.submitted_path.split(".").pop()?.toLowerCase()||"";
+        if(!["mp4","mov","webm","jpg","jpeg","png","webp"].includes(extension))return json({error:"Unsupported media extension"},400);
+        const directory="community/"+submission.user_id;
+        const filename=submission.id+"."+extension;
+        publishedPath=directory+"/"+filename;
+        const {error:copyError}=await adminClient.storage.from("submissions").copy(submission.submitted_path,publishedPath,{destinationBucket:"reference-videos"});
+        if(copyError){
+          const {data:files,error:listError}=await adminClient.storage.from("reference-videos").list(directory,{search:filename,limit:100});
+          if(listError||!files?.some(file=>file.name===filename))throw copyError;
         }
-      } else if (existingEarning?.status === "available") {
-        const { error } = await adminClient.from("earnings")
-          .update({ status: "reversed" }).eq("id", existingEarning.id);
-        if (error) throw error;
       }
-
-      return json({ success: true, submission_id: submissionId, status });
+      const {data:review,error:reviewError}=await userClient.rpc("richgo_review_recreation",{p_submission_id:submissionId,p_status:status,p_note:reviewerNote,p_amount:approvedReward,p_published_path:publishedPath});
+      if(reviewError)throw reviewError;
+      return json(review||{success:false,error:"Review could not be confirmed"},review?200:500);
     }
 
     if (action === "update_withdrawal") {
