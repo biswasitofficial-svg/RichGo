@@ -13,3 +13,6 @@ confirmation-email.html
 magic-link-email.html
 recovery-email.html
 wrangler.jsonc
+
+tests/
+ui-test-artifacts/

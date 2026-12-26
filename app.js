@@ -31,7 +31,7 @@ const state = {
   page: "videos",
   detailVideoId: "",
   detailReturnPage: "videos",
-  authMode: "signin",
+  authMode: typeof location !== "undefined" && new URLSearchParams(location.search).get("join") === "1" ? "signup" : "signin",
   authEmail: "",
   authNotice: "",
   authNoticeKind: "info",
@@ -55,6 +55,7 @@ const state = {
   usdWalletReady: false,
   walletCurrency: "USD",
   feedFilter: "all",
+  taskStatusFilter: "all",
   feedMedia: "all",
   inboxThreads: [],
   inboxMessages: [],
@@ -80,7 +81,7 @@ function pushAppRoute(route) {
 }
 function restoreAppRoute(route) {
   if(!route||typeof route!=="object")return;
-  const allowed=["videos","leaderboard","inbox","profile","wallet","notifications","settings","overview","submissions","withdrawals","public-creator","creator-studio"];
+  const allowed=["videos","leaderboard","inbox","profile","wallet","notifications","settings","overview","submissions","withdrawals","earnings","members","public-creator","creator-studio"];
   if(allowed.includes(route.page))state.page=route.page;
   state.profileTab=route.profileTab||state.profileTab;
   state.publicCreatorId=route.publicCreatorId||"";
@@ -277,13 +278,12 @@ function authMarkup() {
       '</form>' +
       '<div class="auth-switch"><button class="text-button" type="button" data-action="back-to-signin">Back to sign in</button></div>';
   } else {
-    const title = signup ? "Create your account" : (forgot ? "Reset your password" : "Welcome back");
+    const title = signup ? "Create your account" : (forgot ? "Reset your password" : "Welcome to RichGo");
     const description = signup
       ? "Join RichGo and turn your creativity into rewards."
-      : (forgot ? "We will email you a secure link to reset your password." : "Sign in to continue to your RichGo workspace.");
-    content = '<div class="auth-card-heading"><span class="eyebrow">' +
-      (signup ? "JOIN RICHGO" : (forgot ? "ACCOUNT RECOVERY" : "RICHGO ACCOUNT")) +
-      '</span><h2>' + title + '</h2><p>' + description + '</p></div>' +
+      : (forgot ? "We will email you a secure link to reset your password." : "Sign in to explore tasks and manage your creations.");
+    content = '<div class="auth-card-heading"><h2>' + title + '</h2><p>' + description + '</p></div>' +
+      (!forgot ? '<div class="launch-auth-tabs" aria-label="Account access"><button class="' + (!signup ? 'active' : '') + '" type="button" data-action="set-auth-mode" data-mode="signin" aria-pressed="' + (!signup) + '">Sign in</button><button class="' + (signup ? 'active' : '') + '" type="button" data-action="set-auth-mode" data-mode="signup" aria-pressed="' + signup + '">Create account</button></div>' : '') +
       authNoticeMarkup();
 
 
@@ -305,7 +305,7 @@ function authMarkup() {
       (signup ? "Create account" : (forgot ? "Send reset link" : "Sign in")) + '</button></form>';
 
     if (!signup && !forgot) {
-      content += '<button class="text-button forgot-button" type="button" data-action="forgot-password">Forgot password?</button><div class="auth-separate-switch">New to RichGo? <button class="text-button" type="button" data-action="set-auth-mode" data-mode="signup">Create account</button></div>';
+      content += '<button class="text-button forgot-button" type="button" data-action="forgot-password">Forgot password?</button><div class="auth-separate-switch">New to RichGo? <button class="text-button" type="button" data-action="set-auth-mode" data-mode="signup">Join RichGo</button></div>';
     } else if (signup) {
       content += '<div class="auth-separate-switch">Already have an account? <button class="text-button" type="button" data-action="set-auth-mode" data-mode="signin">Sign in</button></div>';
     }
@@ -314,29 +314,28 @@ function authMarkup() {
     }
   }
 
-  return '<div class="auth-shell auth-shell-mobile">' +
+  return '<div class="auth-shell auth-shell-mobile launch-auth-shell">' +
     '<section class="auth-story">' +
       '<a class="brand brand-large" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-      '<div class="story-copy"><span class="eyebrow">THE CREATOR REWARD PLATFORM</span>' +
-        '<h1>Make your creativity <em>count.</em></h1>' +
-        '<p>Watch a reference. Recreate it your way. Submit your work and earn when it gets approved.</p>' +
-        '<div class="story-points"><div><span class="point-check">✓</span><span>Clear video tasks and instructions</span></div>' +
-        '<div><span class="point-check">✓</span><span>Rewards set transparently by admins</span></div>' +
-        '<div><span class="point-check">✓</span><span>Track reviews, earnings and withdrawals</span></div></div>' +
-      '</div>' +
-      '<div class="story-foot">Create with purpose. Grow with RichGo.</div>' +
+      '<div class="story-copy"><h1>Make something.<br><em>Earn for it.</em></h1>' +
+        '<p>Discover reference tasks, create your own version and earn the listed reward after approval.</p>' +
+        '<div class="launch-auth-steps">' +
+          '<div><span class="launch-step-icon">' + icon("play") + '</span><div><strong>Choose a video</strong><small>Browse available tasks and rewards.</small></div></div>' +
+          '<div><span class="launch-step-icon">' + icon("video") + '</span><div><strong>Recreate and submit</strong><small>Make an original version using the instructions.</small></div></div>' +
+          '<div><span class="launch-step-icon">' + icon("wallet") + '</span><div><strong>Earn after approval</strong><small>Track your status and approved rewards.</small></div></div>' +
+        '</div></div>' +
     '</section>' +
     '<section class="auth-panel"><div class="auth-card">' +
       '<a class="brand auth-card-brand" href="/"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
       content +
-      '<div class="auth-note">A secure RichGo account experience.</div>' +
+      '<div class="auth-note">Rewards depend on available tasks and approval.</div>' +
     '</div><div class="auth-copyright">© ' + new Date().getFullYear() + ' RichGo</div></section>' +
     '<div class="toast-region"></div></div>';
 }
 
 function navItem(page, label, glyph) {
   const iconMarkup = icon(glyph);
-  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '">' +
+  return '<button class="nav-item ' + (state.page === page ? "active" : "") + '" data-action="navigate" data-page="' + page + '"' + (state.page === page ? ' aria-current="page"' : '') + '>' +
     iconMarkup + '<span>' + label + '</span></button>';
 }
 function pageHeading(title, subtitle, action) {
@@ -351,11 +350,24 @@ function shellMarkup() {
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create task">' + icon("plus-circle") + '<span>Upload</span></button>' +
     navItem("submissions", "Reviews", "list") + navItem("profile", "Profile", "user-round");
   const activeNav = state.isAdmin ? adminNav : nav;
-  return '<div class="app-frame '+(state.isAdmin?"admin-app-frame ":"")+(state.page==="inbox"?'inbox-app-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
+  const desktopNav = state.isAdmin ?
+    navItem("overview", "Overview", "grid") + navItem("videos", "Reference tasks", "video") +
+    navItem("submissions", "Submission reviews", "list") + navItem("withdrawals", "Withdrawals", "wallet") +
+    navItem("earnings", "Earnings", "trophy") + navItem("members", "Members", "users") +
+    navItem("inbox", "Inbox", "message-circle") + navItem("notifications", "Notifications", "bell") +
+    navItem("profile", "My profile", "user-round") + navItem("settings", "Settings", "settings") :
+    navItem("videos", "Explore tasks", "house") +
+    '<button class="nav-item" data-action="open-create-menu">' + icon("plus-circle") + '<span>Recreate a video</span></button>' +
+    navItem("submissions", "My submissions", "list") + navItem("wallet", "Wallet", "wallet") +
+    navItem("leaderboard", "Leaderboard", "trophy") + navItem("inbox", "Inbox", "message-circle") +
+    navItem("notifications", "Notifications", "bell") + navItem("profile", "My profile", "user-round") +
+    navItem("settings", "Settings", "settings");
+  const desktopSidebar = '<aside class="launch-sidebar"><div class="launch-sidebar-heading">' + (state.isAdmin ? "Admin workspace" : "Creator workspace") + '</div><nav aria-label="Desktop navigation">' + desktopNav + '</nav>' + (state.isAdmin ? '<button class="btn btn-primary launch-side-upload" data-action="open-upload">' + icon("plus") + 'Upload video</button>' : '') + '</aside>';
+  return '<div class="app-frame launch-app-frame '+(state.isAdmin?"admin-app-frame ":"")+(state.page==="inbox"?'inbox-app-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     '<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "overview" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
-    '<div class="topbar-actions">' + (state.isAdmin ? '<button class="header-icon-btn" data-action="navigate" data-page="inbox" aria-label="Inbox" title="Inbox">' + icon("message-circle") + '</button>' : '') + '<span class="header-total-earned" title="Total earnings">Earned <strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></span>' + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>' +
+    '<div class="topbar-actions">' + (state.isAdmin ? '<button class="header-icon-btn" data-action="navigate" data-page="inbox" aria-label="Inbox" title="Inbox">' + icon("message-circle") + '</button>' : '') + (!state.isAdmin && state.preferences.showWalletBalance ? '<span class="header-total-earned" title="Total earnings">Earned <strong>' + money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD") + '</strong></span>' : '') + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>' +
     
-    '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
+    '</div></header>' + desktopSidebar + '<main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
     '<nav class="bottom-nav" aria-label="Main navigation">' + activeNav + '</nav>' +
     '<div id="modal-root"></div><div class="toast-region"></div></div>';
 }
@@ -416,11 +428,12 @@ function homeFeedCard(video) {
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : '<span class="status-badge status-open">Open task</span>');
   return '<article class="home-video-card ' + (isImage ? 'home-photo-card' : 'home-video-task-card') + '">' +
     '<button class="home-video-cover ' + (isImage ? 'home-image-cover' : '') + '" data-action="open-video" data-id="' + esc(video.id) + '" aria-label="' + (isImage ? 'View ' : 'Watch ') + esc(video.title) + '">' + cover + (isImage ? '<span class="home-media-kind">PHOTO</span>' : '<span class="home-media-kind">VIDEO</span><span class="home-video-play">' + icon("play") + '</span>') + '</button>' +
-    '<div class="home-video-info"><span class="home-channel-avatar"><img src="/assets/mark.svg" alt="RichGo"></span>' +
+    '<div class="home-video-info">' +
     '<div class="home-video-copy"><div class="home-video-heading"><button class="home-video-title" data-action="open-video" data-id="' + esc(video.id) + '">' + esc(video.title) + '</button><strong class="home-reward">' + (hasPositiveReward(video) ? money(video.reward_amount, video.currency || "USD") : "Community post") + '</strong></div>' +
     '<div class="home-video-description">' + esc(video.description || (isImage ? "Explore this image task and follow the instructions." : "Watch the reference and follow the task instructions.")) + '</div>' +
     '<div class="home-video-meta"><span>' + esc(dateText(video.created_at)) + '</span>' + (hasPositiveReward(video) || state.isAdmin ? status : '') + '</div>' +
     '</div></div>' +
+    (!state.isAdmin && hasPositiveReward(video) ? '<div class="launch-card-action"><button class="launch-task-cta" data-action="open-video" data-id="' + esc(video.id) + '">' + (submitted ? "View submission" : "View task") + ' <span aria-hidden="true">→</span></button></div>' : '') +
     (state.isAdmin ? '<div class="home-video-admin"><button class="text-button" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '">' + (video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '') +
     '</article>';
 }
@@ -430,14 +443,14 @@ function renderForYouFeed(items) {
 function renderVideoGrid() {
   const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
-    return (state.isAdmin || video.status === "published") && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + video.description).toLowerCase().includes(query));
+    return (state.isAdmin ? state.taskStatusFilter === "all" || video.status === state.taskStatusFilter : video.status === "published") && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + video.description).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.filter(hasPositiveReward).sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
   if (state.feedFilter === "submitted") items = items.filter(function(video){return hasPositiveReward(video) && !getVideoSubmission(video.id);});
   if (state.loading && !items.length) return '<div class="launch-feed-message" role="status">Loading reference tasks…</div>';
   if (state.videoLoadError) return emptyState("Could not load reference tasks", "Please check your connection and retry.", '<button class="btn btn-soft" data-action="refresh">Retry</button>');
-  if (!items.length) return emptyState(state.feedMedia === "image" ? "No images found" : "No posts found", query ? "Try another search term." : (state.feedMedia === "image" ? "New image tasks will appear here when published." : "New reference tasks will appear here when published."));
+  if (!items.length) return emptyState(query ? "No matching tasks" : (state.isAdmin ? "No tasks in this view" : "No tasks available yet"), query ? "Try another title or description." : (state.isAdmin ? "Change the filter or upload a new reference." : "New reference tasks will appear here when published."), state.isAdmin ? '<button class="btn btn-primary" data-action="open-upload">Upload video</button>' : '');
   if (state.feedMedia === "all" && state.feedFilter === "all") return renderForYouFeed(items);
   return '<div class="video-grid home-video-grid launch-video-grid">' + items.map(homeFeedCard).join("") + '</div>';
 }
@@ -447,7 +460,7 @@ function renderOverview() {
     const pendingWithdrawals = state.withdrawals.filter(function (item) { return item.status === "pending"; }).length;
     const published = state.videos.filter(function (item) { return item.status === "published"; }).length;
     const members = state.profiles.length;
-    return pageHeading("Overview", "") +
+    return pageHeading("Admin overview", "", '<button class="btn btn-primary" data-action="open-upload">' + icon("plus") + 'Upload video</button>') +
       '<section class="stats-grid">' +
         statCard("Total members", String(members), "Registered accounts", "users") +
         statCard("Published tasks", String(published), "Available reference videos", "video") +
@@ -473,7 +486,9 @@ function renderOverview() {
     '</section>';
 }
 function renderVideosPage() {
-  const tabs = [
+  const tabs = state.isAdmin ? ["all","published","draft","archived"].map(function(status) {
+    return { label: status === "all" ? "All tasks" : status.charAt(0).toUpperCase() + status.slice(1), action: "task-status-filter", status:status, active:state.taskStatusFilter === status };
+  }) : [
     { label: "For you", action: "feed-filter", filter: "all", active: state.feedMedia === "all" && state.feedFilter === "all" },
     { label: "Latest", action: "feed-filter", filter: "new", active: state.feedMedia === "all" && state.feedFilter === "new" },
     { label: "Top rewards", action: "feed-filter", filter: "reward", active: state.feedMedia === "all" && state.feedFilter === "reward" },
@@ -481,11 +496,14 @@ function renderVideosPage() {
     { label: "Videos", action: "feed-media", media: "video", active: state.feedMedia === "video" },
     { label: "Images", action: "feed-media", media: "image", active: state.feedMedia === "image" }
   ];
-  return '<section class="feed-section launch-feed">' + (state.isAdmin ? '<div class="launch-feed-heading"><div><h1>Reference tasks</h1><p>Manage published and draft tasks.</p></div><button class="btn btn-primary" data-action="open-upload">' + icon("plus") + 'Upload video</button></div>' : '<div class="launch-feed-heading"><div><h1>Explore tasks</h1><p>Recreate a reference and earn after approval.</p></div><button class="btn btn-soft launch-refresh" data-action="refresh" aria-label="Refresh tasks">' + icon("refresh") + '</button></div>') + '<div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="tablist" aria-label="Explore videos and images">' +
+  return '<section class="feed-section launch-feed"><div class="launch-feed-heading"><div><h1>' + (state.isAdmin ? 'Reference tasks' : 'Explore tasks') + '</h1><p>' + (state.isAdmin ? 'Manage videos, rewards, and publishing.' : 'Choose a reference and earn after approval.') + '</p></div>' +
+    (state.isAdmin ? '<button class="btn btn-primary" data-action="open-upload">' + icon("plus") + 'Upload video</button>' : '<button class="btn btn-soft launch-refresh" data-action="refresh" aria-label="Refresh tasks">' + icon("refresh") + '</button>') + '</div>' +
+    '<div class="launch-search-row"><label class="launch-search-field">' + icon("search") + '<input id="video-search" type="search" value="' + esc(state.search) + '" placeholder="Search tasks" aria-label="Search task titles and descriptions"></label></div>' +
+    '<div class="feed-toolbar"><div class="feed-categories feed-unified-tabs" role="group" aria-label="Filter tasks">' +
     tabs.map(function (item) {
-      return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" role="tab" aria-selected="' + (item.active ? 'true' : 'false') + '" data-action="' + item.action + '" ' + (item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"') + '>' + item.label + '</button>';
-    }).join('') +
-    '</div></div><div id="video-grid">' + renderVideoGrid() + '</div></section>';
+      const attr = item.status ? 'data-status="' + item.status + '"' : item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"';
+      return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" aria-pressed="' + item.active + '" data-action="' + item.action + '" ' + attr + '>' + item.label + '</button>';
+    }).join('') + '</div></div><div id="video-grid" aria-live="polite">' + renderVideoGrid() + '</div></section>';
 }
 function renderCreatePage() {
   if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
@@ -1662,7 +1680,7 @@ async function createVideo(form) {
   }
   closeModal();
   state.page = "videos";
-  state.feedMedia = "all"; state.feedFilter = "all"; state.search = "";
+  state.feedMedia = "all"; state.feedFilter = "all"; state.taskStatusFilter = "all"; state.search = "";
   try { await loadData(); toast(status === "published" ? "Video task published." : "Draft saved.", "success"); }
   catch (error) { render(); toast("Task saved. Refresh to see it.", "info"); }
 }
@@ -1928,6 +1946,8 @@ async function dispatchAction(button) {
     state.authNotice = "";
     render();
   } else if (action === "set-auth-mode") {
+    const emailInput = root.querySelector('#auth-form [name="email"]');
+    if (emailInput) state.authEmail = emailInput.value.trim();
     state.authMode = button.dataset.mode === "signup" ? "signup" : "signin";
     state.authNotice = "";
     render();
@@ -1974,6 +1994,11 @@ async function dispatchAction(button) {
       if (uploadInput) uploadInput.value = "";
       clearSubmissionPreview(form);
     }
+  } else if (action === "task-status-filter") {
+    if (!state.isAdmin) return;
+    state.taskStatusFilter = button.dataset.status || "all";
+    state.feedMedia = "all"; state.feedFilter = "all";
+    render();
   } else if (action === "feed-media") {
     state.feedMedia = button.dataset.media || "all";
     state.feedFilter = "all";
@@ -2033,7 +2058,7 @@ async function dispatchAction(button) {
       state.page = "overview";
     }
     state.profileTab = "home";
-    state.search = "";
+    state.search = ""; state.feedMedia = "all"; state.feedFilter = "all"; state.taskStatusFilter = "all";
     render();
     await loadData();
     toast(state.adminViewAsUser ? "User preview enabled." : "Admin view restored.", "success");

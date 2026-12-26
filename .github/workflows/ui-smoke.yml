@@ -1,0 +1,32 @@
+name: RichGo browser smoke tests
+on:
+  push:
+    branches: ["feat/**"]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser-testing dependency
+        run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Exercise mobile, tablet, and desktop UI with isolated test data
+        run: |
+          python3 -m http.server 4173 > /tmp/richgo-server.log 2>&1 &
+          node tests/ui-smoke.cjs
+      - name: Keep screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: richgo-ui-screenshots
+          path: ui-test-artifacts/
+          if-no-files-found: ignore
