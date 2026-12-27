@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v43-feed-wallet-rewards";
+const CACHE_NAME = "richgo-workers-v44-page-loading";
 const APP_SHELL = [
   "/",
   "/index.html",
