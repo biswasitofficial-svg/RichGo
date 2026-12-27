@@ -31,6 +31,7 @@ const state = {
   page: "videos",
   detailVideoId: "",
   detailReturnPage: "videos",
+  guideHelpDraft: null,
   authMode: "signin",
   authEmail: "",
   authNotice: "",
@@ -719,7 +720,7 @@ function renderInboxPage() {
     return '<div class="chat-message-item '+(visualRight?'from-user':'from-richgo')+'"><strong class="chat-sender-label">'+esc(senderLabel)+'</strong><article class="chat-bubble '+(visualRight?'user-message user-message-black':'admin-message user-message-blue')+'"><p>'+esc(m.body)+'</p></article><time class="chat-message-time" datetime="'+esc(m.created_at)+'">'+esc(new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(m.created_at)))+'</time></div>';
   }).join("");
   const conversation = (active || !state.isAdmin)
-    ? '<section class="inbox-conversation">'+(state.isAdmin?'<header class="inbox-mobile-conversation-head"><button type="button" data-action="inbox-thread-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><strong>'+esc(title)+'</strong>'+adminThreadAvatar(activeProfile)+'</header>':'')+adminInstallClaimPanel(active?.id)+'<div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Ask RichGo about recreating, claiming rewards or your account.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active ? active.id : '')+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required></textarea><button class="inbox-send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>'+'</section>'
+    ? '<section class="inbox-conversation">'+(state.isAdmin?'<header class="inbox-mobile-conversation-head"><button type="button" data-action="inbox-thread-back" aria-label="Back to conversations">'+icon("arrow-left")+'</button><strong>'+esc(title)+'</strong>'+adminThreadAvatar(activeProfile)+'</header>':'')+adminInstallClaimPanel(active?.id)+'<div class="inbox-message-list">'+(bubbles||'<div class="inbox-empty"><p>Ask RichGo about recreating, claiming rewards or your account.</p></div>')+'</div>'+'<form id="inbox-reply-form" class="inbox-reply-form"><input type="hidden" name="thread_id" value="'+esc(active ? active.id : '')+'"><textarea name="body" rows="1" maxlength="5000" placeholder="'+(state.isAdmin?'Message creator…':'Message RichGo Support…')+'" required>'+esc(!state.isAdmin?state.guideHelpDraft||"":"")+'</textarea><button class="inbox-send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>'+'</section>'
     : '<section class="inbox-conversation inbox-no-selection"><div class="inbox-brand-avatar">'+icon("message-circle")+'</div><h2>RichGo Inbox</h2><p>'+(state.isAdmin?'Select a creator conversation to reply.':'Start a conversation with the RichGo admin team.')+'</p>'+(state.isAdmin?'':'<button class="btn btn-primary" data-action="new-support-message">Start conversation</button>')+'</section>';
   return '<section class="inbox-dock inbox-fullscreen '+(state.isAdmin?'inbox-admin':'inbox-member')+(state.inboxListOnly?' inbox-list-only':'')+'"><div class="inbox-dock-body">'+(state.isAdmin?'<aside class="inbox-thread-list">'+threadList+'</aside>':'')+conversation+'</div></section>';
 }
@@ -1050,15 +1051,67 @@ function submissionDisplayTitle(item,video,creator){
   return item?.title||item?.submission_title||stored||(video?video.title:"Creator upload");
 }
 function detailCreatorName(video){const creator=(state.leaderboard||[]).find(v=>v.creator_id===video.created_by&&!v.isDemo);const profile=(state.profiles||[]).find(p=>p.id===video.created_by);return creator?.display_name||profile?.full_name||(state.user?.id===video.created_by?state.profile?.full_name:"")||"RichGo creator";}
+// Shared, bilingual recreation instructions. No translation service or external data transfer.
+const RECREATION_GUIDES={
+ video:{
+  en:[["Watch the reference carefully","Watch the entire video twice. Note every scene, action, shot order, duration and important visual detail."],["Match the camera setup","Use the same camera angle, height, distance, orientation and framing. Match the lighting and background as closely as practical."],["Recreate the performance","Match the expressions, gestures, body movements, acting, timing and delivery as closely as possible. Use similar props and styling when required, and record your own performance."],["Match the edit","Keep the same scene order, pacing, cuts, transitions and timing. Use only footage, dialogue and audio you have permission to use; do not upload the reference file itself."],["Review side by side","Compare your video against the reference before submitting. Check focus, sound, framing and every important action. Retake any shot that does not match."],["Submit the final video","Upload your own complete version in the correct format. Follow any additional task-specific requirements below."]],
+  bn:[["রেফারেন্স ভিডিও ভালো করে দেখুন","পুরো ভিডিওটি দুইবার দেখুন। প্রতিটি দৃশ্য, কাজ, শটের ক্রম, সময় এবং গুরুত্বপূর্ণ ভিজ্যুয়াল খেয়াল করুন।"],["ক্যামেরা সেটআপ মিলিয়ে নিন","একই ক্যামেরা অ্যাঙ্গেল, উচ্চতা, দূরত্ব, ভিডিওর দিক ও ফ্রেমিং রাখুন। আলো ও ব্যাকগ্রাউন্ড যতটা সম্ভব মিলিয়ে নিন।"],["অভিনয় ও কাজ মিলিয়ে করুন","মুখের অভিব্যক্তি, অঙ্গভঙ্গি, শরীরের নড়াচড়া, অভিনয়, সময় ও উপস্থাপনা যতটা সম্ভব হুবহু মিলিয়ে করুন। প্রয়োজনমতো একই ধরনের প্রপস ও স্টাইলিং রাখুন এবং নিজের অভিনয় নিজে রেকর্ড করুন।"],["এডিটিং মিলিয়ে নিন","দৃশ্যের ক্রম, গতি, কাট, ট্রানজিশন এবং সময় মিলিয়ে এডিট করুন। কেবল অনুমতি আছে এমন ফুটেজ, সংলাপ ও অডিও ব্যবহার করুন; মূল ভিডিও ফাইলটাই আপলোড করবেন না।"],["পাশাপাশি মিলিয়ে দেখুন","জমা দেওয়ার আগে নিজের ভিডিও ও রেফারেন্স পাশাপাশি মিলিয়ে দেখুন। ফোকাস, শব্দ, ফ্রেমিং এবং প্রতিটি গুরুত্বপূর্ণ কাজ পরীক্ষা করুন। কোনো শট না মিললে আবার রেকর্ড করুন।"],["চূড়ান্ত ভিডিও জমা দিন","সঠিক ফরম্যাটে নিজের সম্পূর্ণ ভিডিও আপলোড করুন। নিচে কোনো টাস্ক-নির্দিষ্ট নির্দেশনা থাকলে সেটিও অনুসরণ করুন।"]]
+ },
+ image:{
+  en:[["Study the reference photo","Check the composition, subject, pose, expressions, camera position, lighting and background."],["Match the camera angle","Keep the same angle, height, distance, framing and orientation. Match the lighting and background as closely as you can."],["Match the pose and expression","Recreate the same pose, hand position, body angle, expression and presentation. Identical clothing is not required: a similar outfit, styling and overall appearance are fine."],["Make your own photo","Take a new, original photo with the required visual style. Use only props or content you have permission to use; never submit the reference image itself."],["Compare and submit","Compare the two photos side by side. Make sure the key visual elements match, the image is clear, and the final upload meets the task instructions."]],
+  bn:[["রেফারেন্স ছবিটি ভালো করে দেখুন","ছবির কম্পোজিশন, বিষয়, পোজ, অভিব্যক্তি, ক্যামেরার অবস্থান, আলো ও ব্যাকগ্রাউন্ড খেয়াল করুন।"],["ক্যামেরা অ্যাঙ্গেল মিলিয়ে নিন","একই অ্যাঙ্গেল, উচ্চতা, দূরত্ব, ফ্রেমিং ও ছবির দিক রাখুন। আলো ও ব্যাকগ্রাউন্ড যতটা সম্ভব মিলিয়ে নিন।"],["পোজ এবং অভিব্যক্তি মিলিয়ে করুন","একই পোজ, হাতের অবস্থান, শরীরের কোণ, মুখের অভিব্যক্তি ও উপস্থাপনা মিলিয়ে ছবি তুলুন। হুবহু একই পোশাক জরুরি নয়; একই ধরনের পোশাক, স্টাইলিং ও সামগ্রিক লুক হলেই হবে।"],["নিজের ছবি তুলুন","নির্ধারিত ভিজ্যুয়াল স্টাইলে নতুন ও নিজস্ব ছবি তুলুন। কেবল অনুমতি আছে এমন উপকরণ বা কনটেন্ট ব্যবহার করুন; মূল ছবিটি সরাসরি জমা দেবেন না।"],["তুলনা করে জমা দিন","দুইটি ছবি পাশাপাশি মিলিয়ে দেখুন। গুরুত্বপূর্ণ ভিজ্যুয়ালগুলো মিলেছে, ছবি পরিষ্কার এবং টাস্কের শর্ত পূরণ হয়েছে কি না দেখে চূড়ান্ত ছবি আপলোড করুন।"]]
+ }
+};
+const KNOWN_RECREATION_TRANSLATIONS={
+ "Watch this approved community recreation and create your own version.":"অনুমোদিত এই কমিউনিটি রিক্রিয়েশনটি দেখুন এবং নিজের সংস্করণ তৈরি করুন।",
+ "Watch the video, read the description and create your own original version. Upload your recreation for admin review.":"ভিডিও দেখুন, বিবরণ পড়ুন এবং নিজের মৌলিক সংস্করণ তৈরি করুন। অ্যাডমিন রিভিউয়ের জন্য নিজের তৈরি ভিডিও আপলোড করুন।",
+ "Study the photo, read the description and create an original recreation. Upload your own photo for admin review.":"ছবিটি দেখুন, বিবরণ পড়ুন এবং নতুন করে নিজের ছবি তৈরি করুন। অ্যাডমিন রিভিউয়ের জন্য নিজের ছবি আপলোড করুন।"
+};
+function knownRecreationTranslation(text){const key=String(text||"").trim();return Object.hasOwn(KNOWN_RECREATION_TRANSLATIONS,key)?KNOWN_RECREATION_TRANSLATIONS[key]:"";}
+function recreationGuideNotes(video,lang){
+ const en=String(video.instructions||"").trim(),bn=String(video.instructions_bn||"").trim()||knownRecreationTranslation(en);
+ if(!en&&!bn)return "";
+ if(lang==="bn")return '<div class="rg-guide-note"><strong>টাস্কের অতিরিক্ত নির্দেশনা</strong>'+(bn?'<p lang="bn">'+esc(bn)+'</p>':'<p lang="en">'+esc(en)+'</p><small>উপরের অতিরিক্ত নির্দেশনাটি মূল ভাষায় দেওয়া হয়েছে। বাংলায় ব্যাখ্যার জন্য RichGo Support-এ জিজ্ঞেস করুন।</small>')+'</div>';
+ return '<div class="rg-guide-note"><strong>Additional task instructions</strong><p lang="en">'+esc(en||bn)+'</p></div>';
+}
+function recreationGuideBody(video,lang){
+ const isImage=video.media_type==="image",bn=lang==="bn",type=isImage?"image":"video",paid=hasPositiveReward(video);
+ const lead=bn?(isImage?"রেফারেন্স ছবির পোজ, অ্যাঙ্গেল ও লুক যতটা সম্ভব হুবহু মিলিয়ে নিজের ছবি তৈরি করুন।":"রেফারেন্স ভিডিওর দৃশ্য, ক্যামেরা অ্যাঙ্গেল ও অভিনয় যতটা সম্ভব হুবহু মিলিয়ে নিজের ভিডিও তৈরি করুন।"):(isImage?"Recreate the reference photo as closely as possible, using your own original photo.":"Recreate the reference as closely as possible, using your own original recording.");
+ const steps=RECREATION_GUIDES[type][lang].map(([title,description],index)=>'<li><span class="rg-guide-step-number" aria-hidden="true">'+(index+1)+'</span><div><strong>'+esc(title)+'</strong><p>'+esc(description)+'</p></div></li>').join("");
+ const reward=paid?(bn?"টাস্কের সব শর্ত পূরণ করলে অ্যাডমিন অনুমোদনের পর নির্ধারিত পূর্ণ রিওয়ার্ড পাওয়ার যোগ্য হবেন। রেফারেন্সের চেয়েও উন্নত কাজ করলে RichGo-এর মূল্যায়ন সাপেক্ষে অতিরিক্ত বোনাস পাওয়ার সুযোগ আছে।":"Meet the task requirements to qualify for the full advertised reward after admin approval. An exceptional recreation that improves on the reference may earn an additional bonus at RichGo’s discretion."):(bn?"এটি একটি ফ্রি পোস্ট; এই পোস্টে কোনো রিওয়ার্ড বা বোনাস নির্ধারিত নেই।":"This is a free post. No reward or bonus is offered for it.");
+ const help=bn?"হুবহু মিলিয়ে করতে সমস্যা হলে জমা দেওয়ার আগে ইনবক্সে RichGo Support-এ জিজ্ঞেস করুন। টাস্কের রোডম্যাপ দেখে কীভাবে করতে হবে ধাপে ধাপে নির্দেশনা চাইতে পারবেন।":"Unsure how to match the reference? Ask RichGo Support in Inbox before submitting. Request a step-by-step roadmap for this task.";
+ return '<div class="rg-guide-language" lang="'+lang+'" data-guide-language="'+lang+'"'+(bn?' hidden':'')+'><p class="rg-guide-lead">'+esc(lead)+'</p><ol class="rg-guide-steps">'+steps+'</ol>'+recreationGuideNotes(video,lang)+'<div class="rg-guide-reward"><strong>'+(bn?(paid?"রিওয়ার্ড ও বোনাস":"রিওয়ার্ড"):(paid?"Reward & bonus":"Reward"))+'</strong><p>'+esc(reward)+'</p></div><div class="rg-guide-help"><strong>'+(bn?"সাহায্য প্রয়োজন?":"Need help?")+'</strong><p>'+esc(help)+'</p>'+(!state.isAdmin?'<button type="button" class="rg-guide-support" data-action="recreation-guide-support" data-id="'+esc(video.id)+'" data-language="'+lang+'">'+icon("message-circle")+'<span>'+(bn?"ইনবক্সে জিজ্ঞেস করুন":"Ask in Inbox")+'</span></button>':'')+'</div></div>';
+}
+function recreationGuideMarkup(video){
+ return '<details class="rg-how-to rg-bilingual-guide"><summary>'+icon("list")+'<span>How to recreate</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary><div class="rg-how-to-body">'+recreationGuideBody(video,"en")+recreationGuideBody(video,"bn")+'<div class="rg-guide-translate-row"><button type="button" class="rg-guide-translate" data-action="toggle-recreation-translation" aria-pressed="false">Translate · বাংলা</button></div></div></details>';
+}
+function toggleRecreationTranslation(button){
+ const guide=button.closest(".rg-bilingual-guide"),bn=guide?.querySelector('[data-guide-language="bn"]'),en=guide?.querySelector('[data-guide-language="en"]');if(!bn||!en)return;
+ const showBangla=bn.hidden;bn.hidden=!showBangla;en.hidden=showBangla;button.setAttribute("aria-pressed",String(showBangla));button.textContent=showBangla?"English · ইংরেজি":"Translate · বাংলা";guide.scrollIntoView({block:"start",behavior:"instant"});
+}
+function openRecreationGuideSupport(id,language){
+ if(state.isAdmin||!state.user)return;const video=state.videos.find(v=>v.id===id);if(!video)return;
+ const title=String(video.title||"this task").slice(0,180);
+ const draft=language==="bn"?'হ্যালো RichGo Support, "'+title+'" টাস্কটি কীভাবে রিক্রিয়েট করব, দয়া করে স্টেপ বাই স্টেপ রোডম্যাপ দিন।':'Hello RichGo Support, I need step-by-step help recreating "'+title+'". Could you please share a roadmap for this task?';
+ closeModal();state.guideHelpDraft=draft;const thread=state.inboxThreads.find(t=>t.user_id===state.user.id&&t.thread_type==="support");const route={...getAppRoute(),page:"inbox",detailVideoId:"",activeThreadId:thread?.id||"",inboxListOnly:false};pushAppRoute(route);state.detailVideoId="";state.pendingDetailRoute="";state.page="inbox";state.activeThreadId=route.activeThreadId;state.inboxListOnly=false;render();
+}
+function recreationNoteFields(video={}){
+ const en=String(video.instructions||""),bn=String(video.instructions_bn||"")||knownRecreationTranslation(en);
+ return '<details class="rich-publish-advanced"><summary>Optional task-specific instructions</summary><p class="form-hint">The step-by-step English and Bangla guides are added automatically. Add extra notes only if this task needs them.</p><label>Additional instructions (English)<textarea name="instructions" rows="3" maxlength="2000" placeholder="Optional specific detail">'+esc(en)+'</textarea></label><label>Additional instructions (বাংলা)<textarea name="instructions_bn" rows="3" maxlength="2000" lang="bn" placeholder="ঐচ্ছিক বাংলা নির্দেশনা">'+esc(bn)+'</textarea></label></details>';
+}
+function readRecreationNotes(data){
+ const en=String(data.get("instructions")||"").trim(),bn=String(data.get("instructions_bn")||"").trim()||knownRecreationTranslation(en);
+ if(en.length>2000||bn.length>2000)throw new Error("Task instructions must be within 2,000 characters per language.");
+ if(Boolean(en)!==Boolean(bn))throw new Error("Please provide both English and Bangla for additional task instructions, or leave both blank.");
+ return {instructions:en,instructions_bn:bn};
+}
 function renderCreatorDetailPage() {
   const video=state.videos.find(item=>item.id===state.detailVideoId);
   if(!video){state.detailVideoId="";return shellMarkup();}
   const existing=getVideoSubmission(video.id),isImage=video.media_type==="image",mediaLabel=isImage?"photo":"video";
   const eligible=hasPositiveReward(video)&&video.status==="published"&&!existing;
-  const notes=String(video.instructions||"").trim();
-  const instructions=notes?'<p>'+esc(notes)+'</p>':'<ol><li>'+ (isImage?"Study the reference photo.":"Watch the reference video.")+'</li><li>Create your own original version in the same media format.</li><li>Upload your '+mediaLabel+' and submit it for admin approval.</li></ol>';
-  const details='<details class="rg-how-to"><summary>'+icon("list")+'<span>How to recreate</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></summary><div class="rg-how-to-body">'+instructions+'<small>Use content you have permission to recreate. Rewards are earned after approval.</small></div></details>';
-  const meta='<div class="rg-detail-intro"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><small>'+esc(detailCreatorName(video))+' · '+(isImage?"Photo":"Video")+'</small></div>'+(video.description?'<p class="rg-detail-description">'+esc(video.description)+'</p>':'')+(eligible?details:existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+(existing.reviewer_note?'<p>'+esc(existing.reviewer_note)+'</p>':'')+'</section>'+details:'<p class="rg-free-detail">Free · No reward for this post</p>')+'</div>';
+  const details=recreationGuideMarkup(video);
+  const meta='<div class="rg-detail-intro"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><small>'+esc(detailCreatorName(video))+' · '+(isImage?"Photo":"Video")+'</small></div><p class="rg-detail-description">'+esc(video.description||"No additional description.")+'</p>'+(existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+(existing.reviewer_note?'<p>'+esc(existing.reviewer_note)+'</p>':'')+'</section>':!eligible?'<p class="rg-free-detail">Free · No reward for this post</p>':'')+details+'</div>';
   const form=eligible?'<form id="submission-form" class="creator-detail-form simple-user-submission rg-recreate-form" data-video-id="'+esc(video.id)+'" hidden>'+
     '<div class="rg-recreate-picker"><div class="rg-recreate-choose"><button class="creator-detail-upload-main" type="button" data-action="'+(isImage?"choose-image":"choose-upload")+'"><span class="creator-detail-upload-icon">'+icon(isImage?"image":"video")+'</span><strong>Choose '+mediaLabel+'</strong><small>'+(isImage?"JPG, PNG or WebP · 10 MB max":"MP4, WebM or MOV · 1 GB max")+'</small></button>'+(!isImage?'<button class="creator-detail-camera-link" type="button" data-action="choose-camera">'+icon("video")+' Record with camera</button>':'')+'</div>'+
     (isImage?'<input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/*" aria-label="Choose a photo">':'<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment" aria-label="Record video"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*" aria-label="Choose a video">')+
@@ -1235,7 +1288,7 @@ async function openVideoModal(id,showUpload=false) {
     '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
     '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + (hasPositiveReward(video) ? money(video.reward_amount, video.currency || "USD") : "Free") + '</strong></div>' +
     '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
-    '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p><h3>Instructions</h3><p>' + esc(video.instructions || "Watch the reference carefully and recreate it in your own style.") + '</p></div>' +
+    '<div class="task-description"><h3>About this task</h3><p>' + esc(video.description || "No additional description.") + '</p>'+recreationGuideMarkup(video)+'</div>' +
     followTools + adminTools + userForm, true);
 }
 
@@ -1338,16 +1391,16 @@ function renderRecreateSwipe() {
     neighborPreview(items[index - 1], "prev") +
     '<div class="recreate-swipe-media">' + media + '</div>' +
     neighborPreview(items[index + 1], "next") + '</div>' +
-    '<div class="recreate-swipe-copy"><span class="rg-swipe-position">'+(index+1)+' / '+items.length+'</span><h3>' + esc(video.title) + '</h3>' + homeTaskStats(video) + '</div></div>' +
+    '<div class="recreate-swipe-copy"><span class="rg-swipe-position">'+(index+1)+' / '+items.length+'</span><h3>' + esc(video.title) + '</h3>' +(video.description?'<p class="rg-swipe-description">'+esc(video.description)+'</p>':'')+'<button type="button" class="rg-swipe-guide" data-action="recreate-swipe-guide" data-id="'+esc(video.id)+'">How to recreate <span aria-hidden="true">›</span></button>'+homeTaskStats(video) + '</div></div>' +
     '<div class="recreate-swipe-footer recreate-reward-footer'+(eligible?'':' rg-swipe-view-only')+'">'+(eligible?'<button class="recreate-swipe-secondary recreate-context-upload" data-action="recreate-swipe-earn" data-id="'+esc(video.id)+'" aria-label="Upload recreation" title="Upload recreation">'+icon(video.media_type==="image"?"image":"video")+'</button>':'')+'<button class="recreate-swipe-primary recreate-earn-cta" data-action="'+(eligible?'recreate-swipe-earn':'recreate-swipe-recreate')+'" data-id="'+esc(video.id)+'" aria-label="'+esc(eligible?cta+" after approval":cta)+'"><strong>'+esc(cta)+'</strong></button></div>';
 
   syncSwipeVideoControls(holder);
   const stage = holder.querySelector(".recreate-swipe-stage");
   if (stage) {
     let startX = 0, startY = 0, swipeActive = false;
-    stage.addEventListener("touchstart", function(event){swipeActive=!event.target.closest(".recreate-video-controls,.recreate-external-video");const t=event.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
+    stage.addEventListener("touchstart", function(event){swipeActive=!event.target.closest(".recreate-video-controls,.recreate-external-video,.rg-swipe-guide");const t=event.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
     stage.addEventListener("touchend", function(event){if(!swipeActive)return;swipeActive=false;const t=event.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}},{passive:true});
-    stage.addEventListener("pointerdown", function(event){if(event.pointerType==="mouse"&&!event.target.closest(".recreate-video-controls,.recreate-external-video"))stage.dataset.dragX=String(event.clientX);});
+    stage.addEventListener("pointerdown", function(event){if(event.pointerType==="mouse"&&!event.target.closest(".recreate-video-controls,.recreate-external-video,.rg-swipe-guide"))stage.dataset.dragX=String(event.clientX);});
     stage.addEventListener("pointerup", function(event){if(event.pointerType!=="mouse"||!stage.dataset.dragX)return;const dx=event.clientX-Number(stage.dataset.dragX);delete stage.dataset.dragX;if(Math.abs(dx)>75){state.recreateSwipeIndex=Math.max(0,Math.min(items.length-1,index+(dx<0?1:-1)));renderRecreateSwipe();}});
   }
 }
@@ -1446,7 +1499,7 @@ function openEditReference(id) {
   modal('<h2>Edit '+(image?'photo':'video')+'</h2><p class="panel-intro">Change post details or future reward. Previously approved earnings remain unchanged.</p>'+
     '<form id="edit-reference-form" class="form-stack" data-id="'+esc(id)+'"><label>Title<input name="title" maxlength="140" required value="'+esc(v.title||"")+'"></label>'+
     '<label>Reward ('+esc(v.currency||"USD")+')<input name="reward_amount" type="number" min="0" step="0.01" required value="'+Number(v.reward_amount||0).toFixed(2)+'"><small>0 = Free</small></label>'+
-    '<label>Description<textarea name="description" rows="2" maxlength="1000">'+esc(v.description||"")+'</textarea></label><label>Instructions<textarea name="instructions" rows="2" maxlength="2000">'+esc(v.instructions||"")+'</textarea></label>'+
+    '<label>Description<textarea name="description" rows="2" maxlength="1000">'+esc(v.description||"")+'</textarea></label>'+recreationNoteFields(v)+
     exclusiveChoice(v.app_exclusive)+'<button class="btn btn-primary btn-full" type="submit">Save changes</button></form>',true,true);
 }
 async function saveEditedReference(form) {
@@ -1457,7 +1510,7 @@ async function saveEditedReference(form) {
   if(!Number.isFinite(reward)||reward<0||Math.abs(reward*100-Math.round(reward*100))>1e-6)throw new Error("Enter a non-negative amount with up to two decimal places.");
   setBusy(form,true,"Saving…");
   try{
-    const updates={title,reward_amount:reward,description:String(d.get("description")||"").trim(),instructions:String(d.get("instructions")||"").trim(),app_exclusive:exclusiveValue(d,reward)};
+    const updates={title,reward_amount:reward,description:String(d.get("description")||"").trim(),...readRecreationNotes(d),app_exclusive:exclusiveValue(d,reward)};
     const result=await supabase.from("reference_videos").update(updates).eq("id",v.id).select("id").single();
     if(result.error||!result.data)throw result.error||new Error("Update was not confirmed.");
     Object.assign(v,updates);closeModal();await loadData();toast("Post updated.","success");
@@ -1465,14 +1518,13 @@ async function saveEditedReference(form) {
 }
 function openImageUploadModal() {
  modal('<h2>Upload photo</h2><form id="image-task-form" class="form-stack simple-upload-form admin-video-form rich-admin-photo-form rg-polished-publish-form">'+
- '<input type="hidden" name="instructions" value="Study the photo, read the description and create an original recreation. Upload your own photo for admin review.">'+
  '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("image")+'</span><strong>Upload your photo</strong><small>JPG, PNG or WebP · up to 10 MB</small></span><span class="rg-upload-change">Change photo</span><input class="rg-visually-hidden-file" name="image_file" type="file" aria-label="Upload your photo" accept="image/*" required></label><div class="upload-selected-preview" hidden></div></section>'+
- '<label>Title<input name="title" maxlength="140" required placeholder="Photo title"></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+
+ '<label>Title<input name="title" maxlength="140" required placeholder="Photo title"></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+recreationNoteFields()+
  '<label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required><small>0 = Free</small></label><details class="rich-publish-advanced"><summary>Optional reported stats</summary>'+reportedTaskFields()+'</details>'+publishStatusChoices()+
  exclusiveChoice()+'<button class="btn btn-primary btn-full" type="submit">Publish photo</button></form>',true,true);
 }
 async function createImageTask(form) {
-  const data = new FormData(form), file = data.get("image_file");
+  const data = new FormData(form), file = data.get("image_file");const guideNotes=readRecreationNotes(data);
   if (!(file instanceof File) || file.size<1 || !["image/png","image/jpeg","image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPG or WebP image.");
   if (file.size > 10 * 1024 * 1024) throw new Error("Image must be 10 MB or smaller.");
   const reward = Number(data.get("reward_amount"));
@@ -1487,18 +1539,18 @@ async function createImageTask(form) {
     if(uploaded.error) throw uploaded.error;
     const thumbPath=id+"/"+crypto.randomUUID()+"."+ext;
     const thumbUpload=await supabase.storage.from("thumbnails").upload(thumbPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
-    const inserted=await supabase.from("reference_videos").insert({id,title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),instructions:String(data.get("instructions")||"").trim(),reward_amount:reward,currency:"USD",app_exclusive:appExclusive,status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath,...reportedStats}).select("*").single();
+    const inserted=await supabase.from("reference_videos").insert({id,title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),...guideNotes,reward_amount:reward,currency:"USD",app_exclusive:appExclusive,status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath,...reportedStats}).select("*").single();
     if(inserted.error){const check=await supabase.from("reference_videos").select("id").eq("id",id).maybeSingle();if(!check.error&&!check.data){await supabase.storage.from("reference-videos").remove([path]);if(!thumbUpload.error)await supabase.storage.from("thumbnails").remove([thumbPath]);}if(check.error||!check.data)throw inserted.error;}
     closeModal(); await refreshAfterUpload(); showUploadSuccess({file,mediaType:"image",id,message:data.get("status")==="draft"?"Photo draft saved":"Photo published"});
   } finally { setBusy(form,false); }
 }
 async function openUploadModal() {
  modal('<h2>Upload video</h2><form id="video-form" class="form-stack simple-upload-form admin-video-form rg-polished-publish-form">'+
- '<input type="hidden" name="media_type" value="video"><input type="hidden" name="instructions" value="Watch the video, read the description and create your own original version. Upload your recreation for admin review.">'+
+ '<input type="hidden" name="media_type" value="video">'+
  '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("video")+'</span><strong>Upload your video</strong><small>MP4, WebM or MOV · up to 1 GB</small></span><span class="rg-upload-change">Change video</span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your video" accept="video/*"></label><div class="upload-selected-preview" hidden></div></section>'+
  '<div class="rg-thumbnail-zone"><label class="rg-thumbnail-upload"><span class="rg-thumb-upload-label"><span>'+icon("image")+'</span><strong>Upload your thumbnail</strong><small>Optional</small></span><span class="admin-auto-thumbnail" hidden><img alt="Thumbnail preview"></span><input class="rg-visually-hidden-file" name="thumbnail_file" type="file" aria-label="Upload your thumbnail" accept="image/*"></label><button type="button" class="rg-clear-thumbnail" data-action="clear-thumbnail" aria-label="Remove custom thumbnail" hidden>×</button></div>'+
  '<details class="admin-video-link rich-publish-advanced"><summary>Use an online video link instead</summary><label>Video URL<input name="external_video_url" type="url" placeholder="YouTube or supported link"></label><small>Upload a file or enter a link, not both.</small></details>'+
- '<label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+
+ '<label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+recreationNoteFields()+
  '<label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required><small>0 = Free</small></label>'+
  '<details class="rich-publish-advanced"><summary>Optional reported stats</summary>'+reportedTaskFields()+'</details>'+publishStatusChoices()+
  '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>'+
@@ -1731,7 +1783,7 @@ async function loadData(){
 async function acceptSession(session) {
   if (!session) {
     clearSubmissionPreview();
-    feedLoadSequence++;state.pageLoads={};state.profileLoadStatus="idle";state.feedStatus="idle";state.pendingDetailRoute="";state.partnerCreators=[];state.partnerMedia={};state.partnersReady=false;state.walletReturnPage="videos";signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.usdWalletReady=false;state.loading=false;
+    feedLoadSequence++;state.pageLoads={};state.profileLoadStatus="idle";state.feedStatus="idle";state.pendingDetailRoute="";state.partnerCreators=[];state.partnerMedia={};state.partnersReady=false;state.walletReturnPage="videos";signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.guideHelpDraft=null;state.usdWalletReady=false;state.loading=false;
     state.session = null;
     state.user = null;
     state.profile = null;
@@ -1991,7 +2043,7 @@ async function createVideo(form) {
     const inserted = await supabase.from("reference_videos").insert({
       title: String(data.get("title") || "").trim(),
       description: String(data.get("description") || "").trim(),
-      instructions: String(data.get("instructions") || "").trim(),
+      ...readRecreationNotes(data),
       reward_amount: reward,
       currency: "USD",
       app_exclusive:appExclusive,
@@ -2255,7 +2307,7 @@ async function dispatchForm(form, event) {
       const m=await supabase.from("inbox_messages").insert({thread_id:threadId,sender_id:state.user.id,body:body});
       if(m.error)throw m.error;
       await supabase.from("inbox_threads").update({updated_at:new Date().toISOString()}).eq("id",threadId);
-      state.activeThreadId=threadId;await loadData();state.page="inbox";render();return;
+      state.guideHelpDraft=null;state.activeThreadId=threadId;await loadData();state.page="inbox";render();return;
     }
     if (form.id === "notification-form") {
       if(!state.isAdmin)throw new Error("Admin access required.");
@@ -2293,6 +2345,8 @@ async function downloadAdminMedia(button,kind){
 }
 async function dispatchAction(button) {
   const action = button.dataset.action;
+  if(action==="toggle-recreation-translation"){toggleRecreationTranslation(button);return;}
+  if(action==="recreation-guide-support"){openRecreationGuideSupport(button.dataset.id,button.dataset.language);return;}
   if (action === "toggle-saved-video") {
     if(!state.savedReady||!state.user){toast("Saving is not connected yet.","info");return;}
     const id=button.dataset.id;
@@ -2478,10 +2532,10 @@ async function dispatchAction(button) {
     else if(action==="recreate-swipe-prev") state.recreateSwipeIndex=Math.max(0,(state.recreateSwipeIndex||0)-1);
     else state.recreateSwipeIndex=Math.max(0,Math.min(total-1,Number(button.dataset.index)||0));
     renderRecreateSwipe();
-  } else if (action === "recreate-swipe-recreate" || action === "recreate-swipe-earn") {
+  } else if (action === "recreate-swipe-recreate" || action === "recreate-swipe-earn" || action==="recreate-swipe-guide") {
     const id=button.dataset.id;
     closeModal();
-    await openVideoModal(id,action==="recreate-swipe-earn");
+    await openVideoModal(id,false);if(action==="recreate-swipe-guide"){const guide=root.querySelector(".rg-bilingual-guide");if(guide)guide.open=true;}
   } else if (action === "browse-recreate") {
     closeModal(); state.page = "videos"; state.feedMedia = "video"; state.feedFilter = "reward"; render();
   } else if (action === "open-own-upload" || action === "open-own-video-upload") {
@@ -2658,7 +2712,7 @@ if(event.target.matches('#profile-form [name="avatar_file"],#profile-form [name=
     handleSubmissionFileInput(event.target);
   }
 });
-root.addEventListener("input", function (event) {if(event.target.matches('[data-role="member-search"]')){state.memberSearch=event.target.value;const list=root.querySelector("#rg-admin-members");if(list)list.innerHTML=renderMemberCards();return;}
+root.addEventListener("input", function (event) {if(event.target.matches('#inbox-reply-form textarea[name="body"]')&&state.guideHelpDraft!==null){state.guideHelpDraft=event.target.value;}if(event.target.matches('[data-role="member-search"]')){state.memberSearch=event.target.value;const list=root.querySelector("#rg-admin-members");if(list)list.innerHTML=renderMemberCards();return;}
   if(event.target.matches('[data-role="highlight-search"]')){const term=event.target.value.trim().toLowerCase();root.querySelectorAll(".rg-creator-choice").forEach(c=>{c.hidden=!(c.dataset.search||"").includes(term)});return;}
   if (event.target.id !== "video-search") return;
   state.search = event.target.value;

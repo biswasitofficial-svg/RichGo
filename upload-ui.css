@@ -430,3 +430,26 @@
 .rg-network-image-grid{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.3fr);gap:12px}.rg-network-picker{min-width:0;display:grid;gap:7px}.rg-network-picker small{color:#aaa;font-weight:400;font-size:11px}.rg-network-preview{min-height:90px;border-radius:13px;background:#242424;border:1px solid #383838;overflow:hidden;display:grid;place-items:center}.rg-network-preview.avatar{aspect-ratio:1;max-height:120px}.rg-network-preview.cover{aspect-ratio:16/9}.rg-network-preview img{width:100%;height:100%;object-fit:cover}.rg-network-preview span{display:grid;place-items:center;color:#888}.rg-network-picker input[type=file]{width:100%;max-width:100%;min-width:0;font-size:11px}.rg-podium-card.has-network-cover{position:relative;overflow:hidden;isolation:isolate}.rg-network-card-cover{position:absolute;inset:0 0 auto;width:100%;height:44%;object-fit:cover;opacity:.43;z-index:-1;mask-image:linear-gradient(#000 55%,transparent)}
 .rg-network-public-card{padding:0 0 10px;overflow:hidden;border-radius:17px;background:#181818}.rg-network-profile-cover{width:100%;height:clamp(110px,36vw,230px);object-fit:cover;display:block}.rg-network-public-card .public-creator-hero{padding:16px}.rg-network-public-card .public-creator-stats{padding:0 12px}.rg-network-public-card .public-creator-avatar img{width:100%;height:100%;object-fit:cover}
 .rg-skeleton-leaderboard,.rg-skeleton-inbox,.rg-skeleton-profile,.rg-skeleton-overview,.rg-skeleton-notifications,.rg-skeleton-members,.rg-skeleton-submissions,.rg-skeleton-withdrawals,.rg-skeleton-earnings{padding-inline:12px}.rg-skeleton-videos .rg-loading-caption{padding-inline:12px}
+
+/* RichGo v45 — compact bilingual task guide, inside the existing media-detail scroll area. */
+#app .rg-bilingual-guide{border-top:1px solid #292929!important;border-bottom:1px solid #292929!important;border-radius:0!important;margin:10px 0 6px!important}
+#app .rg-bilingual-guide summary{padding:13px 0;font-size:14px;font-weight:700}
+#app .rg-bilingual-guide .rg-how-to-body{padding:0 0 12px}
+#app .rg-guide-language[hidden]{display:none!important}
+#app .rg-guide-lead{color:#e0e0e4;font-size:13px;line-height:1.65;margin:0 0 13px!important}
+#app .rg-guide-steps{display:grid;gap:12px;list-style:none;padding:0!important;margin:0 0 15px!important}
+#app .rg-guide-steps>li{display:flex;align-items:flex-start;gap:10px;min-width:0}
+#app .rg-guide-step-number{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#302025;color:#ff8da5;font-size:12px;font-weight:800;line-height:1}
+#app .rg-guide-steps>li>div{min-width:0;flex:1}
+#app .rg-guide-steps strong,#app .rg-guide-note>strong,#app .rg-guide-reward>strong,#app .rg-guide-help>strong{display:block;color:#f1f1f3;font-weight:680;font-size:13px;line-height:1.5}
+#app .rg-guide-steps p,#app .rg-guide-note p,#app .rg-guide-reward p,#app .rg-guide-help p{color:#bcbcc2;font-size:13px;line-height:1.6;margin:4px 0 0}
+#app .rg-guide-note,#app .rg-guide-reward,#app .rg-guide-help{margin-top:10px;padding:12px;border:1px solid #2c2c2c;border-radius:11px;background:#1b1b1b}
+#app .rg-guide-reward{background:#211a1c;border-color:#39272e}
+#app .rg-guide-reward>strong{color:#ff9aac}
+#app .rg-guide-support{display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:8px 12px;background:#292929;border:1px solid #414141;border-radius:8px;color:#f4f4f4;font-size:12px;font-weight:650;min-height:36px}
+#app .rg-guide-support svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor}
+#app .rg-guide-translate-row{display:flex;justify-content:flex-end;margin-top:11px}
+#app .rg-guide-translate{min-height:40px;line-height:1.4;border:0;background:transparent;color:#ff9aac;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:8px 4px;cursor:pointer}
+#app .rg-guide-translate:focus-visible,#app .rg-guide-support:focus-visible,#app .rg-swipe-guide:focus-visible{outline:2px solid #ff7897;outline-offset:3px}
+#app .rg-swipe-description{font-size:12px;line-height:1.4;color:#c5c5c8;margin:3px 0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#app .rg-swipe-guide{background:transparent;border:0;color:#ff9aac;font-weight:700;font-size:12px;text-align:left;min-height:30px;padding:2px 0}
