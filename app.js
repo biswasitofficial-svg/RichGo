@@ -32,6 +32,7 @@ const state = {
   detailVideoId: "",
   detailReturnPage: "videos",
   guideHelpDraft: null,
+  originalReviewFilter: "pending_review",
   authMode: "signin",
   authEmail: "",
   authNotice: "",
@@ -95,7 +96,7 @@ function pushAppRoute(route) {
 }
 function restoreAppRoute(route) {
   if(!route||typeof route!=="object")return;
-  const allowed=["videos","leaderboard","inbox","profile","wallet","notifications","settings","overview","submissions","withdrawals","public-creator","creator-studio","create","members","earnings"];
+  const allowed=["videos","leaderboard","inbox","profile","wallet","notifications","settings","overview","submissions","withdrawals","public-creator","creator-studio","create","members","earnings","original-reviews"];
   if(allowed.includes(route.page))state.page=state.isAdmin&&route.page==="overview"?"profile":route.page;
   state.profileTab=route.profileTab||state.profileTab;
   state.publicCreatorId=route.publicCreatorId||"";
@@ -187,6 +188,7 @@ const setBusy = function (form, busy, label) {
 const icon = function (name) {
   const outline = {
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    camera: '<path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
     play: '<path d="m8 5 11 7-11 7z"/>',
     video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
@@ -379,14 +381,14 @@ function pageHeading(title, subtitle, action) {
   return '<div class="page-heading"><div><h1>' + title + '</h1></div>' + (action || '') + '</div>';
 }
 function shellMarkup() {
-  if(state.page==="wallet")return '<div class="app-frame rg-wallet-frame"><main class="rg-wallet-main">'+renderWalletPage()+'</main><div id="modal-root"></div><div class="toast-region"></div></div>';
-  if(state.page==="public-creator")return '<div class="app-frame rg-public-frame"><main class="main-container">'+renderPublicCreatorPage()+'</main><div id="modal-root"></div><div class="toast-region"></div></div>';
+  if(state.page==="wallet")return '<div class="app-frame rg-wallet-frame'+(state.isAdmin?' rg-admin-frame':'')+'"><main class="rg-wallet-main">'+renderWalletPage()+'</main><div id="modal-root"></div><div class="toast-region"></div></div>';
+  if(state.page==="public-creator")return '<div class="app-frame rg-public-frame'+(state.isAdmin?' rg-admin-frame':'')+'"><main class="main-container">'+renderPublicCreatorPage()+'</main><div id="modal-root"></div><div class="toast-region"></div></div>';
   const nav = navItem("videos", "Home", "house") +
     navItem("leaderboard", "Discover", "crown") +
     '<button class="nav-item nav-plus-item" data-action="open-create-menu" aria-label="Create" title="Create">' + dockIcon("plus") + '</button>' +
     navItem("inbox", "Chat", "chat") + navItem("profile",state.isAdmin?"Dashboard":"Profile","profile");
   const desktopNav = nav;
-  return '<div class="app-frame '+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':state.page==="profile"?'rich-profile-frame':state.page==="leaderboard"?'rich-rewards-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
+  return '<div class="app-frame '+(state.isAdmin?'rg-admin-frame ':'')+(state.page==="inbox"?'inbox-app-frame':state.page==="videos"?'rich-home-frame':state.page==="profile"?'rich-profile-frame':state.page==="leaderboard"?'rich-rewards-frame':'')+'"><header class="topbar"><div class="topbar-inner">' +
     (state.page==="profile"&&state.isAdmin?'<strong class="rg-admin-top-title">Dashboard</strong><div class="topbar-actions"><button class="header-icon-btn" data-action="open-profile-settings" aria-label="Settings">'+icon("settings")+'</button></div>':state.page === "profile" ? '<button type="button" class="rich-profile-wallet-pill" data-action="navigate" data-page="wallet" aria-label="Open wallet">'+icon("wallet")+(state.preferences.showWalletBalance?'<strong>'+(state.usdWalletReady?esc(money(myWalletBalance(),state.walletCurrency||"USD")):pendingBalanceMarkup())+'</strong>':'')+'</button><div class="topbar-actions rich-profile-actions"><button class="header-icon-btn" data-action="open-profile-settings" aria-label="Profile settings">'+icon("settings")+'</button></div>' : state.page === "inbox" ? '<div class="rich-chat-heading"><span class="rich-chat-heading-mark">'+dockIcon("chat")+'</span><strong>'+ (state.isAdmin ? "Chats" : "RichGo Support") + '</strong></div>' : ('<a class="brand" href="#" data-action="navigate" data-page="' + (state.isAdmin ? "profile" : "videos") + '"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span></a>' +
     '<div class="topbar-actions">' + (state.preferences.showWalletBalance ? '<button type="button" class="header-total-earned" data-action="navigate" data-page="wallet" aria-label="Open wallet"><strong>' + (state.usdWalletReady?money(sum(state.earnings, function(item){return ["available","paid"].includes(item.status) && (item.currency || "USD") === (state.walletCurrency || "USD");}), state.walletCurrency || "USD"):pendingBalanceMarkup()) + '</strong></button>' : '') + (state.page !== "videos" ? '<button class="header-icon-btn header-wallet-btn" data-action="navigate" data-page="wallet" aria-label="Wallet" title="Wallet">' + icon("wallet") + '</button>' : '') + (state.page === "leaderboard" ? '' : (state.page !== "inbox" && state.page !== "profile" ? '<button class="header-icon-btn header-search-btn" data-action="focus-search" aria-label="Search videos" title="Search">' + icon("search") + '</button>' : '') + '<button class="header-icon-btn header-notification-btn" data-action="navigate" data-page="notifications" aria-label="Notifications" title="Notifications">' + icon("bell") + '</button>') + (state.page === "profile" ? '<button class="header-icon-btn profile-settings-btn" data-action="open-profile-settings" aria-label="Open profile settings" title="Profile settings">' + icon("settings") + '</button>' : '') + '</div>')) +
     '</div></header><main class="main-container"><div id="page-content">' + renderPageContent() + '</div></main>' +
@@ -402,7 +404,7 @@ function emptyState(title, description, action, glyph="video") {
 }
 function paidTaskCTA(label="Explore paid tasks"){return '<button type="button" class="btn btn-primary rg-empty-cta" data-action="explore-paid-tasks">'+esc(label)+'</button>';}
 function rewardOpportunity(media){
- const items=(state.videos||[]).filter(v=>v.status==="published"&&hasPositiveReward(v)&&(!media||(v.media_type||"video")===media)&&!getVideoSubmission(v.id));
+ const items=(state.videos||[]).filter(v=>v.status==="published"&&v.created_by!==state.user?.id&&hasPositiveReward(v)&&(!media||(v.media_type||"video")===media)&&!getVideoSubmission(v.id));
  const preferred=items.filter(v=>(v.currency||"USD")===(state.walletCurrency||"USD"));
  const top=(preferred.length?preferred:items).slice().sort((a,b)=>Number(b.reward_amount)-Number(a.reward_amount))[0];
  if(top)return "Try a "+money(top.reward_amount,top.currency||"USD")+" "+(top.media_type==="image"?"photo":"video")+" task today. Earn after admin approval and claim your reward.";
@@ -432,7 +434,7 @@ document.addEventListener("error",function(event){
 },true);
 function statusBadge(status) {
   const safe = String(status || "pending").toLowerCase();
-  return '<span class="status-badge status-' + esc(safe) + '">' + esc(safe.replace(/_/g, " ")) + '</span>';
+  return '<span class="status-badge status-' + esc(safe) + '">' + esc(safe==="pending_review"?"Pending review":safe.replace(/_/g, " ")) + '</span>';
 }
 function getVideoSubmission(videoId) {
   return state.submissions.find(function (item) { return item.video_id === videoId && item.user_id === state.user.id; });
@@ -478,8 +480,8 @@ function homeFeedCard(video) {
   const reward = hasPositiveReward(video);
   const title = esc(video.title || (isImage ? "Photo task" : "Video task"));
   const published = esc(dateText(video.created_at));
-  const isOpen = reward && video.status === "published" && !submitted && !state.isAdmin && groupStatus("submissions")==="ready";
-  const action = state.isAdmin ? (video.storage_path?"Download":"Preview") : (submitted ? "View status" : (groupStatus("submissions")==="ready"?"Recreate":"View"));
+  const own=video.created_by===state.user?.id;const isOpen = reward && video.status === "published" && !submitted && !state.isAdmin && !own && groupStatus("submissions")==="ready";
+  const action = state.isAdmin ? (video.storage_path?"Download":"Preview") : (submitted ? "View status" : (groupStatus("submissions")==="ready"&&!own?"Recreate":"View"));
   const actionType = state.isAdmin&&video.storage_path?"admin-download-media":isOpen?"recreate-swipe-earn":"open-video";
   const price = reward ? esc(money(video.reward_amount, video.currency || "USD")) : "Free";
   const status = state.isAdmin ? statusBadge(video.status) : (submitted ? statusBadge(submitted.status) : "");
@@ -513,7 +515,7 @@ function renderForYouFeed(items) {
   return '<div class="for-you-feed">' + sections.join("") + '</div>';
 }
 function renderFeedLoading(){return pageSkeleton("videos");}
-const pageLoadNames={videos:"Feed",wallet:"Wallet",leaderboard:"Rewards",profile:"Profile",inbox:"Messages",notifications:"Notifications",overview:"Dashboard",members:"Members",submissions:"Submissions",withdrawals:"Withdrawals",earnings:"Earnings",create:"Creator Studio","creator-studio":"Creator Studio","public-creator":"Creator profile",detail:"Post",account:"Account"};
+const pageLoadNames={videos:"Feed",wallet:"Wallet",leaderboard:"Rewards",profile:"Profile",inbox:"Messages",notifications:"Notifications",overview:"Dashboard",members:"Members",submissions:"Submissions",withdrawals:"Withdrawals",earnings:"Earnings","original-reviews":"Member uploads",create:"Creator Studio","creator-studio":"Creator Studio","public-creator":"Creator profile",detail:"Post",account:"Account"};
 function skLine(size="long"){return '<span class="rg-sk-line rg-sk-'+size+'"></span>';}
 function skRow(){return '<div class="rg-sk-row"><span class="rg-sk-avatar"></span><div>'+skLine()+skLine("short")+'</div><span class="rg-sk-pill"></span></div>';}
 function skMedia(){return '<article class="rg-sk-card"><div class="rg-sk-media"></div><div class="rg-sk-card-copy">'+skLine()+skLine("medium")+'<div class="rg-sk-foot">'+skLine("short")+'<span class="rg-sk-pill"></span></div></div></article>';}
@@ -531,7 +533,7 @@ function pageSkeleton(page){
 function pageLoadError(page){const label=pageLoadNames[page]||"Page";return '<section class="rg-load-error" role="alert"><span class="rg-load-error-symbol" aria-hidden="true">!</span><h2>Could not load '+esc(label.toLowerCase())+'</h2><p>Check your connection and try again.</p><button type="button" class="btn btn-primary" data-action="'+(page==="account"?"retry-account":"refresh")+'">Try again</button></section>';}
 function pageDependencies(page){
  if(page==="profile"&&state.isAdmin)page="overview";
- const deps={wallet:["wallet"],leaderboard:["ranking","social"],"public-creator":["ranking","social"],inbox:state.isAdmin?["inbox","members","bonus"]:["inbox"],notifications:state.isAdmin?["notifications","members"]:["notifications"],profile:["feed","submissions","wallet","profile","social","ranking"],overview:state.isAdmin?["feed","members","submissions","wallet","bonus"]:["feed","submissions","wallet"],members:["members","wallet","ranking","targets"],submissions:["submissions","feed","wallet"],withdrawals:["wallet","members"],earnings:["wallet","members"],create:["feed","submissions"],"creator-studio":["feed","submissions"],detail:["feed","media","submissions"]};
+ const deps={wallet:["wallet"],leaderboard:["ranking","social"],"public-creator":["ranking","social"],inbox:state.isAdmin?["inbox","members","bonus"]:["inbox"],notifications:state.isAdmin?["notifications","members"]:["notifications"],profile:["feed","submissions","wallet","profile","social","ranking"],overview:state.isAdmin?["feed","members","submissions","wallet","bonus"]:["feed","submissions","wallet"],members:["members","wallet","ranking","targets"],"original-reviews":["feed","members","media"],submissions:["submissions","feed","wallet"],withdrawals:["wallet","members"],earnings:["wallet","members"],create:["feed","submissions"],"creator-studio":["feed","submissions"],detail:["feed","media","submissions"]};
  return deps[page]||[];
 }
 function groupStatus(key){return state.pageLoads[key]||"idle";}
@@ -544,11 +546,11 @@ function renderVideoGrid() {
  if(state.feedStatus==="error")return pageLoadError("videos");
  const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
-    return (state.isAdmin || video.status === "published") && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
+    return (video.status === "published" || (state.isAdmin && !["pending_review","rejected"].includes(video.status))) && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.filter(hasPositiveReward).sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
-  if (state.feedFilter === "submitted") items = items.filter(function(video){return hasPositiveReward(video) && !getVideoSubmission(video.id);});
+  if (state.feedFilter === "submitted") items = items.filter(function(video){return hasPositiveReward(video) && video.created_by!==state.user?.id && !getVideoSubmission(video.id);});
   if (!items.length) return emptyState(query?"Try another search":state.isAdmin?"Publish your next post":"Find your next creative opportunity",query?"Try another search term or clear your filters.":state.isAdmin?"Upload a video or photo and set its reward.":rewardOpportunity(state.feedMedia==="all"?null:state.feedMedia),query?'<button class="btn btn-soft" data-action="clear-home-search">Clear search</button>':state.isAdmin?'<button class="btn btn-primary" data-action="open-create-menu">Upload media</button>':paidTaskCTA("Explore rewards"),state.feedMedia==="image"?"image":"video");
   if (state.feedMedia === "all" && state.feedFilter === "all") return renderForYouFeed(items);
   return '<div class="rich-filtered-feed ' + (state.feedMedia === 'image' ? 'rich-filtered-photos' : '') + '">' + items.map(homeFeedCard).join("") + '</div>';
@@ -557,6 +559,38 @@ function adminStat(label,value,detail,glyph,page,filter=""){return '<button type
 function adminActionGlyph(name){const paths={Download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',Edit:'<path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>',Archive:'<path d="M4 4h16v4H4zM6 8v12h12V8M9 12h6"/>',Delete:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';}
 function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"),kind=state.adminPublishedTab||"video",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=kind==="image"?photos:videos;return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-admin-published-tabs"><button data-action="admin-published-tab" data-kind="video" class="'+(kind==="video"?"active":"")+'">Videos · '+videos.length+'</button><button data-action="admin-published-tab" data-kind="image" class="'+(kind==="image"?"active":"")+'">Photos · '+photos.length+'</button></div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row"><button class="rg-admin-post-thumb" data-action="open-video" data-id="'+esc(v.id)+'">'+referenceProfileThumb(v)+'</button><div class="rg-admin-post-info"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions">'+(v.storage_path?'<button type="button" data-action="admin-download-media" data-id="'+esc(v.id)+'" class="rg-admin-download" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button>':'')+'<button type="button" data-action="edit-reference" data-id="'+esc(v.id)+'"  aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button><button type="button" data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published" aria-label="Archive" title="Archive">'+adminActionGlyph("Archive")+'</button><button type="button" data-action="admin-delete-post" data-id="'+esc(v.id)+'"  aria-label="Delete" title="Delete">'+adminActionGlyph("Delete")+'</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
 async function adminDeletePost(button){if(!state.isAdmin)return;const v=state.videos.find(v=>v.id===button.dataset.id);if(!v)return;if(v.source_submission_id||state.submissions.some(s=>s.video_id===v.id)){toast("This post has recreation history. Archive instead.","info");return;}if(!confirm("Permanently remove this unused post?"))return;button.disabled=true;try{const r=await supabase.from("reference_videos").delete().eq("id",v.id).select("id").single();if(r.error||!r.data)throw r.error||new Error("Deletion not confirmed.");await loadData();toast("Post removed from catalog.","success");}catch(e){toast(e.message||"Archive instead.","error");button.disabled=false;}}
+function originalReviewRows(){
+ return state.videos.filter(v=>v.source_submission_id==null&&(v.status==="pending_review"||v.original_reviewed_at));
+}
+function renderOriginalReviewsPage(){
+ const filter=state.originalReviewFilter||"pending_review",all=originalReviewRows(),counts={pending_review:all.filter(v=>v.status==="pending_review").length,published:all.filter(v=>["published","archived"].includes(v.status)&&v.original_reviewed_at).length,rejected:all.filter(v=>v.status==="rejected").length};
+ const rows=all.filter(v=>filter==="published"?["published","archived"].includes(v.status)&&v.original_reviewed_at:v.status===filter).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const tabs=[["pending_review","Pending"],["published","Approved"],["rejected","Rejected"]].map(([key,label])=>'<button type="button" data-action="original-review-filter" data-filter="'+key+'" class="'+(filter===key?"active":"")+'" aria-pressed="'+(filter===key)+'">'+label+' <span>'+counts[key]+'</span></button>').join("");
+ const list=rows.map(v=>{const creator=state.profiles.find(p=>p.id===v.created_by),pending=v.status==="pending_review";return '<article class="rg-original-review-row"><button class="rg-original-review-thumb" data-action="'+(pending?"review-original":"open-video")+'" data-id="'+esc(v.id)+'" aria-label="Preview '+esc(v.title)+'">'+referenceProfileThumb(v)+'</button><div class="rg-original-review-copy"><strong>'+esc(v.title||"Creator upload")+'</strong><span>'+esc(creator?.full_name||"Creator")+' · '+(v.media_type==="image"?"Photo":"Video")+'</span>'+statusBadge(v.status)+(v.original_review_note?'<small>'+esc(v.original_review_note)+'</small>':'')+'</div><div class="rg-original-review-actions">'+(pending?'<button class="btn btn-primary btn-small" data-action="review-original" data-id="'+esc(v.id)+'">Review</button>':v.status==="rejected"?'':'<strong>'+money(v.reward_amount,"USD")+'</strong><button class="btn btn-soft btn-small" data-action="edit-reference" data-id="'+esc(v.id)+'">Edit reward</button>')+'</div></article>';}).join("");
+ return pageHeading("Member uploads","")+'<section class="section-block rg-original-review-page"><p class="rg-review-intro">Review creator uploads before they appear in the feed. Only administrators set the recreation reward.</p><div class="rg-original-review-tabs">'+tabs+'</div>'+(list?'<div class="rg-original-review-list">'+list+'</div>':emptyState("No "+(filter==="pending_review"?"pending uploads":filter==="published"?"approved uploads":"rejected uploads"),"New creator uploads will appear here.","","list"))+'</section>';
+}
+async function openOriginalReview(id){
+ if(!state.isAdmin)return;const v=state.videos.find(x=>x.id===id&&x.status==="pending_review");if(!v)return;
+ const uid=state.user?.id;let url=state.videoUrls[id]||"";
+ if(!url){try{url=await signedUrl("reference-videos",v.storage_path);}catch{}}
+ if(!state.isAdmin||state.user?.id!==uid)return;
+ if(!url){toast("Could not load the original media. Try again before reviewing.","error");return;}
+ const creator=state.profiles.find(p=>p.id===v.created_by),media=playerMarkup(v,url,true);
+ modal('<section class="rg-original-review-modal"><h2>Review '+(v.media_type==="image"?"photo":"video")+'</h2><p class="rg-original-byline">'+esc(creator?.full_name||"Creator")+' · '+esc(dateText(v.created_at))+'</p><div class="modal-player">'+media+'</div><h3>'+esc(v.title)+'</h3>'+(v.description?'<p>'+esc(v.description)+'</p>':'')+'<form id="original-review-form" class="form-stack" data-id="'+esc(v.id)+'"><label>Recreation reward (USD)<input name="reward_amount" type="number" min="0" max="1000" step="0.01" inputmode="decimal" value="0" required><small>0 = Free. For eligible paid tasks, a separate 20% creator commission is added when another creator claims their reward.</small></label><label>Review note (optional)<textarea name="review_note" rows="2" maxlength="2000" placeholder="Add feedback"></textarea></label><button type="submit" class="btn btn-primary btn-full" name="decision" value="published">Approve &amp; publish</button><button type="submit" class="btn btn-soft btn-full rg-original-reject" name="decision" value="rejected">Reject</button></form></section>',true,true);
+}
+async function reviewOriginal(form,submitter){
+ if(!state.isAdmin)throw new Error("Admin access required.");
+ const v=state.videos.find(x=>x.id===form.dataset.id&&x.status==="pending_review");if(!v)throw new Error("Original upload is no longer awaiting review.");
+ const d=new FormData(form),decision=submitter?.value||"published",amount=decision==="published"?Number(d.get("reward_amount")):0,note=String(d.get("review_note")||"").trim();
+ if(!["published","rejected"].includes(decision)||!Number.isFinite(amount)||amount<0||amount>1000||Math.abs(amount*100-Math.round(amount*100))>1e-6)throw new Error("Enter a reward between $0 and $1,000 with up to two decimals.");
+ if(decision==="rejected"&&!confirm("Reject this upload? It will not appear in the feed."))return;
+ if(form.dataset.busy==="1")return;form.dataset.busy="1";setBusy(form,true,"Saving…");form.querySelectorAll("button[type=submit]").forEach(x=>x.disabled=true);
+ try{
+  const r=await supabase.rpc("richgo_review_original",{p_video_id:v.id,p_decision:decision,p_reward:amount,p_note:note});if(r.error||!r.data)throw r.error||new Error("Review was not confirmed.");
+  const saved=Array.isArray(r.data)?r.data[0]:r.data;if(saved?.status!==decision)throw new Error("Review status was not confirmed.");
+  Object.assign(v,saved);closeModal();await loadData();state.page="original-reviews";render();toast(decision==="published"?"Upload approved and published.":"Upload rejected.","success");
+ }finally{delete form.dataset.busy;setBusy(form,false);form.querySelectorAll("button[type=submit]").forEach(x=>x.disabled=false);}
+}
 function renderOverview() {
   if (state.isAdmin) {
     const pending = state.submissions.filter(function (item) { return item.status === "pending"; }).length;
@@ -569,6 +603,7 @@ function renderOverview() {
     return '<section class="rg-admin-dashboard"><div class="rg-admin-dashboard-heading"><h1>Dashboard</h1><button class="btn btn-soft btn-small" data-action="edit-account">Edit profile</button><button class="btn btn-soft btn-small" data-action="toggle-admin-view">User preview</button></div>'+
       '<section class="stats-grid">' +
         adminStat("Members",String(members),"Manage creators","users","members")+
+ adminStat("Member uploads",String(state.videos.filter(v=>v.status==="pending_review").length),"Review originals","image","original-reviews")+
  adminStat("Published videos",String(state.videos.filter(v=>v.status==="published"&&(v.media_type||"video")==="video").length),"Manage videos","video","published","video")+
  adminStat("Published photos",String(state.videos.filter(v=>v.status==="published"&&v.media_type==="image").length),"Manage photos","image","published","image")+
  adminStat("Video recreations",String(videos),"Review videos","video","submissions","video")+
@@ -593,7 +628,7 @@ function renderOverview() {
       statCard("Awaiting review", String(pending), "In the review queue", "list") +
       statCard("Approved tasks", String(completed), "Successfully completed", "grid") +
     '</section><section class="section-block"><div class="section-heading"><div><h2>Latest reference tasks</h2><p>Fresh opportunities to create and earn.</p></div><button class="text-button" data-action="navigate" data-page="videos">View all tasks →</button></div>' +
-      (state.videos.length ? '<div class="video-grid compact-grid">' + state.videos.slice(0, 3).map(videoCard).join("") + '</div>' : emptyState("Find your next reward", rewardOpportunity(),paidTaskCTA())) +
+      (state.videos.some(v=>v.status==="published") ? '<div class="video-grid compact-grid">' + state.videos.filter(v=>v.status==="published").slice(0, 3).map(videoCard).join("") + '</div>' : emptyState("Find your next reward", rewardOpportunity(),paidTaskCTA())) +
     '</section>';
 }
 function renderVideosPage() {
@@ -613,7 +648,7 @@ function renderVideosPage() {
 }
 function renderCreatePage() {
   if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
-  const items = state.videos.filter(function (video) { return video.status === "published" && hasPositiveReward(video) && !getVideoSubmission(video.id); });
+  const items = state.videos.filter(function (video) { return video.status === "published" && video.created_by!==state.user?.id && hasPositiveReward(video) && !getVideoSubmission(video.id); });
   return '<section class="create-page-head"><span class="eyebrow">CREATE STUDIO</span><h1>Ready to recreate?</h1><p>Choose a reference below, then record with your camera or upload your video.</p></section>' +
     (items.length ? '<div class="create-task-list">' + items.map(function(video){ return '<article class="create-task-row">' + videoCard(video) + '<button class="btn btn-primary btn-full" data-action="open-video" data-id="' + esc(video.id) + '">Create this video</button></article>'; }).join('') + '</div>' : emptyState("Keep creating", "Check back for paid tasks, or share your original media meanwhile.", '<button class="btn btn-soft" data-action="navigate" data-page="videos">Explore feed</button>'));
 }
@@ -807,10 +842,10 @@ function bookmarkButton(video, extra) {
 function renderProfilePage() {
   const ownSubmissions=ownRows(state.submissions,"user_id");
   const approved=ownSubmissions.filter(function(item){return item.status==="approved";});
-  const ownPosts=ownRows(state.videos,"created_by").filter(item=>item.status==="published");
+  const ownPosts=ownRows(state.videos,"created_by").filter(item=>["published","pending_review","rejected"].includes(item.status));
   const rank=myRank();
   const recreated=state.profileCounts.recreated??ownSubmissions.length;
-  const created=state.profileCounts.created??ownPosts.length;
+  const created=state.profileCounts.created??ownPosts.filter(item=>item.status==="published").length;
   const approvedCount=state.profileCounts.approved??approved.length;
   const points=approvedCount*100;
   const tab=["videos","recent","stories","created","saved"].includes(state.profileTab)?state.profileTab:"videos";
@@ -829,7 +864,7 @@ function renderProfilePage() {
   }
   // Only show history for references the active account can still access.
   const seen=new Set();
-  const historyRows=(state.history||[]).filter(function(item){if(seen.has(item.video_id))return false;seen.add(item.video_id);return state.videos.some(function(v){return v.id===item.video_id;});});
+  const historyRows=(state.history||[]).filter(function(item){if(seen.has(item.video_id))return false;seen.add(item.video_id);return state.videos.some(function(v){return v.id===item.video_id&&v.status==="published";});});
   const historyCards=historyRows.map(function(item){
     const video=state.videos.find(function(v){return v.id===item.video_id;});
     const thumb=referenceProfileThumb(video);
@@ -841,7 +876,7 @@ function renderProfilePage() {
   const stories=emptyState("Share your creativity","Publish your original photo or video in Created. To earn, choose a paid task and recreate it.",'<button class="btn btn-primary rg-empty-cta" data-action="open-upload-menu">Create a post</button>',"image");
   function referenceCard(video, saved) {
     const thumb=referenceProfileThumb(video);
-    return '<article class="creator-library-card rich-library-row"><button class="creator-library-cover" data-action="open-video" data-id="'+esc(video.id)+'" aria-label="Open '+esc(video.title)+'">'+thumb+'</button><div class="creator-library-meta"><button class="rich-library-title" data-action="open-video" data-id="'+esc(video.id)+'">'+esc(video.title)+'</button><small>'+esc(dateText(video.created_at))+'</small>'+(saved?bookmarkButton(video):statusBadge(video.status))+'</div></article>';
+    return '<article class="creator-library-card rich-library-row"><button class="creator-library-cover" data-action="open-video" data-id="'+esc(video.id)+'" aria-label="Open '+esc(video.title)+'">'+thumb+'</button><div class="creator-library-meta"><button class="rich-library-title" data-action="open-video" data-id="'+esc(video.id)+'">'+esc(video.title)+'</button><small>'+esc(dateText(video.created_at))+'</small>'+(saved?bookmarkButton(video):statusBadge(video.status))+(saved?"":video.status==="pending_review"?'<small>Private until approved.</small><button class="text-button rg-request-reward" data-action="request-original-reward" data-id="'+esc(video.id)+'">Request reward</button>':video.status==="rejected"&&video.original_review_note?'<small>'+esc(video.original_review_note)+'</small>':video.status==="published"&&!state.isAdminAccount?'<small>20% commission on eligible claimed recreations</small><button class="text-button rg-request-reward" data-action="request-original-reward" data-id="'+esc(video.id)+'">Request reward change</button>':"")+'</div></article>';
   }
   const createdPosts=ownPosts.length?'<div class="creator-library-grid rich-library-grid">'+ownPosts.map(v=>referenceCard(v,false)).join("")+'</div>':emptyState("Give your profile a creative start","Upload original media to grow your profile, or recreate a paid task to earn after approval.",'<button class="btn btn-primary rg-empty-cta" data-action="open-upload-menu">Upload photo or video</button>',"image");
   const savedPosts=(state.savedVideos||[]).map(row=>state.videos.find(v=>v.id===row.video_id)).filter(Boolean);
@@ -850,7 +885,7 @@ function renderProfilePage() {
   const tabBar='<nav class="creator-profile-tabs rich-library-tabs" aria-label="Library filters">'+tabs.map(function(t){return '<button class="creator-profile-tab '+(tab===t[0]?'active':'')+'" data-action="profile-tab" data-tab="'+t[0]+'" aria-pressed="'+(tab===t[0]?'true':'false')+'">'+t[1]+'</button>';}).join("")+'</nav>';
   const content=tab==="stories"?stories:tab==="recent"?recent:tab==="created"?createdPosts:tab==="saved"?savedContent:videos;
   return '<section class="creator-profile-page rich-profile-page">'+viewSwitcher+
-    '<section class="rich-profile-hero">'+(state.profileCoverUrl?'<button class="rich-profile-cover" data-action="edit-account" aria-label="Change cover photo"><img src="'+esc(state.profileCoverUrl)+'" alt="Your cover photo"></button>':'')+'<div class="rich-profile-person"><div class="rich-profile-avatar">'+avatar+'</div><div class="rich-profile-identity"><h1>'+esc(name)+'</h1>'+(profile.username?'<p>@'+esc(profile.username)+'</p>':'')+'<div class="rich-profile-social"><span><strong>'+Number(state.socialStats.followers||0).toLocaleString("en-US")+'</strong> followers</span><span><strong>'+Number(state.socialStats.following||0).toLocaleString("en-US")+'</strong> following</span><span><strong>'+created+'</strong> uploads</span></div></div></div>'+
+    '<section class="rich-profile-hero">'+(state.profileCoverUrl?'<div class="rich-profile-cover"><img src="'+esc(state.profileCoverUrl)+'" alt="Your cover photo"></div>':'')+'<div class="rich-profile-person"><div class="rich-profile-avatar">'+avatar+'</div><div class="rich-profile-identity"><h1>'+esc(name)+'</h1>'+(profile.username?'<p>@'+esc(profile.username)+'</p>':'')+'<div class="rich-profile-social"><span><strong>'+Number(state.socialStats.followers||0).toLocaleString("en-US")+'</strong> followers</span><span><strong>'+Number(state.socialStats.following||0).toLocaleString("en-US")+'</strong> following</span><span><strong>'+created+'</strong> uploads</span></div></div></div>'+
     '<div class="rich-profile-buttons"><button class="rich-profile-primary" data-action="edit-account">Edit profile</button><button class="rich-profile-secondary" data-action="navigate" data-page="wallet">'+icon("wallet")+' Wallet</button></div>'+
     '<div class="rich-profile-metrics rich-profile-metrics-six"><button class="rich-profile-metric" data-action="navigate" data-page="wallet" aria-label="Open wallet"><strong>'+esc(money(myWalletBalance(),state.walletCurrency||"USD"))+'</strong><small>Wallet balance</small></button><div class="rich-profile-metric"><strong>'+esc(money(myEarnings(),state.walletCurrency||"USD"))+'</strong><small>Total earned</small></div><button class="rich-profile-metric" data-action="navigate" data-page="leaderboard"><strong>'+(rank?'#'+rank:'—')+'</strong><small>'+(rank?'Rank':'Not ranked')+'</small></button><div class="rich-profile-metric"><strong>'+recreated+'</strong><small>Recreated</small></div><div class="rich-profile-metric"><strong>'+created+'</strong><small>Created</small></div><div class="rich-profile-metric"><strong>'+approvedCount+'</strong><small>Approved</small></div></div></section>'+
     '<section class="rich-profile-history"><h2>History <span aria-hidden="true">›</span></h2>'+historyContent+'</section>'+
@@ -886,7 +921,7 @@ function renderSettingsPage() {
     return '<div class="settings-toggle-row"><span><strong>'+title+'</strong><small>'+description+'</small></span><button type="button" class="settings-switch '+(enabled?'is-on':'')+'" role="switch" aria-checked="'+(enabled?'true':'false')+'" aria-label="'+title+'" data-action="toggle-preference" data-setting="'+key+'"><i></i></button></div>';
   }
   return '<section class="rich-settings-page"><header class="rich-settings-head"><h1><span class="settings-title-icon">'+icon("settings")+'</span>Settings</h1></header>'+
-    '<section class="rich-settings-card rich-account-card"><div class="rich-settings-section-head"><div><span class="eyebrow">ACCOUNT</span><h2>Personal information</h2></div><button class="settings-edit-btn" data-action="edit-account">'+icon("edit")+' Edit</button></div><div class="rich-account-summary">'+avatar+'<div><strong>'+esc(profile.full_name||"RichGo Creator")+'</strong><small>'+esc(state.user.email||"")+'</small><small>Member since '+esc(dateText(profile.created_at||state.user.created_at))+'</small></div></div></section>'+
+    '<section class="rich-settings-card rich-account-card"><div class="rich-settings-section-head"><div><span class="eyebrow">ACCOUNT</span><h2>Personal information</h2></div><button class="settings-edit-btn" data-action="edit-account">'+icon("edit")+' Edit</button></div><div class="rich-account-summary"><button class="rg-account-avatar-button" type="button" data-action="edit-account" aria-label="Change profile picture"><span class="rg-account-avatar-circle">'+avatar+'</span><span class="rg-avatar-camera" aria-hidden="true">'+icon("camera")+'</span></button><div><strong>'+esc(profile.full_name||"RichGo Creator")+'</strong><small>'+esc(state.user.email||"")+'</small><small>Member since '+esc(dateText(profile.created_at||state.user.created_at))+'</small></div></div></section>'+
     '<section class="rich-settings-card"><div class="rich-settings-section-head"><div><span class="eyebrow">PREFERENCES</span><h2>App experience</h2></div></div>'+
       settingRow("showWalletBalance","Show wallet balance","Display your balance in the top header.",state.preferences.showWalletBalance)+
       settingRow("compactFeed","Compact feed","Reduce spacing in the Home feed.",state.preferences.compactFeed)+
@@ -1010,6 +1045,7 @@ function renderPageContent() {
   if (state.page === "withdrawals" && state.isAdmin) return renderWithdrawalsPage();
   if (state.page === "earnings" && state.isAdmin) return renderEarningsPage();
   if (state.page === "members" && state.isAdmin) return renderMembersPage();
+  if (state.page === "original-reviews" && state.isAdmin) return renderOriginalReviewsPage();
   if (state.page === "profile") return state.isAdmin?renderOverview():renderProfilePage();
   state.page = "videos";
   return renderPageContent();
@@ -1095,6 +1131,10 @@ function openRecreationGuideSupport(id,language){
  const draft=language==="bn"?'হ্যালো RichGo Support, "'+title+'" টাস্কটি কীভাবে রিক্রিয়েট করব, দয়া করে স্টেপ বাই স্টেপ রোডম্যাপ দিন।':'Hello RichGo Support, I need step-by-step help recreating "'+title+'". Could you please share a roadmap for this task?';
  closeModal();state.guideHelpDraft=draft;const thread=state.inboxThreads.find(t=>t.user_id===state.user.id&&t.thread_type==="support");const route={...getAppRoute(),page:"inbox",detailVideoId:"",activeThreadId:thread?.id||"",inboxListOnly:false};pushAppRoute(route);state.detailVideoId="";state.pendingDetailRoute="";state.page="inbox";state.activeThreadId=route.activeThreadId;state.inboxListOnly=false;render();
 }
+function requestOriginalReward(id){
+ const v=state.videos.find(x=>x.id===id&&x.created_by===state.user?.id);if(!v||state.isAdmin)return;
+ closeModal();state.guideHelpDraft='Hello RichGo Support, please review "'+String(v.title||"my upload").slice(0,180)+'" and consider setting a recreation reward for it.';const thread=state.inboxThreads.find(t=>t.user_id===state.user.id&&t.thread_type==="support");const route={...getAppRoute(),page:"inbox",detailVideoId:"",activeThreadId:thread?.id||"",inboxListOnly:false};pushAppRoute(route);state.detailVideoId="";state.pendingDetailRoute="";state.page="inbox";state.activeThreadId=route.activeThreadId;state.inboxListOnly=false;render();
+}
 function recreationNoteFields(video={}){
  const en=String(video.instructions||""),bn=String(video.instructions_bn||"")||knownRecreationTranslation(en);
  return '<details class="rich-publish-advanced"><summary>Optional task-specific instructions</summary><p class="form-hint">The step-by-step English and Bangla guides are added automatically. Add extra notes only if this task needs them.</p><label>Additional instructions (English)<textarea name="instructions" rows="3" maxlength="2000" placeholder="Optional specific detail">'+esc(en)+'</textarea></label><label>Additional instructions (বাংলা)<textarea name="instructions_bn" rows="3" maxlength="2000" lang="bn" placeholder="ঐচ্ছিক বাংলা নির্দেশনা">'+esc(bn)+'</textarea></label></details>';
@@ -1109,9 +1149,9 @@ function renderCreatorDetailPage() {
   const video=state.videos.find(item=>item.id===state.detailVideoId);
   if(!video){state.detailVideoId="";return shellMarkup();}
   const existing=getVideoSubmission(video.id),isImage=video.media_type==="image",mediaLabel=isImage?"photo":"video";
-  const eligible=hasPositiveReward(video)&&video.status==="published"&&!existing;
-  const details=recreationGuideMarkup(video);
-  const meta='<div class="rg-detail-intro"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><small>'+esc(detailCreatorName(video))+' · '+(isImage?"Photo":"Video")+'</small></div><p class="rg-detail-description">'+esc(video.description||"No additional description.")+'</p>'+(existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+(existing.reviewer_note?'<p>'+esc(existing.reviewer_note)+'</p>':'')+'</section>':!eligible?'<p class="rg-free-detail">Free · No reward for this post</p>':'')+details+'</div>';
+  const own=video.created_by===state.user?.id;const eligible=hasPositiveReward(video)&&video.status==="published"&&!existing&&!own;
+  const details=video.status==="published"?recreationGuideMarkup(video):"";
+  const meta='<div class="rg-detail-intro"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><small>'+esc(detailCreatorName(video))+' · '+(isImage?"Photo":"Video")+'</small></div><p class="rg-detail-description">'+esc(video.description||"No additional description.")+'</p>'+(existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+(existing.reviewer_note?'<p>'+esc(existing.reviewer_note)+'</p>':'')+'</section>':video.status==="pending_review"?'<div class="rg-private-original-note">'+statusBadge(video.status)+'<p>Only you and the admin can see this upload until approval.</p>'+(own?'<button class="btn btn-soft btn-small" data-action="request-original-reward" data-id="'+esc(video.id)+'">Request reward in Inbox</button>':"")+'</div>':video.status==="rejected"?'<div class="rg-private-original-note">'+statusBadge(video.status)+(video.original_review_note?'<p>'+esc(video.original_review_note)+'</p>':'<p>This upload was not approved.</p>')+'</div>':own?'<p class="rg-free-detail">Your post'+(!state.isAdminAccount?" · Earn 20% extra when another creator claims an eligible reward.":"")+'</p>':!eligible?'<p class="rg-free-detail">Free · No reward for this post</p>':'')+details+'</div>';
   const form=eligible?'<form id="submission-form" class="creator-detail-form simple-user-submission rg-recreate-form" data-video-id="'+esc(video.id)+'" hidden>'+
     '<div class="rg-recreate-picker"><div class="rg-recreate-choose"><button class="creator-detail-upload-main" type="button" data-action="'+(isImage?"choose-image":"choose-upload")+'"><span class="creator-detail-upload-icon">'+icon(isImage?"image":"video")+'</span><strong>Choose '+mediaLabel+'</strong><small>'+(isImage?"JPG, PNG or WebP · 10 MB max":"MP4, WebM or MOV · 1 GB max")+'</small></button>'+(!isImage?'<button class="creator-detail-camera-link" type="button" data-action="choose-camera">'+icon("video")+' Record with camera</button>':'')+'</div>'+
     (isImage?'<input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/*" aria-label="Choose a photo">':'<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment" aria-label="Record video"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*" aria-label="Choose a video">')+
@@ -1378,8 +1418,8 @@ function renderRecreateSwipe() {
     ? (mediaUrl ? '<img src="' + esc(mediaUrl) + '" alt="' + esc(video.title) + '">' : (thumbnailUrl ? '<img src="' + esc(thumbnailUrl) + '" alt="' + esc(video.title) + '">' : '<div class="recreate-swipe-placeholder">IMAGE TASK</div>'))
     : swipeVideoMarkup(video,mediaUrl,thumbnailUrl);
   const reward = money(video.reward_amount, video.currency || "USD");
-  const eligible=hasPositiveReward(video)&&!getVideoSubmission(video.id);
-  const cta=eligible?("Earn "+reward):getVideoSubmission(video.id)?"View submission":"Free · View post";
+  const eligible=hasPositiveReward(video)&&video.created_by!==state.user?.id&&!getVideoSubmission(video.id);
+  const cta=eligible?("Earn "+reward):getVideoSubmission(video.id)?"View submission":video.created_by===state.user?.id?"View your post":"Free · View post";
   function neighborPreview(item, direction) {
     if (!item) return "";
     const url = state.thumbnailUrls[item.id] || (item.media_type === "image" ? state.videoUrls[item.id] : "");
@@ -1414,18 +1454,18 @@ function openCreateMenuLegacy() {
       '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false, true);
   } else {
   const item=(act,glyph,title,sub)=>'<button type="button" class="rg-create-choice" data-action="'+act+'"><span class="rg-create-choice-icon">'+icon(glyph)+'</span><span><strong>'+title+'</strong><small>'+sub+'</small></span><span class="rg-create-chevron">›</span></button>';
-  modal('<section class="rg-creator-studio"><h2>Creator Studio</h2><div class="rg-create-choices">'+item("open-own-video-upload","video","Upload video","Share your own video")+item("open-own-image-upload","image","Upload photo","Share your own photo")+item("browse-recreate","refresh","Recreate video","Find a paid video task")+'</div></section>',false,true);
+  modal('<section class="rg-creator-studio"><h2>Creator Studio</h2><div class="rg-create-choices">'+item("open-own-video-upload","video","Upload video","Submit for admin review")+item("open-own-image-upload","image","Upload photo","Submit for admin review")+item("browse-recreate","refresh","Recreate video","Find a paid video task")+'</div></section>',false,true);
   }
 }
 function openOwnUploadModal(mediaType) {
   const isImage = mediaType === "image";
   const accept = isImage ? "image/*" : "video/*";
   const label = isImage ? "photo" : "video";
-  modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Publish ' + label + '</h2><p class="panel-intro">Share your original work. Your post will appear in Created on your profile.</p>' +
+  modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Submit ' + label + '</h2><p class="panel-intro">Submit your original work for admin review. Only approved posts appear publicly. Admin sets the reward; eligible claimed recreations may earn you an extra 20% commission.</p>' +
     '<form id="own-' + (isImage ? "image" : "video") + '-form" class="form-stack simple-upload-form simple-user-publish-form">' +
     '<section class="rg-admin-media-zone"><label class="upload-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">' + icon(isImage ? "image" : "video") + '</span><strong>Upload your ' + label + '</strong><small>' + (isImage ? "JPG, PNG or WebP · maximum 10 MB" : "MP4, WebM or MOV · maximum 1 GB") + '</small></span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your ' + label + '" accept="' + accept + '" required></label><div class="upload-selected-preview" hidden></div></section><label>Title<input name="title" maxlength="140" required placeholder="Give your ' + label + ' a title"></label>' +
     '<label>Description <span class="optional">(optional)</span><textarea name="description" rows="2" maxlength="1000" placeholder="Add a description"></textarea></label>' +
-    '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="btn btn-primary btn-full" type="submit">Publish ' + label + '</button></form>', true, true);
+    '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="btn btn-primary btn-full" type="submit">Submit for review</button></form>', true, true);
 }
 async function refreshAfterUpload(){try{await loadData();}catch(e){state.loading=false;render();toast("Upload saved. Refresh to see the latest posts.","success");}}
 function showUploadSuccess({file,mediaType,id,message,externalUrl="",savedUrl="",doneAction="close-modal"}){const url=savedUrl||state.videoUrls[id]||((file instanceof File&&file.size>0)?URL.createObjectURL(file):"");const attr=url.startsWith("blob:")?' data-preview-url="'+esc(url)+'"':"";const media=url?(mediaType==="image"?'<img src="'+esc(url)+'" '+attr+' alt="Uploaded photo">':'<video src="'+esc(url)+'" '+attr+' controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>'):(externalUrl?playerMarkup({external_video_url:externalUrl,title:"Uploaded video",media_type:"video"},""):"");modal('<section class="rg-upload-success"><span class="rg-upload-success-icon">'+icon("check")+'</span><h2>'+esc(message)+'</h2>'+(media?'<div class="rg-upload-success-media">'+media+'</div>':'')+'<button type="button" class="btn btn-primary btn-full" data-action="'+esc(doneAction)+'">Done</button></section>',true,true);if(mediaType==="image"&&file instanceof File&&file.size>0){const img=root.querySelector(".rg-upload-success-media img");if(img){let tried=false;const fallback=()=>{if(tried||!img.isConnected)return;tried=true;img.hidden=true;const reader=new FileReader();reader.onload=()=>{if(img.isConnected&&typeof reader.result==="string"){img.onload=()=>{img.hidden=false;};img.src=reader.result;}};reader.readAsDataURL(file);};img.addEventListener("error",fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback();}}}
@@ -1438,9 +1478,10 @@ async function createOwnVideo(form, mediaType) {
   if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
   const title = String(data.get("title") || "").trim();
   if (!title) throw new Error("Add a title for your post.");
-  setBusy(form, true, "Publishing…");
+  setBusy(form, true, "Submitting for review…");
   const ext = isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:({"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"})[videoType]||"mp4";
-  const path = state.user.id + "/" + crypto.randomUUID() + "." + ext;
+  const id=crypto.randomUUID(),uid=state.user.id;
+  const path = uid + "/" + crypto.randomUUID() + "." + ext;
   try {
     if (isImage) {
       const upload = await supabase.storage.from("reference-videos").upload(path, file, {cacheControl:"3600",upsert:false,contentType:file.type});
@@ -1449,13 +1490,14 @@ async function createOwnVideo(form, mediaType) {
       await uploadVideoFile("reference-videos", path, file, form, "Uploading your video", true);
     }
     const inserted = await supabase.from("reference_videos").insert({
-      title: title, description: String(data.get("description") || "").trim(),
+      id,title: title, description: String(data.get("description") || "").trim(),
       instructions: "", storage_path: path, reward_amount: 0, currency: "USD",
-      status: "published", created_by: state.user.id, media_type: isImage ? "image" : "video"
+      status: "pending_review", created_by: uid, media_type: isImage ? "image" : "video"
     }).select("*").single();
-    if (inserted.error) { await supabase.storage.from("reference-videos").remove([path]); throw inserted.error; }
-    closeModal(); await refreshAfterUpload(); state.page = "profile";state.profileTab="created";render();
-    showUploadSuccess({file,mediaType,id:inserted.data?.id,message:isImage?"Photo published":"Video published"});
+    let saved=inserted.data;if(inserted.error){const check=await supabase.from("reference_videos").select("*").eq("id",id).maybeSingle();if(!check.error&&!check.data)await supabase.storage.from("reference-videos").remove([path]);if(check.error||!check.data)throw inserted.error;saved=check.data;}
+    if(saved?.status!=="pending_review")throw new Error("Review status not confirmed. Contact Support before retrying.");
+    closeModal();await refreshAfterUpload();state.page="profile";state.profileTab="created";render();
+    showUploadSuccess({file,mediaType,id:saved.id,message:isImage?"Photo submitted for review":"Video submitted for review"});
   } finally { setBusy(form, false); }
 }
 function reportedTaskFields() {
@@ -1494,7 +1536,7 @@ function publishStatusChoices() {
 }
 function openEditReference(id) {
   if (!state.isAdmin) { toast("Admin access required.","error");return; }
-  const v=state.videos.find(x=>x.id===id);if(!v)return;
+  const v=state.videos.find(x=>x.id===id);if(!v)return;if(v.status==="pending_review"){openOriginalReview(id);return;}if(v.status==="rejected"){toast("This upload was rejected.","info");return;}
   const image=v.media_type==="image";
   modal('<h2>Edit '+(image?'photo':'video')+'</h2><p class="panel-intro">Change post details or future reward. Previously approved earnings remain unchanged.</p>'+
     '<form id="edit-reference-form" class="form-stack" data-id="'+esc(id)+'"><label>Title<input name="title" maxlength="140" required value="'+esc(v.title||"")+'"></label>'+
@@ -1507,7 +1549,7 @@ async function saveEditedReference(form) {
   const v=state.videos.find(x=>x.id===form.dataset.id);if(!v)throw new Error("Post not found.");
   const d=new FormData(form),title=String(d.get("title")||"").trim(),reward=Number(d.get("reward_amount"));
   if(!title||title.length>140)throw new Error("Enter a title of up to 140 characters.");
-  if(!Number.isFinite(reward)||reward<0||Math.abs(reward*100-Math.round(reward*100))>1e-6)throw new Error("Enter a non-negative amount with up to two decimal places.");
+  if(!Number.isFinite(reward)||reward<0||reward>1000||Math.abs(reward*100-Math.round(reward*100))>1e-6)throw new Error("Enter a reward between $0 and $1,000 with up to two decimal places.");
   setBusy(form,true,"Saving…");
   try{
     const updates={title,reward_amount:reward,description:String(d.get("description")||"").trim(),...readRecreationNotes(d),app_exclusive:exclusiveValue(d,reward)};
@@ -1783,7 +1825,7 @@ async function loadData(){
 async function acceptSession(session) {
   if (!session) {
     clearSubmissionPreview();
-    feedLoadSequence++;state.pageLoads={};state.profileLoadStatus="idle";state.feedStatus="idle";state.pendingDetailRoute="";state.partnerCreators=[];state.partnerMedia={};state.partnersReady=false;state.walletReturnPage="videos";signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.guideHelpDraft=null;state.usdWalletReady=false;state.loading=false;
+    feedLoadSequence++;state.pageLoads={};state.profileLoadStatus="idle";state.feedStatus="idle";state.pendingDetailRoute="";state.originalReviewFilter="pending_review";state.partnerCreators=[];state.partnerMedia={};state.partnersReady=false;state.walletReturnPage="videos";signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.guideHelpDraft=null;state.usdWalletReady=false;state.loading=false;
     state.session = null;
     state.user = null;
     state.profile = null;
@@ -2120,6 +2162,7 @@ async function createSubmission(form) {
   const videoId = form.dataset.videoId;
   const video = state.videos.find(function (item) { return item.id === videoId && item.status === "published"; });
   if (!video) throw new Error("This task is no longer available.");
+  if(video.created_by===state.user?.id)throw new Error("You cannot claim a recreation reward for your own post.");
   if (!hasPositiveReward(video)) throw new Error("This post is not an earning task.");
   if ((video.media_type === "image") !== isImage) throw new Error("Choose the same media type as the reference task.");
   if (getVideoSubmission(videoId)) throw new Error("You have already submitted a video for this task.");
@@ -2202,6 +2245,7 @@ async function toggleVideoStatus(button) {
   if (!video) return;
   const next = video.status === "published" ? "archived" : "published";
   if (!state.isAdmin) { toast("Admin access required.", "error"); return; }
+  if(video.status==="pending_review"){openOriginalReview(video.id);return;}if(video.status==="rejected"){toast("Rejected uploads are not published.","info");return;}
   if (next === "published" && !video.storage_path && !video.external_video_url) {
     toast("Add a video file or external URL before publishing.", "error");
     return;
@@ -2218,21 +2262,22 @@ async function toggleVideoStatus(button) {
     button.disabled = false;
   }
 }
-function profilePhotoPicker(kind,existing,enabled=true){const label=kind==="avatar"?"Profile photo":"Cover photo";return '<div class="rg-profile-photo-picker"><label class="rg-profile-photo-label"><span class="rg-profile-photo-preview" data-existing="'+esc(existing||"")+'">'+(existing?'<img src="'+esc(existing)+'" alt="'+label+'">':'<span>'+icon("image")+'</span>')+'</span><span><strong>'+label+'</strong><small>Tap to change · Max 5 MB</small></span><input class="rg-visually-hidden-file" type="file" name="'+kind+'_file" accept="image/*" '+(enabled?"":"disabled")+'></label><button class="rg-clear-profile-photo" type="button" data-action="clear-profile-photo" aria-label="Remove selected photo" hidden>×</button></div>';}
+function profilePhotoPicker(existing){
+  return '<div class="rg-profile-photo-picker"><label class="rg-profile-photo-label"><span class="rg-edit-avatar-wrap"><span class="rg-profile-photo-preview" data-existing="'+esc(existing||"")+'">'+(existing?'<img src="'+esc(existing)+'" alt="Profile picture">':'<span>'+icon("user-round")+'</span>')+'</span><span class="rg-avatar-camera" aria-hidden="true">'+icon("camera")+'</span></span><span class="rg-profile-photo-copy"><strong>Change profile picture</strong><small>JPG, PNG or WebP · 5 MB max</small></span><input class="rg-visually-hidden-file" type="file" name="avatar_file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile picture"></label><button class="rg-clear-profile-photo" type="button" data-action="clear-profile-photo" aria-label="Clear selected photo" hidden>×</button></div>';
+}
 async function saveProfile(form) {
   const data=new FormData(form), fullName=String(data.get("full_name")||"").trim();
   if(!fullName||fullName.length>80)throw new Error("Enter a name of up to 80 characters.");
-  const avatarFile=data.get("avatar_file"),coverFile=data.get("cover_file");const destination=state.page;
+  const avatarFile=data.get("avatar_file");const destination=state.page;
   const uploads=[],oldPaths=[];const updates={full_name:fullName};
   const valid=file=>{if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Choose a JPG, PNG or WebP photo.");if(file.size>5*1024*1024)throw new Error("Image must be 5 MB or smaller.");};
   const ext=file=>file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
   setBusy(form,true,"Saving…");
   let committed=false;
   try{
-    for(const [kind,file] of [["avatar",avatarFile],["cover",coverFile]]){
+    for(const [kind,file] of [["avatar",avatarFile]]){
       if(!file||!file.size)continue;valid(file);
       if(!state.profileMediaReady){
-        if(kind==="cover")throw new Error("Cover photo storage is not connected yet.");
         // Preserve the existing avatar upload path until the new private migration is available.
         const path=state.user.id+"/"+crypto.randomUUID()+"."+ext(file);
         const result=await supabase.storage.from("profile-avatars").upload(path,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
@@ -2269,6 +2314,7 @@ async function dispatchForm(form, event) {
     if (form.id === "admin-review-filter") { if(!state.isAdmin)return; const d=Object.fromEntries(new FormData(form));if(d.from&&d.to&&d.from>d.to)throw new Error("Start date must be before end date.");if(d.min!==""&&d.max!==""&&Number(d.min)>Number(d.max))throw new Error("Minimum reward must not exceed maximum.");state.adminReviewFilters=d;render();return; }
     if (form.id === "submission-form") return await createSubmission(form);
     if (form.id === "review-form") return await reviewSubmission(form, event.submitter);
+    if (form.id === "original-review-form") return await reviewOriginal(form,event.submitter);
     if(form.id==="withdrawal-amount-form"){if(!state.usdWalletReady||!state.walletAdjustmentsReady)throw new Error("Refresh your wallet before making a withdrawal.");const amount=Number(new FormData(form).get("amount"));if(!Number.isFinite(amount)||amount<=0||amount>balance()||Math.abs(amount*100-Math.round(amount*100))>1e-6)throw new Error("Choose an amount within your available balance.");openWithdrawalMethod(amount);return;}
     if (form.id === "withdrawal-form") return await requestWithdrawal(form);
     if (form.id === "new-support-form") {
@@ -2345,6 +2391,9 @@ async function downloadAdminMedia(button,kind){
 }
 async function dispatchAction(button) {
   const action = button.dataset.action;
+  if(action==="original-review-filter"){if(state.isAdmin){state.originalReviewFilter=button.dataset.filter;render();}return;}
+  if(action==="review-original"){openOriginalReview(button.dataset.id);return;}
+  if(action==="request-original-reward"){requestOriginalReward(button.dataset.id);return;}
   if(action==="toggle-recreation-translation"){toggleRecreationTranslation(button);return;}
   if(action==="recreation-guide-support"){openRecreationGuideSupport(button.dataset.id,button.dataset.language);return;}
   if (action === "toggle-saved-video") {
@@ -2363,7 +2412,7 @@ async function dispatchAction(button) {
   } else if (action === "open-profile-settings") { state.page = "settings"; render();
   } else if (action === "close-inbox") { state.page = "videos"; render();
   } else if (action === "edit-account") {
-    modal('<span class="eyebrow">ACCOUNT SETTINGS</span><h2>Edit profile</h2><form id="profile-form" class="form-stack"><label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label>'+profilePhotoPicker("avatar",state.profileAvatarUrl||state.profile?.avatar_url)+profilePhotoPicker("cover",state.profileCoverUrl,state.profileMediaReady)+'<label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary btn-full" type="submit">Save changes</button></form>',false,true);
+    modal('<h2>Edit profile</h2><form id="profile-form" class="form-stack">'+profilePhotoPicker(state.profileAvatarUrl||state.profile?.avatar_url)+'<label>Display name<input name="full_name" type="text" maxlength="80" value="'+esc(state.profile&&state.profile.full_name||"")+'" required></label><label>Email address<input type="email" value="'+esc(state.user.email)+'" disabled></label><button class="btn btn-primary btn-full" type="submit">Save changes</button></form>',false,true);
   } else if (action === "change-password") {
     const result = await supabase.auth.resetPasswordForEmail(state.user.email,{redirectTo:authRedirectUrl("reset")});
     if (result.error) toast(result.error.message||"Could not send password reset email.","error"); else toast("Password reset link sent to your email.","success");
@@ -2665,7 +2714,7 @@ root.addEventListener("change", function (event) {
   if(!file){preview.innerHTML=preview.dataset.existing?'<img src="'+esc(preview.dataset.existing)+'" alt="Photo preview">':'<span>'+icon("image")+'</span>';return;}
   const reader=new FileReader();reader.onload=()=>{if(input.files?.[0]===file&&preview.isConnected)preview.innerHTML='<img src="'+esc(reader.result)+'" alt="Photo preview">';};reader.readAsDataURL(file);return;
  }
-if(event.target.matches('#profile-form [name="avatar_file"],#profile-form [name="cover_file"]')){const input=event.target,picker=input.closest(".rg-profile-photo-picker"),preview=picker?.querySelector(".rg-profile-photo-preview"),clear=picker?.querySelector(".rg-clear-profile-photo"),file=input.files?.[0];if(!preview)return;if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){input.value="";toast("Choose JPG, PNG or WebP up to 5 MB.","error");input.dispatchEvent(new Event("change",{bubbles:true}));return;}if(input.dataset.previewUrl){URL.revokeObjectURL(input.dataset.previewUrl);delete input.dataset.previewUrl;}const url=file?URL.createObjectURL(file):preview.dataset.existing;if(file)input.dataset.previewUrl=url;preview.innerHTML=url?'<img src="'+esc(url)+'" alt="Photo preview">':'<span>'+icon("image")+'</span>';if(clear)clear.hidden=!file;return;}if(event.target.matches('#withdrawal-form [name="payment_method"]')){const f=event.target.closest("#withdrawal-form"),method=event.target.value,amount=Number(f.querySelector('[name="amount"]').value);f.querySelector('[data-role="withdrawal-fields"]').innerHTML=withdrawalMethodFields(method);f.querySelector('[data-role="withdrawal-quote"]').innerHTML=renderWithdrawalQuote(amount,method);return;}
+if(event.target.matches('#profile-form [name="avatar_file"]')){const input=event.target,picker=input.closest(".rg-profile-photo-picker"),preview=picker?.querySelector(".rg-profile-photo-preview"),clear=picker?.querySelector(".rg-clear-profile-photo"),file=input.files?.[0];if(!preview)return;if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){input.value="";toast("Choose JPG, PNG or WebP up to 5 MB.","error");input.dispatchEvent(new Event("change",{bubbles:true}));return;}if(input.dataset.previewUrl){URL.revokeObjectURL(input.dataset.previewUrl);delete input.dataset.previewUrl;}const url=file?URL.createObjectURL(file):preview.dataset.existing;if(file)input.dataset.previewUrl=url;preview.innerHTML=url?'<img src="'+esc(url)+'" alt="Photo preview">':'<span>'+icon("user-round")+'</span>';if(clear)clear.hidden=!file;return;}if(event.target.matches('#withdrawal-form [name="payment_method"]')){const f=event.target.closest("#withdrawal-form"),method=event.target.value,amount=Number(f.querySelector('[name="amount"]').value);f.querySelector('[data-role="withdrawal-fields"]').innerHTML=withdrawalMethodFields(method);f.querySelector('[data-role="withdrawal-quote"]').innerHTML=renderWithdrawalQuote(amount,method);return;}
   if (event.target.matches('#video-form [name="video_file"], #own-video-form [name="video_file"], #own-image-form [name="video_file"], #image-task-form [name="image_file"]')) {
     const input = event.target, form = input.closest("#video-form, #own-video-form, #own-image-form, #image-task-form"), file = input.files && input.files[0];
     const preview = form && form.querySelector(".upload-selected-preview");

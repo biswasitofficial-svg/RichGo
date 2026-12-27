@@ -453,3 +453,169 @@
 #app .rg-guide-translate:focus-visible,#app .rg-guide-support:focus-visible,#app .rg-swipe-guide:focus-visible{outline:2px solid #ff7897;outline-offset:3px}
 #app .rg-swipe-description{font-size:12px;line-height:1.4;color:#c5c5c8;margin:3px 0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #app .rg-swipe-guide{background:transparent;border:0;color:#ff9aac;font-weight:700;font-size:12px;text-align:left;min-height:30px;padding:2px 0}
+
+/* Member original-post review and private status. */
+.rg-original-review-page{max-width:870px;margin-inline:auto}
+.rg-review-intro{font-size:13px;line-height:1.5;color:#a5a5a8;margin:0 0 14px}
+.rg-original-review-tabs{display:flex;gap:8px;margin:6px 0 17px;overflow-x:auto;scrollbar-width:none}
+.rg-original-review-tabs>button{flex:1 0 auto;white-space:nowrap;border:1px solid #333;border-radius:999px;color:#c9c9cb;background:#202020;font-size:12px;padding:10px 12px;font-weight:650}
+.rg-original-review-tabs>button.active{background:#342128;border-color:#6b3647;color:#ff9caf}
+.rg-original-review-tabs>button span{font-size:11px;opacity:.8;margin-left:3px}
+.rg-original-review-list{display:grid;gap:10px}
+.rg-original-review-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:11px;border:1px solid #303030;border-radius:13px;background:#1b1b1b;padding:12px;min-width:0}
+.rg-original-review-thumb{position:relative;width:72px;height:62px;border:0;border-radius:9px;background:#2a2a2a;overflow:hidden;padding:0}
+.rg-original-review-thumb img,.rg-original-review-thumb video{width:100%;height:100%;object-fit:cover}
+.rg-original-review-copy{display:grid;gap:4px;min-width:0}
+.rg-original-review-copy strong{color:#f1f1f1;font-size:14px;overflow-wrap:anywhere}
+.rg-original-review-copy span,.rg-original-review-copy small{font-size:11px;color:#adadb1;overflow-wrap:anywhere}
+.rg-original-review-copy .status-badge{justify-self:start;max-width:100%}
+.rg-original-review-actions{display:grid;gap:6px;justify-items:end}
+.rg-original-review-actions strong{color:#ff9caf;font-size:14px;white-space:nowrap}
+.rg-original-review-modal>h3{font-size:17px;margin:12px 0 4px}
+.rg-original-byline{font-size:12px;color:#b2b2b3;margin:4px 0 12px}
+.rg-original-review-modal .modal-player{overflow:hidden;border-radius:12px}
+.rg-original-review-modal .form-stack{margin-top:15px}
+.rg-original-reject{color:#ff8aa1!important}
+.rg-private-original-note{background:#202020;border:1px solid #353535;border-radius:12px;padding:12px;margin-top:12px}
+.rg-private-original-note p{color:#bbb;font-size:13px;line-height:1.5;margin:9px 0}
+.rg-request-reward{font-size:12px;color:#ff9caf!important;min-height:34px;text-align:left}
+.status-pending_review{background:#3a2f24!important;color:#ffcb83!important}
+@media(max-width:370px){.rg-original-review-row{grid-template-columns:58px minmax(0,1fr);gap:9px}.rg-original-review-thumb{width:58px;height:55px}.rg-original-review-actions{grid-column:2;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap}}
+
+/* RichGo admin mobile: compact, touch-friendly navigation, cards and sheets. */
+@media (max-width: 820px) {
+  #app .rg-admin-frame .main-container,
+  #app .rg-admin-frame #page-content,
+  #app .rg-admin-frame .section-block,
+  #app .rg-admin-frame .panel { min-width: 0; }
+  #app .rg-admin-frame .section-heading { flex-wrap: wrap; gap: 10px; }
+  #app .rg-admin-frame .section-heading > * { min-width: 0; }
+  #app .rg-admin-frame .section-heading h2 { overflow-wrap: anywhere; font-size: 19px; }
+  #app .rg-admin-frame .rg-admin-dashboard { gap: 20px; padding-inline: 14px; }
+  #app .rg-admin-frame .rg-admin-dashboard-heading { gap: 8px; }
+  #app .rg-admin-frame .rg-admin-dashboard-heading h1 { flex: 1 0 100%; font-size: 25px; }
+  #app .rg-admin-frame .rg-admin-dashboard-heading .btn { min-height: 44px; flex: 1 1 auto; }
+  #app .rg-admin-frame .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  #app .rg-admin-frame .stat-card { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
+  #app .rg-admin-frame .stat-card strong { font-variant-numeric: tabular-nums; }
+  #app .rg-admin-frame .quick-action { min-height: 52px; }
+  #app .rg-admin-frame .rg-admin-published-tabs button { min-height: 44px; }
+  #app .rg-admin-frame .rg-admin-post-row { align-items: start; gap: 10px; padding: 12px; grid-template-columns: minmax(0,32%) minmax(0,1fr); }
+  #app .rg-admin-frame .rg-admin-post-info { display: contents; }
+  #app .rg-admin-frame .rg-admin-post-info > strong { grid-column: 2; align-self: start; font-size: 15px; line-height: 1.4; }
+  #app .rg-admin-frame .rg-admin-post-info > span { grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
+  #app .rg-admin-frame .rg-admin-post-thumb { grid-column: 1; grid-row: 1 / span 2; align-self: center; width:100%; }
+  #app .rg-admin-frame .rg-admin-post-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+  #app .rg-admin-frame .rg-admin-post-actions button { width: 100%; min-height: 44px; display:grid; place-items:center; padding:6px; }
+  #app .rg-admin-frame .rg-admin-member { padding: 14px; }
+  #app .rg-admin-frame .rg-member-person :is(strong,small),
+  #app .rg-admin-frame .rg-member-metrics strong { overflow-wrap:anywhere; }
+  #app .rg-admin-frame .rg-member-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #app .rg-admin-frame .rg-member-metrics span { min-width: 0; }
+  #app .rg-admin-frame .rg-member-metrics strong { font-variant-numeric: tabular-nums; }
+  #app .rg-admin-frame .rg-member-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #app .rg-admin-frame .rg-member-actions button { white-space: normal; min-height: 44px; padding: 8px; }
+  #app .rg-admin-frame .rg-member-search input,
+  #app .rg-admin-frame .rg-admin-filter input { min-height: 44px; font-size:16px; }
+  #app .rg-admin-frame .rg-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #app .rg-admin-frame .rg-filter-actions .btn { min-height: 44px; }
+  #app .rg-admin-frame .rg-admin-review-row { display:grid; grid-template-columns: 40px minmax(0,1fr); align-items: start; gap:10px; padding:12px; }
+  #app .rg-admin-frame .rg-review-kind { width:40px; height:40px; }
+  #app .rg-admin-frame .rg-review-copy strong { font-size:14px; line-height:1.4; }
+  #app .rg-admin-frame .rg-review-copy :is(span,small) { font-size:12px; line-height:1.4; }
+  #app .rg-admin-frame .rg-review-actions { grid-column:1/-1; display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:8px; align-items:center; }
+  #app .rg-admin-frame .rg-review-actions > strong { grid-column:1/-1; justify-self:end; font-variant-numeric:tabular-nums; }
+  #app .rg-admin-frame .rg-review-actions .btn { min-height:44px; width:100%; white-space:normal; }
+  /* Preserve headings and all records, replacing a horizontally scrolling table with labeled rows. */
+  #app .rg-admin-frame .table-wrap { background:none; border:0; overflow:visible; min-width:0; }
+  #app .rg-admin-frame .table-wrap > table { display:block; width:100%; min-width:0; }
+  #app .rg-admin-frame .table-wrap > table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  #app .rg-admin-frame .table-wrap > table tbody { display:grid; gap:10px; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px; border:1px solid #333; border-radius:15px; background:#212121; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr > td { display:block; border:0; padding:0; min-width:0; width:auto; color:#f1f1f1; white-space:normal; overflow-wrap:anywhere; font-size:13px; line-height:1.45; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr > td::before { display:block; margin:0 0 3px; color:#bcbcbc; font-size:11px; font-weight:650; line-height:1.2; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr > td:first-child { grid-column:1/-1; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr > td:first-child::before { content:'Member'; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr > td :is(strong,small) { display:block; white-space:normal; overflow-wrap:anywhere; }
+  #app .rg-admin-frame .table-wrap > table tbody > tr > td strong { font-variant-numeric:tabular-nums; font-weight:750; font-size:15px; }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(2)::before { content:'Amount'; }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(3)::before { content:'Payment details'; }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(4)::before { content:'Status'; }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(5)::before { content:'Requested'; }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(6) { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding-top:9px; border-top:1px solid #383838; }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(6) button { flex:1 1 auto; min-height:44px; white-space:normal; padding:8px; }
+  #app .rg-admin-frame .table-wrap > table:not(:has(thead th:nth-child(6))) td:nth-child(2) { grid-column:1/-1; }
+  #app .rg-admin-frame .table-wrap > table:not(:has(thead th:nth-child(6))) td:nth-child(2)::before { content:'Description'; }
+  #app .rg-admin-frame .table-wrap > table:not(:has(thead th:nth-child(6))) td:nth-child(3)::before { content:'Amount'; }
+  #app .rg-admin-frame .table-wrap > table:not(:has(thead th:nth-child(6))) td:nth-child(4)::before { content:'Status'; }
+  #app .rg-admin-frame .table-wrap > table:not(:has(thead th:nth-child(6))) td:nth-child(5)::before { content:'Date'; }
+  #app .rg-admin-frame .rich-settings-card { min-width:0; }
+  #app .rg-admin-frame .rich-account-summary > * { min-width:0; overflow-wrap:anywhere; }
+  #app .rg-admin-frame .settings-toggle-row,
+  #app .rg-admin-frame .rich-settings-link-row { min-height:50px; }
+  #app .rg-admin-frame .settings-edit-btn { min-height:44px; }
+  #app .rg-admin-frame .notification-compose-panel :is(input,select,textarea) { width:100%; min-width:0; font-size:16px; }
+  #app .rg-admin-frame .notification-compose-panel button { min-height:44px; }
+  #app .rg-admin-frame .notification-card > * { min-width:0; overflow-wrap:anywhere; }
+  #app .rg-admin-frame .rg-inbox-filters { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); overflow:visible; white-space:normal; gap:6px; padding:8px 4px; }
+  #app .rg-admin-frame .rg-inbox-filters button { min-width:0; min-height:42px; padding:6px; white-space:normal; font-size:12px; }
+  #app .rg-admin-frame .inbox-thread-row { min-width:0; }
+  #app .rg-admin-frame .inbox-mobile-conversation-head > * { min-width:0; }
+  #app .rg-admin-frame .inbox-mobile-conversation-head button { min-height:44px; min-width:44px; }
+  #app .rg-admin-frame .inbox-reply-form textarea { min-width:0; }
+  #app .rg-admin-frame .inbox-send-button { flex-shrink:0; }
+  #app .rg-admin-frame .wallet-earning-list,
+  #app .rg-admin-frame .rg-withdrawal-row { min-width:0; overflow-wrap:anywhere; }
+  #app .rg-admin-frame #modal-root .modal-backdrop { align-items:flex-end!important; padding:0!important; bottom:0!important; }
+  #app .rg-admin-frame #modal-root .modal-backdrop > .modal { max-width:min(100%,620px)!important; width:100%!important; max-height:calc(100dvh - 14px - env(safe-area-inset-top))!important; margin:0!important; border-radius:22px 22px 0 0!important; overflow-y:auto; overscroll-behavior:contain; padding:18px 16px calc(18px + env(safe-area-inset-bottom))!important; }
+  #app .rg-admin-frame #modal-root .modal-close { position:sticky!important; top:0!important; right:auto!important; float:right; width:44px; height:44px; min-width:44px; min-height:44px; margin:0 0 4px 10px; z-index:5; background:#292929; border-radius:50%; }
+  #app .rg-admin-frame #modal-root .modal :is(input,textarea,select) { font-size:16px!important; min-width:0; max-width:100%; }
+  #app .rg-admin-frame #modal-root .modal .form-stack :is(input:not([type=checkbox]):not([type=radio]),select) { min-height:44px; }
+  #app .rg-admin-frame #modal-root .modal .btn { min-height:44px; white-space:normal; }
+  #app .rg-admin-frame #modal-root .modal .form-two { grid-template-columns:minmax(0,1fr); }
+  #app .rg-admin-frame #modal-root .modal .review-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  #app .rg-admin-frame #modal-root .modal .review-actions button { flex:1 1 120px; }
+}
+@media(max-width: 359px) {
+  #app .rg-admin-frame .rg-filter-grid { grid-template-columns:minmax(0,1fr); }
+  #app .rg-admin-frame .rg-inbox-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #app .rg-admin-frame .table-wrap > table:has(thead th:nth-child(6)) td:nth-child(3) { grid-column:1/-1; }
+}
+@media(max-width:820px) {
+  #app .rg-admin-frame #modal-root .modal-backdrop {
+    position:fixed!important; inset:0!important; height:100dvh!important; max-height:100dvh!important;
+    box-sizing:border-box; z-index:300!important; overflow:hidden!important;
+  }
+  #app .rg-admin-frame .stats-grid-three > :last-child:nth-child(odd) { grid-column:1/-1; }
+}
+@media(max-width:430px) {
+  #app .rg-admin-frame:not(.rich-home-frame) .topbar-inner { flex-wrap:nowrap!important; gap:6px!important; }
+  #app .rg-admin-frame:not(.rich-home-frame) .topbar .brand { flex:0 0 auto; min-width:0; margin:0; gap:0; }
+  #app .rg-admin-frame:not(.rich-home-frame) .topbar .brand span { position:absolute; width:1px; height:1px; overflow:hidden; white-space:nowrap; clip-path:inset(50%); }
+  #app .rg-admin-frame:not(.rich-home-frame) .topbar-actions { flex-wrap:nowrap!important; margin-left:auto; gap:2px!important; min-width:0; }
+  #app .rg-admin-frame:not(.rich-home-frame) .topbar-actions .header-total-earned { min-width:0; flex-shrink:1; font-variant-numeric:tabular-nums; }
+  #app .rg-admin-frame:not(.rich-home-frame) .topbar-actions .header-total-earned strong { font-size:clamp(12px,3.8vw,16px); }
+}
+@media(min-width:761px) and (max-width:820px) {
+  /* Older desktop centering offsets the dock offscreen at this breakpoint. */
+  #app .rg-admin-frame > .bottom-nav { left:0!important; right:0!important; width:100%!important; max-width:100%!important; margin:0!important; transform:none!important; }
+}
+/* Keep non-admin upload and loading sheets above the fixed navigation as well. */
+#app #modal-root .modal-backdrop{z-index:300!important}
+
+/* Settings: compact, circular avatar with a predictable camera affordance. */
+#app .rg-account-avatar-button{position:relative;flex:0 0 60px;width:60px;height:60px;border:0;padding:0;background:transparent;color:#fff;display:grid;place-items:center}
+#app .rg-account-avatar-circle{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#353034;color:#f8b3a2;font-size:20px;font-weight:750}
+#app .rg-account-avatar-circle img{width:100%;height:100%;object-fit:cover}
+#app .rg-avatar-camera{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#343438;border:2px solid #222224;color:white;box-sizing:border-box}
+#app .rg-avatar-camera svg{width:13px;height:13px}
+#app #profile-form .rg-profile-photo-picker{margin:0;padding:0}
+#app #profile-form .rg-profile-photo-label{padding:4px 36px 4px 0!important;border:0!important;border-radius:10px;background:none!important;gap:14px!important;min-height:74px;box-sizing:border-box}
+#app .rg-edit-avatar-wrap{position:relative;display:block;flex:0 0 68px;width:68px;height:68px}
+#app #profile-form .rg-profile-photo-preview{width:68px;height:68px;border-radius:50%;overflow:hidden;background:#303033;color:#c2c2c6}
+#app #profile-form .rg-profile-photo-preview svg{width:28px;height:28px}
+#app .rg-profile-photo-copy{display:grid;gap:4px;min-width:0}
+#app .rg-profile-photo-copy strong{font-size:14px;color:#fff;line-height:1.3}
+#app .rg-profile-photo-copy small{font-size:11px;line-height:1.4;color:#aaa;white-space:normal}
+#app #profile-form .rg-profile-photo-label:focus-within,#app .rg-account-avatar-button:focus-visible{outline:2px solid #ff587d;outline-offset:3px}
+#app #profile-form .rg-clear-profile-photo{right:2px;top:22px;width:32px;height:32px;z-index:1}
