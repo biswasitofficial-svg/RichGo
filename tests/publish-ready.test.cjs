@@ -83,14 +83,14 @@ test('.assetsignore excludes internal directories and richgo-admin checks UUIDs 
 test('For You promotions stay on the intended filter and old Not submitted tab is hidden', () => {
   const app=read('app.js');
   const start=app.indexOf('function renderHomePromos()');
-  const end=app.indexOf('function renderInstallBanner()',start);
-  const state={feedMedia:"all",feedFilter:"all",search:""};
+  const end=app.indexOf('function renderNotificationLive()',start);
+  const state={feedMedia:"all",feedFilter:"all",search:"",quickSearchOpen:false};
   const ctx=vm.createContext({state,renderInstallBanner:()=>"<article>app</article>",renderEarnGuideCard:()=>"<article>guide</article>"});
   vm.runInContext(app.slice(start,end),ctx);
   assert.match(ctx.renderHomePromos(),/data-count="2"/);
   for(const filter of ["new","reward","submitted"]){state.feedFilter=filter;assert.equal(ctx.renderHomePromos(),"");}
   state.feedFilter="all";state.feedMedia="image";assert.equal(ctx.renderHomePromos(),"");
-  state.feedMedia="all";state.search="test";assert.equal(ctx.renderHomePromos(),"");
+  state.feedMedia="all";state.search="test";assert.equal(ctx.renderHomePromos(),"");state.search="";state.quickSearchOpen=true;assert.equal(ctx.renderHomePromos(),"");
   assert.ok(!app.includes('{ label: "Not submitted"'));
 });
 
@@ -146,4 +146,17 @@ test('expanded video container mapping preserves correct MIME/extension and reje
  for(const [name,type,expected,ext] of [["a.m4v","video/x-m4v","video/mp4","m4v"],["a.3gp","video/3gpp","video/3gpp","3gp"],["a.3g2","video/3gpp2","video/3gpp2","3g2"],["a.mkv","application/octet-stream","video/x-matroska","mkv"],["a.ogv","video/ogg","video/ogg","ogv"],["a.avi","video/avi","video/x-msvideo","avi"],["a.mpg","video/mpeg","video/mpeg","mpg"],["a.wmv","","video/x-ms-wmv","wmv"]]){assert.equal(ctx.getVideoMimeType({name,type}),expected);assert.equal(ctx.getVideoExtension({name,type}),ext);}
  assert.equal(ctx.getVideoMimeType({name:"fake.mp4",type:"text/html"}),"");
  assert.equal(ctx.getVideoMimeType({name:"fake.svg",type:"image/svg+xml"}),"");
+});
+
+test('journey uses verified states and rewards, with optional installation and eligible daily tasks',()=>{
+ const app=read("app.js"),start=app.indexOf("function homeJourneyModel("),end=app.indexOf("function homeInstallSkipped()",start);
+ const ctx=vm.createContext({money:(n)=>"$"+Number(n).toFixed(2)});vm.runInContext(app.slice(start,end),ctx);
+ const d={video:{id:"vid",reward:5},photo:{id:"photo",reward:3},balance:2,earned_recreation:false,pending:0};
+ let model=ctx.homeJourneyModel(d,{bonusReady:true});assert.equal(model.action,"install-richgo");assert.equal(model.secondary,"home-skip-install");
+ model=ctx.homeJourneyModel(d,{skip:true});assert.equal(model.id,"vid");assert.equal(model.title,"First reward $5.00");
+ model=ctx.homeJourneyModel({...d,claim:{submission_id:"sub",amount:1}},{installed:true});assert.equal(model.action,"home-claim");assert.equal(model.id,"sub");
+ model=ctx.homeJourneyModel({...d,pending:1},{installed:true});assert.equal(model.action,"home-review");
+ model=ctx.homeJourneyModel({...d,earned_recreation:true},{installed:true});assert.equal(model.id,"photo");
+ const seen=new Set([0,1,2].map(day=>ctx.homeJourneyModel({...d,earned_recreation:true,earned_photo:true},{installed:true,day}).action));assert.ok(seen.has("home-wallet"));assert.ok(seen.has("home-task"));
+ model=ctx.homeJourneyModel(null,{installed:true});assert.equal(model.action,"explore-paid-tasks");assert.ok(!model.title.includes("$"));
 });
