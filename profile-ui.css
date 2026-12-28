@@ -155,3 +155,17 @@
 #app .inbox-thread-avatar>span{font-size:17px;font-weight:800;color:#f1f1f1;}
 #app .inbox-mobile-conversation-head .inbox-thread-avatar{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important;}
 @media(min-width:821px){#app .rich-profile-page{padding-inline:24px!important;}}
+
+/* Library: consistent title → status/date → next action; no overlap on narrow phones. */
+#app .rich-profile-library .rich-library-row{grid-template-columns:minmax(100px,38%) minmax(0,1fr)!important;align-items:start!important;gap:12px!important;padding:10px 0!important;border-bottom:1px solid rgba(255,255,255,.08)!important}
+#app .rich-profile-library .rich-library-grid{gap:4px!important}
+#app .rich-profile-library .creator-library-meta{gap:7px!important;align-self:start}
+#app .rich-profile-library .rich-library-title{font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#app .rich-profile-library .rg-library-facts{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;min-width:0;width:100%}
+#app .rich-profile-library .rg-library-facts .status-badge{font-size:10px!important;line-height:1.2!important;padding:3px 7px!important;max-width:100%;white-space:normal!important}
+#app .rich-profile-library .rg-library-facts small{font-size:11px!important;line-height:1.35!important;color:#aaa!important}
+#app .rich-profile-library .rg-library-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;width:100%}
+#app .rich-profile-library .rg-library-actions:empty{display:none}
+#app .rich-profile-library .rg-library-actions .text-button{font-size:12px!important;line-height:1.3!important;text-align:left;padding:5px 0!important;min-height:30px;white-space:normal!important}
+#app .rich-profile-library .rg-library-actions small{font-size:11px!important;line-height:1.4!important;flex-basis:100%;overflow-wrap:anywhere}
+@media(max-width:350px){#app .rich-profile-library .rich-library-row{gap:9px!important;grid-template-columns:minmax(95px,35%) minmax(0,1fr)!important}#app .rich-profile-library .rich-library-title{font-size:14px}}

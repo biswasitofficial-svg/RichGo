@@ -1038,3 +1038,12 @@
  .rg-chat-keyboard #app .inbox-message-list{flex:1 1 0!important;min-height:0!important;overflow:auto!important}
  .rg-chat-keyboard #app .inbox-app-frame .bottom-nav{display:none!important}
 }
+#app .rg-inbox-upload-status{display:flex;gap:9px;align-items:center;border:1px solid #41343d;background:#252126;padding:10px 11px;border-radius:13px;margin:0 0 9px;min-width:0}
+#app .rg-inbox-upload-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#49303d;color:#ffb2c9;flex:0 0 34px}
+#app .rg-inbox-upload-mark .icon{width:19px;height:19px}
+#app .rg-inbox-upload-status>div{flex:1;min-width:0;display:grid;gap:4px}
+#app .rg-inbox-upload-status strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4f2f3}
+#app .rg-inbox-upload-status small{font-size:11px;color:#c9c3ca}
+#app .rg-inbox-upload-status button{min-height:36px}
+
+.rg-welcome-guide .chat-bubble p{white-space:pre-line}

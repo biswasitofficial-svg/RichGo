@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v51-live-journey-search-history";
+const CACHE_NAME = "richgo-workers-v52-optional-titles-photo-reliability";
 const APP_SHELL = [
   "/",
   "/index.html",

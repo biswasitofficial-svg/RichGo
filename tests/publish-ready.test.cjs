@@ -107,7 +107,7 @@ test('a failed optional read does not block a verified member profile or enable 
 
 test('actual photo signatures are recognized without trusting file extensions', async () => {
   const app=read('app.js');
-  const start=app.indexOf('async function rasterMime(file)');
+  const start=app.indexOf('function photoBytes(blob)');
   const end=app.indexOf('function preparedPhoto(input)',start);
   const ctx=vm.createContext({Uint8Array});vm.runInContext(app.slice(start,end),ctx);
   const blob=arr=>new Blob([arr]);
@@ -159,4 +159,13 @@ test('journey uses verified states and rewards, with optional installation and e
  model=ctx.homeJourneyModel({...d,earned_recreation:true},{installed:true});assert.equal(model.id,"photo");
  const seen=new Set([0,1,2].map(day=>ctx.homeJourneyModel({...d,earned_recreation:true,earned_photo:true},{installed:true,day}).action));assert.ok(seen.has("home-wallet"));assert.ok(seen.has("home-task"));
  model=ctx.homeJourneyModel(null,{installed:true});assert.equal(model.action,"explore-paid-tasks");assert.ok(!model.title.includes("$"));
+});
+
+test('optional original titles generate readable bounded defaults',()=>{
+ const app=read('app.js'),start=app.indexOf('function autoOriginalTitle('),end=app.indexOf('function openOwnUploadModal',start);
+ const ctx=vm.createContext({state:{profile:{full_name:"Example Creator"}}});vm.runInContext(app.slice(start,end),ctx);
+ assert.equal(ctx.autoOriginalTitle("","image"),"Photo by Example Creator");
+ assert.equal(ctx.autoOriginalTitle("  ","video"),"Video by Example Creator");
+ assert.equal(ctx.autoOriginalTitle("  Go  ","video"),"Go");
+ assert.equal(ctx.autoOriginalTitle("x".repeat(150),"image").length,140);
 });
