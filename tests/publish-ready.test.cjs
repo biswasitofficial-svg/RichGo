@@ -169,3 +169,15 @@ test('optional original titles generate readable bounded defaults',()=>{
  assert.equal(ctx.autoOriginalTitle("  Go  ","video"),"Go");
  assert.equal(ctx.autoOriginalTitle("x".repeat(150),"image").length,140);
 });
+
+test('gallery validation ignores unreliable MIME metadata but checks actual signatures and size', async()=>{
+ const app=read('app.js'),start=app.indexOf('function photoBytes(blob)'),end=app.indexOf('function preparedPhoto(input)',start);
+ const ctx=vm.createContext({Uint8Array});vm.runInContext(app.slice(start,end),ctx);
+ const photo=new Blob([Uint8Array.from([255,216,255,0])],{type:"application/octet-stream"});
+ assert.equal(ctx.validPhotoFile(photo),true);
+ assert.equal(await ctx.rasterMime(photo),"image/jpeg");
+ const fake=new Blob(["hello"],{type:"image/jpeg"});
+ assert.equal(await ctx.rasterMime(fake),"");
+ assert.equal(ctx.validPhotoFile(new Blob()),false);
+ assert.equal(ctx.validPhotoFile(new Blob([new Uint8Array(11*1024*1024)])),false);
+});

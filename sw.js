@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v52-optional-titles-photo-reliability";
+const CACHE_NAME = "richgo-workers-v53-android-gallery";
 const APP_SHELL = [
   "/",
   "/index.html",

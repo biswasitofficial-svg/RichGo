@@ -1392,7 +1392,9 @@ const preparedPhotos=new WeakMap(),photoJobs=new WeakMap();let photoSelectionSeq
 function photoKey(f){return f?[f.name,f.size,f.lastModified,f.type].join("|"):"";}
 function photoBytes(blob){if(typeof blob.arrayBuffer==="function")return blob.arrayBuffer().catch(()=>photoBytesFallback(blob));return photoBytesFallback(blob);}
 function photoBytesFallback(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=r.onabort=()=>reject(new Error("Cannot read selected photo"));r.readAsArrayBuffer(blob);});}
-function validPhotoFile(file,limit=10*1024*1024){return !!file&&file.size>0&&file.size<=limit&&(/^(image\/(jpeg|jpg|pjpeg|png|x-png|webp|gif|bmp|x-ms-bmp|avif|heic|heif|heic-sequence|heif-sequence))$/i.test(file.type)||(!file.type||file.type==="application/octet-stream")&&/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name||""));}
+// Android gallery providers may supply an empty or incorrect MIME/filename.
+ // Enforce actual bytes below, not the picker metadata.
+function validPhotoFile(file,limit=10*1024*1024){return !!file&&typeof file.slice==="function"&&file.size>0&&file.size<=limit;}
 async function rasterMime(file){
  const b=new Uint8Array(await photoBytes(file.slice(0,32))),ascii=(i,n)=>String.fromCharCode(...b.slice(i,i+n));
  if(b[0]===255&&b[1]===216&&b[2]===255)return "image/jpeg";
@@ -1404,7 +1406,7 @@ async function rasterMime(file){
  return "";
 }
 function preparedPhoto(input){const file=input?.files?.[0],entry=input&&preparedPhotos.get(input);return entry&&entry.key===photoKey(file)?entry.file:null;}
-function decodePhotoUrl(img,url){return new Promise((resolve,reject)=>{let timer;const cleanup=()=>{clearTimeout(timer);img.onload=null;img.onerror=null;};img.onload=()=>{cleanup();img.naturalWidth&&img.naturalHeight?resolve():reject(new Error("Invalid image dimensions"));};img.onerror=()=>{cleanup();reject(new Error("Image decode failed"));};timer=setTimeout(()=>{cleanup();reject(new Error("Photo preview timed out"));},12000);img.src=url;});}
+function decodePhotoUrl(img,url){return new Promise((resolve,reject)=>{let timer;const cleanup=()=>{clearTimeout(timer);img.onload=null;img.onerror=null;};img.onload=()=>{cleanup();img.naturalWidth&&img.naturalHeight?resolve():reject(new Error("Invalid image dimensions"));};img.onerror=()=>{cleanup();reject(new Error("Image decode failed"));};timer=setTimeout(()=>{cleanup();reject(new Error("Photo preview timed out"));},6000);img.src=url;});}
 function localPhotoDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>typeof reader.result==="string"?resolve(reader.result):reject(new Error("Could not read photo"));reader.onerror=reader.onabort=()=>reject(new Error("Could not read photo"));reader.readAsDataURL(file);});}
 async function nativeRasterSane(file,type){
  const b=new Uint8Array(await photoBytes(file));if(b.length<12)return false;
@@ -1434,16 +1436,23 @@ function readLocalPhoto(input,file,img,onReady,onFailure){
  const promise=(async()=>{
  let url="";
  try{
-   const type=await rasterMime(file);if(!type)throw new Error("The selected file is not a supported image.");
+   // Snapshot the gallery's content URI while permission is available, avoiding
+   // a second read from a transient Android provider on Submit.
+   const bytes=await photoBytes(file);if(!bytes?.byteLength)throw new Error("The selected photo is empty or unreadable.");
+   const localFile=new File([bytes],file.name||"photo",{type:file.type,lastModified:file.lastModified});
+   const type=await rasterMime(localFile);if(!type)throw new Error("No supported photo signature was found. Select the original image from your gallery.");
+
    if(!current())return null;
-   let photo=typedPhoto(file,type),previewVisible=true;
+   let photo=typedPhoto(localFile,type),previewVisible=true;
    url=URL.createObjectURL(photo);input.dataset.previewUrl=url;
    try{await decodePhotoUrl(img,url);}catch(first){
      if(!current())return null;
      // A valid native raster may be too large to decode in a low-memory browser.
      // Keep its verified bytes for moderation instead of blocking upload.
-     if(standardPhoto(type)){if(!await nativeRasterSane(photo,type))throw new Error("The photo is damaged or incomplete.");previewVisible=false;}
-     else{await decodePhotoUrl(img,await localPhotoDataUrl(photo));}
+     try{await decodePhotoUrl(img,await localPhotoDataUrl(photo));}catch(second){
+       if(!standardPhoto(type)||!await nativeRasterSane(photo,type))throw new Error("The photo cannot be decoded on this device.");
+       previewVisible=false;
+     }
    }
    if(!current())return null;
    if(!standardPhoto(type)){
@@ -2972,11 +2981,11 @@ if(event.target.matches('#profile-form [name="avatar_file"]')){const input=event
       const photoForm=form.id==="own-image-form"||form.id==="image-task-form";
       if(photoForm&&file){
         const submit=formSubmitButton(form);
-        if(!validPhotoFile(file)){input.value="";preview.hidden=true;preview.innerHTML="";if(submit)submit.disabled=false;toast("Choose a supported photo up to 10 MB (JPG, PNG, WebP, GIF, BMP, AVIF or HEIC).","error");return;}
+        if(!validPhotoFile(file)){input.value="";preview.hidden=true;preview.innerHTML="";if(submit)submit.disabled=false;toast("Select a non-empty photo up to 10 MB.","error");return;}
         preview.innerHTML='<div class="rg-local-photo-loading" role="status">Preparing photo…</div><img alt="Selected photo" hidden><button type="button" class="rg-clear-media" data-action="clear-upload-preview" aria-label="Remove selected photo">×</button>';
         preview.hidden=false;if(submit)submit.disabled=true;
         const img=preview.querySelector("img"),loading=preview.querySelector(".rg-local-photo-loading");
-        readLocalPhoto(input,file,img,(photo,visible)=>{if(loading){loading.hidden=visible;if(!visible)loading.textContent="Photo selected · preview unavailable. You can submit for review.";}if(submit)submit.disabled=false;},()=>{input.value="";preview.hidden=true;preview.innerHTML="";if(submit)submit.disabled=false;toast("Could not read or convert this file. Choose another photo; JPG, PNG and WebP are recommended.","error");});
+        readLocalPhoto(input,file,img,(photo,visible)=>{if(loading){loading.hidden=visible;if(!visible)loading.textContent="Photo selected · preview unavailable. You can submit for review.";}if(submit)submit.disabled=false;},(error)=>{input.value="";if(loading){loading.hidden=false;loading.textContent=error?.message||"Photo could not be opened. Please choose it again.";}if(submit)submit.disabled=false;toast(error?.message||"Photo could not be opened.","error");});
         return;
       }
       if(photoForm&&!file){const submit=formSubmitButton(form);if(submit)submit.disabled=false;}
@@ -2999,12 +3008,12 @@ if(event.target.matches('#profile-form [name="avatar_file"]')){const input=event
   if (event.target.matches("#submission-image-input")) {
     const input=event.target,form=input.closest("#submission-form"),file=input.files?.[0];
     if(!form||!file)return;
-    if(!validPhotoFile(file)){input.value="";clearSubmissionPreview(form);toast("Choose a supported photo up to 10 MB (JPG, PNG, WebP, GIF, BMP, AVIF or HEIC).","error");return;}
+    if(!validPhotoFile(file)){input.value="";clearSubmissionPreview(form);toast("Select a non-empty photo up to 10 MB.","error");return;}
     clearSubmissionPreview(form);const preview=form.querySelector('[data-role="submission-preview"]'),submit=formSubmitButton(form);if(!preview)return;
     preview.innerHTML='<div class="selected-video-player"><div class="rg-local-photo-loading" role="status">Preparing photo…</div><img alt="Selected photo" hidden></div><button class="rg-recreate-remove" type="button" data-action="remove-submission-video" aria-label="Remove selected photo">×</button><small class="rg-recreation-ready" hidden>Ready to submit · '+esc(formatFileSize(file.size))+'</small>';
     preview.hidden=false;setRecreationSelected(form,true);if(submit)submit.disabled=true;
     const img=preview.querySelector("img"),loading=preview.querySelector(".rg-local-photo-loading"),ready=preview.querySelector(".rg-recreation-ready");
-    readLocalPhoto(input,file,img,(photo,visible)=>{if(loading){loading.hidden=visible;if(!visible)loading.textContent="Photo selected · preview unavailable. You can submit for review.";}if(ready)ready.hidden=false;setRecreationSelected(form,true);},()=>{input.value="";clearSubmissionPreview(form);toast("Could not read or convert this file. Choose another photo; JPG, PNG and WebP are recommended.","error");});
+    readLocalPhoto(input,file,img,(photo,visible)=>{if(loading){loading.hidden=visible;if(!visible)loading.textContent="Photo selected · preview unavailable. You can submit for review.";}if(ready)ready.hidden=false;setRecreationSelected(form,true);},(error)=>{input.value="";clearSubmissionPreview(form);toast(error?.message||"Photo could not be opened.","error");});
   }
   if (event.target.matches("#submission-camera-input, #submission-upload-input")) {
     handleSubmissionFileInput(event.target);
