@@ -181,3 +181,33 @@ test('gallery validation ignores unreliable MIME metadata but checks actual sign
  assert.equal(ctx.validPhotoFile(new Blob()),false);
  assert.equal(ctx.validPhotoFile(new Blob([new Uint8Array(11*1024*1024)])),false);
 });
+
+test('admin profile shows only the selected review or media category',()=>{
+ const app=read('app.js'),start=app.indexOf('function renderAdminProfileLibrary()'),end=app.indexOf('async function adminDeletePost',start);
+ const state={adminLibraryTab:'uploads',videos:[{status:'pending_review'}],submissions:[{status:'pending'}],withdrawals:[{status:'pending'}]};
+ const ctx=vm.createContext({state,renderAdminArchived:()=>'<section>ARCHIVE-ONLY</section>',renderOriginalReviewsPage:()=>'<section>UPLOADS-ONLY</section>',renderAdminSubmissions:()=>'<section>RECREATIONS-ONLY</section>',renderAdminWithdrawals:()=>'<section>WITHDRAWALS-ONLY</section>',renderAdminPublished:()=>'<section>PUBLISHED-ONLY</section>'});
+ vm.runInContext(app.slice(start,end),ctx);
+ for(const [tab,label] of [['uploads','UPLOADS'],['recreations','RECREATIONS'],['published','PUBLISHED'],['archive','ARCHIVE'],['withdrawals','WITHDRAWALS']]){
+  state.adminLibraryTab=tab;const html=ctx.renderAdminProfileLibrary();assert.ok(html.includes(label+'-ONLY'));assert.equal((html.match(/-ONLY/g)||[]).length,1);
+ }
+});
+test('admin delete uses current backend dependency check, not cached review loading',async()=>{
+ const app=read('app.js'),start=app.indexOf('async function adminDeletePost('),end=app.indexOf('async function adminDeleteRecreation(',start);
+ const state={isAdmin:true,user:{id:'admin'},videos:[{id:'p'}]};let deletes=0;
+ const supabase={from:name=>name==='submissions'?{select:()=>({eq:async()=>({count:0,error:null})})}:{delete:()=>{deletes++;return {eq:()=>({select:()=>({single:async()=>({data:{id:'p'}})})})}}}};
+ const ctx=vm.createContext({state,supabase,toast:()=>{},closeModal:()=>{},render:()=>{},loadData:async()=>{}});
+ vm.runInContext(app.slice(start,end),ctx);
+ await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,0);
+ state.videos=[{id:'p',source_submission_id:'s'}];await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,1);
+ state.isAdmin=false;await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);
+});
+test('admin media, wallet, avatar and inbox presentation retains requested controls',()=>{
+ const app=read('app.js'),css=read('upload-ui.css'),rewards=read('rewards-ui.css');
+ assert.ok(app.includes('adminLibraryTab:"uploads"'));
+ assert.ok(app.includes('aria-label="Edit profile"'));
+ assert.ok(!app.includes('>Screenshot</button>'));
+ assert.ok(app.includes('adminActionGlyph("Share")'));
+ assert.match(css,/rg-inbox-filters\{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important/);
+ assert.match(css,/rg-wallet-bottom button:disabled\{display:block!important;visibility:visible!important;opacity:1!important;background:#f5f5f5/);
+ assert.ok(rewards.includes('rg-current-page-brand>span{display:inline-block!important'));
+});

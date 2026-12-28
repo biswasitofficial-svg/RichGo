@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v53-android-gallery";
+const CACHE_NAME = "richgo-workers-v54-admin-media-settings";
 const APP_SHELL = [
   "/",
   "/index.html",
