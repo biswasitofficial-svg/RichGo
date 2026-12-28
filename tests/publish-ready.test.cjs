@@ -139,3 +139,11 @@ test('first signed-in new creator starts Create once, not returning users or adm
  localStorage.setItem("richgo-signup-start:delayed","1");assert.equal(ctx.firstCreatorEntry({...old,id:"delayed"},null,now),true);
  state.isAdmin=true;assert.equal(ctx.firstCreatorEntry({...fresh,id:"admin"},null,now),false);
 });
+
+test('expanded video container mapping preserves correct MIME/extension and rejects non-video types',()=>{
+ const app=read('app.js'),start=app.indexOf('const VIDEO_EXTENSIONS='),end=app.indexOf('const verifiedVideoFiles',start);
+ const ctx=vm.createContext({});vm.runInContext(app.slice(start,end),ctx);
+ for(const [name,type,expected,ext] of [["a.m4v","video/x-m4v","video/mp4","m4v"],["a.3gp","video/3gpp","video/3gpp","3gp"],["a.3g2","video/3gpp2","video/3gpp2","3g2"],["a.mkv","application/octet-stream","video/x-matroska","mkv"],["a.ogv","video/ogg","video/ogg","ogv"],["a.avi","video/avi","video/x-msvideo","avi"],["a.mpg","video/mpeg","video/mpeg","mpg"],["a.wmv","","video/x-ms-wmv","wmv"]]){assert.equal(ctx.getVideoMimeType({name,type}),expected);assert.equal(ctx.getVideoExtension({name,type}),ext);}
+ assert.equal(ctx.getVideoMimeType({name:"fake.mp4",type:"text/html"}),"");
+ assert.equal(ctx.getVideoMimeType({name:"fake.svg",type:"image/svg+xml"}),"");
+});

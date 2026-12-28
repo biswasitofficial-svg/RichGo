@@ -1184,7 +1184,7 @@ function renderCreatorDetailPage() {
   const details=video.status==="published"?recreationGuideMarkup(video):"";
   const meta='<div class="rg-detail-intro"><div class="creator-detail-heading"><h1>'+esc(video.title)+'</h1><small>'+esc(detailCreatorName(video))+' · '+(isImage?"Photo":"Video")+'</small></div><p class="rg-detail-description">'+esc(video.description||"No additional description.")+'</p>'+(existing?'<section class="creator-detail-submitted"><strong>Your submission</strong>'+statusBadge(existing.status)+(existing.reviewer_note?'<p>'+esc(existing.reviewer_note)+'</p>':'')+'</section>':video.status==="pending_review"?'<div class="rg-private-original-note">'+statusBadge(video.status)+'<p>Only you and the admin can see this upload until approval.</p>'+(own?'<button class="btn btn-soft btn-small" data-action="request-original-reward" data-id="'+esc(video.id)+'">Request reward in Inbox</button>':"")+'</div>':video.status==="rejected"?'<div class="rg-private-original-note">'+statusBadge(video.status)+(video.original_review_note?'<p>'+esc(video.original_review_note)+'</p>':'<p>This upload was not approved.</p>')+'</div>':own?'<p class="rg-free-detail">Your post'+(!state.isAdminAccount?" · Earn 20% extra when another creator claims an eligible reward.":"")+'</p>':!eligible?'<p class="rg-free-detail">Free · No reward for this post</p>':'')+details+'</div>';
   const form=eligible?'<form id="submission-form" class="creator-detail-form simple-user-submission rg-recreate-form" data-video-id="'+esc(video.id)+'" hidden>'+
-    '<div class="rg-recreate-picker"><div class="rg-recreate-choose"><button class="creator-detail-upload-main" type="button" data-action="'+(isImage?"choose-image":"choose-upload")+'"><span class="creator-detail-upload-icon">'+icon(isImage?"image":"video")+'</span><strong>Choose '+mediaLabel+'</strong><small>'+(isImage?"Photo · 10 MB max":"MP4, WebM or MOV · 1 GB max")+'</small></button>'+(!isImage?'<button class="creator-detail-camera-link" type="button" data-action="choose-camera">'+icon("video")+' Record with camera</button>':'')+'</div>'+
+    '<div class="rg-recreate-picker"><div class="rg-recreate-choose"><button class="creator-detail-upload-main" type="button" data-action="'+(isImage?"choose-image":"choose-upload")+'"><span class="creator-detail-upload-icon">'+icon(isImage?"image":"video")+'</span><strong>Choose '+mediaLabel+'</strong><small>'+(isImage?"Photo · 10 MB max":"Common video formats · 1 GB max")+'</small></button>'+(!isImage?'<button class="creator-detail-camera-link" type="button" data-action="choose-camera">'+icon("video")+' Record with camera</button>':'')+'</div>'+
     (isImage?'<input id="submission-image-input" class="file-input-hidden" name="image_file" type="file" accept="image/*" aria-label="Choose a photo">':'<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment" aria-label="Record video"><input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*" aria-label="Choose a video">')+
     '<div class="selected-video" data-role="submission-preview" hidden></div></div>'+
     '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div></form>':'';
@@ -1271,13 +1271,25 @@ function formatFileSize(bytes) {
   const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + " " + units[index];
 }
-function getVideoMimeType(file) {
-  const type = String(file && file.type || "").toLowerCase().split(";")[0].trim();
-  const allowed = ["video/mp4", "video/webm", "video/quicktime"];
-  if (allowed.includes(type)) return type;
-  const extension = String(file && file.name || "").split(".").pop().toLowerCase();
-  const byExtension = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
-  return byExtension[extension] || "";
+const VIDEO_EXTENSIONS={mp4:"video/mp4",m4v:"video/mp4",mov:"video/quicktime",webm:"video/webm","3gp":"video/3gpp","3g2":"video/3gpp2",ogv:"video/ogg",ogg:"video/ogg",mkv:"video/x-matroska",mpeg:"video/mpeg",mpg:"video/mpeg",avi:"video/x-msvideo",wmv:"video/x-ms-wmv"};
+function getVideoMimeType(file){
+ const type=String(file?.type||"").toLowerCase().split(";")[0].trim(),alias={"video/x-m4v":"video/mp4","video/matroska":"video/x-matroska","video/avi":"video/x-msvideo","video/msvideo":"video/x-msvideo","video/x-mpeg":"video/mpeg"};
+ const normalized=alias[type]||type;if(Object.values(VIDEO_EXTENSIONS).includes(normalized))return normalized;
+ if(type&&type!=="application/octet-stream"&&type!=="binary/octet-stream"&&!type.startsWith("video/"))return "";
+ return VIDEO_EXTENSIONS[String(file?.name||"").split(".").pop().toLowerCase()]||"";
+}
+function getVideoExtension(file){
+ const type=getVideoMimeType(file),ext=String(file?.name||"").split(".").pop().toLowerCase();
+ return VIDEO_EXTENSIONS[ext]===type?ext:Object.keys(VIDEO_EXTENSIONS).find(k=>VIDEO_EXTENSIONS[k]===type)||"mp4";
+}
+const verifiedVideoFiles=new WeakSet();
+async function ensureVideoPlayable(file){
+ const type=getVideoMimeType(file);if(!type)throw new Error("Choose a supported video file.");
+ if(["video/mp4","video/webm","video/quicktime"].includes(type)||verifiedVideoFiles.has(file))return;
+ // Decode one local frame before accepting a less common container, without transcoding large videos.
+ const url=URL.createObjectURL(new Blob([file],{type})),video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="auto";
+ try{await new Promise((resolve,reject)=>{let timer;const cleanup=()=>{clearTimeout(timer);video.onloadeddata=video.onerror=null;};video.onloadeddata=()=>{cleanup();video.videoWidth&&video.videoHeight?resolve():reject(new Error("No video frames detected"));};video.onerror=()=>{cleanup();reject(new Error("This video codec cannot play on your device. Export as MP4 (H.264/AAC) and retry."));};timer=setTimeout(()=>{cleanup();reject(new Error("Video preview could not be verified. Export as MP4 (H.264/AAC) and retry."));},12000);video.src=url;video.load();});verifiedVideoFiles.add(file);}
+ finally{video.removeAttribute("src");video.load();URL.revokeObjectURL(url);}
 }
 function clearSubmissionPreview(form) {
   if (state.submissionPreviewUrl) {
@@ -1341,7 +1353,7 @@ function handleSubmissionFileInput(input) {
   if (!form || !file) return;
   if (!getVideoMimeType(file)) {
     input.value = "";
-    toast("Choose an MP4, WebM or MOV video.", "error");
+    toast("Choose a supported video file. MP4 (H.264/AAC) works best.", "error");
     return;
   }
   if (file.size <= 0) {
@@ -1384,7 +1396,7 @@ async function openVideoModal(id,showUpload=false) {
       '<form id="submission-form" class="form-stack modal-form" data-video-id="' + esc(id) + '">' +
         (video.media_type === "image" ? '<label class="upload-file-field">Choose your recreated image <span class="optional">Photo · maximum 10 MB</span><input id="submission-image-input" name="image_file" type="file" accept="image/*" required></label>' : '<div class="submission-methods">' +
           '<button class="submission-method" type="button" data-action="choose-camera"><span class="method-icon">📷</span><strong>Record with camera</strong><small>Open your phone camera to record</small></button>' +
-          '<button class="submission-method" type="button" data-action="choose-upload"><span class="method-icon">📁</span><strong>Upload a video</strong><small>Choose MP4, WebM or MOV</small></button>' +
+          '<button class="submission-method" type="button" data-action="choose-upload"><span class="method-icon">📁</span><strong>Upload a video</strong><small>Choose a video file</small></button>' +
         '</div>') +
         '<input id="submission-camera-input" class="file-input-hidden" name="camera_file" type="file" accept="video/*" capture="environment" aria-label="Record a video with your camera">' +
         '<input id="submission-upload-input" class="file-input-hidden" name="upload_file" type="file" accept="video/*" aria-label="Choose a video from your device">' +
@@ -1529,7 +1541,7 @@ function openCreateMenuLegacy() {
   if (state.isAdmin) {
     modal('<span class="eyebrow">RICHGO STUDIO</span><h2>Create</h2><p class="panel-intro">Choose a media type first. Each upload has its own dedicated flow.</p>' +
       '<div class="create-menu-list create-media-choices">' +
-      '<button class="create-menu-option" data-action="open-upload-video"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>MP4, WebM or MOV · video-only task</small></span><span>›</span></button>' +
+      '<button class="create-menu-option" data-action="open-upload-video"><span class="create-menu-icon">' + icon("video") + '</span><span><strong>Upload a video</strong><small>Common video formats · video-only task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="open-upload-image"><span class="create-menu-icon">' + icon("image") + '</span><span><strong>Upload a photo</strong><small>JPG, PNG or WebP · image-only task</small></span><span>›</span></button>' +
       '<button class="create-menu-option" data-action="navigate" data-page="submissions"><span class="create-menu-icon">' + icon("list") + '</span><span><strong>Review submissions</strong><small>Approve creator work and confirm rewards</small></span><span>›</span></button></div>', false, true);
   } else {
@@ -1543,7 +1555,7 @@ function openOwnUploadModal(mediaType) {
   const label = isImage ? "photo" : "video";
   modal('<span class="eyebrow">CREATOR STUDIO</span><h2>Submit ' + label + '</h2><p class="panel-intro">Submit your original work for admin review. Only approved posts appear publicly. Admin sets the reward; eligible claimed recreations may earn you an extra 20% commission.</p>' +
     '<form id="own-' + (isImage ? "image" : "video") + '-form" class="form-stack simple-upload-form simple-user-publish-form">' +
-    '<section class="rg-admin-media-zone"><label class="upload-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">' + icon(isImage ? "image" : "video") + '</span><strong>Upload your ' + label + '</strong><small>' + (isImage ? "Photo · up to 10 MB" : "MP4, WebM or MOV · maximum 1 GB") + '</small></span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your ' + label + '" accept="' + accept + '" required></label><div class="upload-selected-preview" hidden></div></section><label>Title<input name="title" maxlength="140" required placeholder="Give your ' + label + ' a title"></label>' +
+    '<section class="rg-admin-media-zone"><label class="upload-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">' + icon(isImage ? "image" : "video") + '</span><strong>Upload your ' + label + '</strong><small>' + (isImage ? "Photo · up to 10 MB" : "Common video formats · maximum 1 GB") + '</small></span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your ' + label + '" accept="' + accept + '" required></label><div class="upload-selected-preview" hidden></div></section><label>Title<input name="title" maxlength="140" required placeholder="Give your ' + label + ' a title"></label>' +
     '<label>Description <span class="optional">(optional)</span><textarea name="description" rows="2" maxlength="1000" placeholder="Add a description"></textarea></label>' +
     '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div><button class="btn btn-primary btn-full" type="submit">Submit for review</button></form>', true, true);
 }
@@ -1554,12 +1566,13 @@ async function createOwnVideo(form, mediaType) {
   const isImage = mediaType === "image",file=isImage?preparedPhoto(form.querySelector('[name="video_file"]')):data.get("video_file");
   const imageType = file instanceof File && ["image/jpeg","image/png","image/webp"].includes(file.type);
   const videoType = file instanceof File ? getVideoMimeType(file) : "";
-  if (!(file instanceof File) || file.size < 1 || (isImage ? !imageType : !videoType)) throw new Error(isImage ? "Choose a JPG, PNG or WebP photo for this upload." : "Choose an MP4, WebM or MOV video for this upload.");
+  if (!(file instanceof File) || file.size < 1 || (isImage ? !imageType : !videoType)) throw new Error(isImage ? "Choose a JPG, PNG or WebP photo for this upload." : "Choose a supported video file. MP4 (H.264/AAC) works best.");
   if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
+  if(!isImage)await ensureVideoPlayable(file);
   const title = String(data.get("title") || "").trim();
   if (!title) throw new Error("Add a title for your post.");
   setBusy(form, true, "Submitting for review…");
-  const ext = isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:({"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"})[videoType]||"mp4";
+  const ext = isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:getVideoExtension(file);
   const id=richgoUUID(),uid=state.user.id;
   const path = uid + "/" + richgoUUID() + "." + ext;
   try {
@@ -1669,7 +1682,7 @@ async function createImageTask(form) {
 async function openUploadModal() {
  modal('<h2>Upload video</h2><form id="video-form" class="form-stack simple-upload-form admin-video-form rg-polished-publish-form">'+
  '<input type="hidden" name="media_type" value="video">'+
- '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("video")+'</span><strong>Upload your video</strong><small>MP4, WebM or MOV · up to 1 GB</small></span><span class="rg-upload-change">Change video</span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your video" accept="video/*"></label><div class="upload-selected-preview" hidden></div></section>'+
+ '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("video")+'</span><strong>Upload your video</strong><small>Common video formats · up to 1 GB</small></span><span class="rg-upload-change">Change video</span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your video" accept="video/*"></label><div class="upload-selected-preview" hidden></div></section>'+
  '<div class="rg-thumbnail-zone"><label class="rg-thumbnail-upload"><span class="rg-thumb-upload-label"><span>'+icon("image")+'</span><strong>Upload your thumbnail</strong><small>Optional</small></span><span class="admin-auto-thumbnail" hidden><img alt="Thumbnail preview"></span><input class="rg-visually-hidden-file" name="thumbnail_file" type="file" aria-label="Upload your thumbnail" accept="image/*"></label><button type="button" class="rg-clear-thumbnail" data-action="clear-thumbnail" aria-label="Remove custom thumbnail" hidden>×</button></div>'+
  '<details class="admin-video-link rich-publish-advanced"><summary>Use an online video link instead</summary><label>Video URL<input name="external_video_url" type="url" placeholder="YouTube or supported link"></label><small>Upload a file or enter a link, not both.</small></details>'+
  '<label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+recreationNoteFields()+
@@ -2159,8 +2172,9 @@ async function createVideo(form) {
   const externalUrl = String(data.get("external_video_url") || "").trim();
   if (!(file instanceof File && file.size > 0) && !externalUrl) throw new Error("Choose a video file or add an admin-only online reference link.");
   if (file instanceof File && file.size > 0 && externalUrl) throw new Error("Choose either a video file or an online reference link, not both.");
-  if (file instanceof File && file.size > 0 && !getVideoMimeType(file)) throw new Error("This is the video uploader. Choose MP4, WebM or MOV. Use Image Studio for photos.");
+  if (file instanceof File && file.size > 0 && !getVideoMimeType(file)) throw new Error("This is the video uploader. Choose a video file. Use Image Studio for photos.");
   if (file instanceof File && file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Photo must be 10 MB or smaller." : "Video must be 1 GB or smaller.");
+  if(file instanceof File&&file.size>0)await ensureVideoPlayable(file);
   if (externalUrl) {
     try {
       const parsedUrl = new URL(externalUrl);
@@ -2193,7 +2207,7 @@ async function createVideo(form) {
     videoId = inserted.data.id;
 
     if (file instanceof File && file.size > 0) {
-      const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+      const ext = getVideoExtension(file);
       uploadedVideoPath = videoId + "/" + richgoUUID() + "." + ext;
       if (isImage) {
         const up = await supabase.storage.from("reference-videos").upload(uploadedVideoPath, file, {cacheControl:"3600",upsert:false,contentType:file.type});
@@ -2264,12 +2278,13 @@ async function createSubmission(form) {
   if ((video.media_type === "image") !== isImage) throw new Error("Choose the same media type as the reference task.");
   if (getVideoSubmission(videoId)) throw new Error("You have already submitted a video for this task.");
   if (!(file instanceof File) || file.size <= 0) throw new Error("Record a video or choose a video file first.");
-  if (isImage ? !["image/png","image/jpeg","image/webp"].includes(file.type) : !getVideoMimeType(file)) throw new Error(isImage ? "Use a PNG, JPG or WebP image." : "Use an MP4, WebM or MOV video.");
+  if (isImage ? !["image/png","image/jpeg","image/webp"].includes(file.type) : !getVideoMimeType(file)) throw new Error(isImage ? "Use a PNG, JPG or WebP image." : "Choose a supported video file. MP4 (H.264/AAC) works best.");
   if (file.size > (isImage ? 10 * 1024 * 1024 : 1024 * 1024 * 1024)) throw new Error(isImage ? "Image must be 10 MB or smaller." : "The selected video is larger than the 1 GB upload limit.");
+  if(!isImage)await ensureVideoPlayable(file);
   const proposedReward = Number(video.reward_amount);
   if (!Number.isFinite(proposedReward) || proposedReward <= 0 || proposedReward > 1000) throw new Error("This reward is unavailable.");
   setBusy(form, true, "Uploading submission…");
-  const ext=isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:({"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"})[getVideoMimeType(file)]||"mp4";
+  const ext=isImage?({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type]:getVideoExtension(file);
   const path=form.dataset.rgSubmissionPath||(state.user.id+"/"+videoId+"/"+richgoUUID()+"."+ext);form.dataset.rgSubmissionPath=path;
   try {
     if(form.dataset.rgUploadedPath!==path){

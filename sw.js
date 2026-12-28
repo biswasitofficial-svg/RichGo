@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v49-profile-promos-settings";
+const CACHE_NAME = "richgo-workers-v50-video-container-support";
 const APP_SHELL = [
   "/",
   "/index.html",
