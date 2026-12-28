@@ -79,3 +79,63 @@ test('.assetsignore excludes internal directories and richgo-admin checks UUIDs 
   assert.ok(fn.includes('Invalid JSON body'));
   assert.ok(fn.includes('!UUID_RE.test(withdrawalId)'));
 });
+
+test('For You promotions stay on the intended filter and old Not submitted tab is hidden', () => {
+  const app=read('app.js');
+  const start=app.indexOf('function renderHomePromos()');
+  const end=app.indexOf('function renderInstallBanner()',start);
+  const state={feedMedia:"all",feedFilter:"all",search:""};
+  const ctx=vm.createContext({state,renderInstallBanner:()=>"<article>app</article>",renderEarnGuideCard:()=>"<article>guide</article>"});
+  vm.runInContext(app.slice(start,end),ctx);
+  assert.match(ctx.renderHomePromos(),/data-count="2"/);
+  for(const filter of ["new","reward","submitted"]){state.feedFilter=filter;assert.equal(ctx.renderHomePromos(),"");}
+  state.feedFilter="all";state.feedMedia="image";assert.equal(ctx.renderHomePromos(),"");
+  state.feedMedia="all";state.search="test";assert.equal(ctx.renderHomePromos(),"");
+  assert.ok(!app.includes('{ label: "Not submitted"'));
+});
+
+test('a failed optional read does not block a verified member profile or enable failed wallet', () => {
+  const app=read('app.js');
+  const start=app.indexOf('function pageDependencies(page)');
+  const end=app.indexOf('function pageLoadGate(page)',start);
+  const state={isAdmin:false,pageLoads:{wallet:"error",profile:"error",feed:"ready"}};
+  const ctx=vm.createContext({state});vm.runInContext(app.slice(start,end),ctx);
+  assert.equal(ctx.pageDataStatus("profile"),"ready");
+  assert.equal(ctx.pageDataStatus("wallet"),"error");
+  state.isAdmin=true;assert.equal(ctx.pageDataStatus("profile"),"error");
+});
+
+test('actual photo signatures are recognized without trusting file extensions', async () => {
+  const app=read('app.js');
+  const start=app.indexOf('async function rasterMime(file)');
+  const end=app.indexOf('function preparedPhoto(input)',start);
+  const ctx=vm.createContext({Uint8Array});vm.runInContext(app.slice(start,end),ctx);
+  const blob=arr=>new Blob([arr]);
+  assert.equal(await ctx.rasterMime(blob(Uint8Array.from([255,216,255,0]))),"image/jpeg");
+  assert.equal(await ctx.rasterMime(blob(Uint8Array.from([137,80,78,71,13,10,26,10]))),"image/png");
+  assert.equal(await ctx.rasterMime(blob(Buffer.from("RIFF0000WEBP"))),"image/webp");
+  assert.equal(await ctx.rasterMime(blob(Buffer.from("GIF89a"))),"image/gif");
+  assert.equal(await ctx.rasterMime(blob(Buffer.from("BM"))),"image/bmp");
+  assert.equal(await ctx.rasterMime(blob(Buffer.from("0000ftypavif"))),"image/avif");
+  assert.equal(await ctx.rasterMime(blob(Buffer.from("<svg onload='alert(1)'/>"))),"");
+});
+
+test('UUID fallback remains a cryptographic RFC4122 v4 identifier on older browsers', () => {
+  const app=read('app.js'),start=app.indexOf('function richgoUUID()'),end=app.indexOf('const root =',start);
+  const ctx=vm.createContext({crypto:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i;return b}},Uint8Array});
+  vm.runInContext(app.slice(start,end),ctx);
+  assert.match(ctx.richgoUUID(),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+test('first signed-in new creator starts Create once, not returning users or administrators', () => {
+ const app=read('app.js'),start=app.indexOf('function firstCreatorEntry('),end=app.indexOf('async function acceptSession',start);
+ const map=new Map(),state={isAdmin:false,isAdminAccount:false},localStorage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const ctx=vm.createContext({state,localStorage,Date});vm.runInContext(app.slice(start,end),ctx);
+ const now=Date.parse("2026-12-29T00:00:00Z"),fresh={id:"new",created_at:"2026-12-28T23:30:00Z"},old={id:"old",created_at:"2026-12-01T00:00:00Z"};
+ assert.equal(ctx.firstCreatorEntry(fresh,null,now),true);
+ assert.equal(ctx.firstCreatorEntry(fresh,{page:"profile",userId:"new"},now),false);
+ assert.equal(ctx.firstCreatorEntry(old,null,now),false);
+ assert.equal(ctx.firstCreatorEntry({id:"returning",created_at:fresh.created_at},{page:"wallet",userId:"returning"},now),false);
+ localStorage.setItem("richgo-signup-start:delayed","1");assert.equal(ctx.firstCreatorEntry({...old,id:"delayed"},null,now),true);
+ state.isAdmin=true;assert.equal(ctx.firstCreatorEntry({...fresh,id:"admin"},null,now),false);
+});

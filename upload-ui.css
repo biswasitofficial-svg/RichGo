@@ -921,3 +921,78 @@
   }
 }
 
+
+/* For You only: compact square promotions, neutral backdrop for the original brand. */
+#app .rg-home-promo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 12px 12px;max-width:480px}
+#app .rg-home-promo-grid[data-count="1"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#app .rg-home-promo-grid .rg-promo-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:5px;aspect-ratio:1;min-width:0;margin:0;padding:11px;border:1px solid #383338;border-radius:16px;background:#211e22;box-sizing:border-box;box-shadow:none}
+#app .rg-home-promo-grid .rg-install-banner{border-color:#754054;background:#2a2127}
+#app .rg-home-promo-grid .rg-install-mark,#app .rg-home-promo-grid .rg-guide-mark{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:11px;background:#171517;overflow:hidden}
+#app .rg-home-promo-grid .rg-install-mark img{width:42px;height:42px;object-fit:contain}
+#app .rg-home-promo-grid .rg-guide-mark{color:#ff91ac;background:#402733}
+#app .rg-home-promo-grid .rg-guide-mark .icon{width:25px;height:25px}
+#app .rg-home-promo-grid .rg-promo-copy{display:grid;gap:3px;flex:0 1 auto;min-width:0}
+#app .rg-home-promo-grid .rg-promo-copy strong{font-size:14px;line-height:1.15;font-weight:780;color:#fff}
+#app .rg-home-promo-grid .rg-promo-copy small{font-size:11px;line-height:1.2;color:#bfb9c0}
+#app .rg-home-promo-grid .rg-promo-tile button{width:100%;min-height:33px;padding:6px 8px!important;border-radius:9px;font-size:11px!important;line-height:1.1;font-weight:750;text-align:center}
+#app .rg-home-promo-grid .rg-earn-guide-card button{background:#373035;color:#ffd3df}
+@media(max-width:360px){#app .rg-home-promo-grid{gap:8px;margin-inline:10px}#app .rg-home-promo-grid .rg-promo-tile{padding:9px}#app .rg-home-promo-grid .rg-install-mark,#app .rg-home-promo-grid .rg-guide-mark{width:35px;height:35px;flex-basis:35px}#app .rg-home-promo-grid .rg-install-mark img{width:35px;height:35px}}
+#app .rg-profile-section-state{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:12px 14px;border-radius:12px;background:#202024;color:#b7b7bc}
+#app .rg-profile-section-state .rg-sk-line{max-width:40%;height:10px}
+#app .rg-profile-section-state .text-button{min-height:38px}
+#app .rg-settings-frame .main-container{padding-top:env(safe-area-inset-top,0px)!important}
+#app .rich-settings-page{max-width:680px;margin:0 auto;padding:16px 14px;gap:12px}
+#app .rich-settings-head{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+#app .rich-settings-head h1{font-size:23px;font-weight:760;letter-spacing:-.45px;margin:0}
+#app .rg-settings-back{width:40px;height:40px;border:1px solid #38383c;border-radius:50%;display:grid;place-items:center;background:#222226;color:#fff;flex:0 0 40px}
+#app .rg-settings-back svg{width:21px;height:21px}
+#app .rich-settings-card{box-shadow:none;border:1px solid #36363a;background:#242426;border-radius:15px;padding:14px}
+#app .rich-settings-section-head h2{font-size:16px;font-weight:740;letter-spacing:-.25px}
+#app .rich-settings-section-head .eyebrow{font-size:10px;letter-spacing:.65px;color:#c0bbc0}
+#app .rich-settings-link-row{min-height:64px;gap:12px}
+#app .rich-settings-link-row>span:nth-child(2){min-width:0;flex:1}
+#app .rich-settings-link-row strong{font-size:14px;color:#f4f4f5}
+#app .rich-settings-link-row small{font-size:12px;line-height:1.35;color:#b4b4b9}
+#app .rich-settings-link-icon.rg-settings-brand-icon{background:#171517;overflow:hidden}
+#app .rg-settings-brand-icon img{width:32px;height:32px;object-fit:contain}
+#app .rg-admin-compact-action{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;border-radius:10px;flex:0 0 44px;text-decoration:none}
+#app .rg-admin-compact-action svg{width:19px;height:19px}
+#app .rg-home-manage{position:absolute;top:9px;right:9px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #666;border-radius:50%;background:#19191c;color:white;z-index:3}
+#app .rg-home-manage svg{width:20px;height:20px}
+#app .rg-admin-manage-menu{display:grid;gap:7px}
+#app .rg-admin-manage-option{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid #39393d;border-radius:12px;background:#242428;color:#f4f4f5;min-height:44px;font-weight:650}
+#app .rg-admin-manage-option[data-action="admin-delete-post"]{color:#ff8093}
+#app .rich-home-frame .rg-home-action-row .rich-home-action[data-action="recreate-swipe-earn"]{background:rgba(255,72,118,.09)!important;color:#ffc0d0!important;box-shadow:inset 0 0 0 1px rgba(255,130,163,.48)!important}
+#app .rich-home-frame .rg-home-action-row .rich-home-action[data-action="recreate-swipe-earn"]:hover{background:rgba(255,72,118,.17)!important}
+
+/* Lightweight page skeletons: only a tiny transform animation, no continuous gradient repaint. */
+.rg-page-skeleton{--rg-sk-base:#29292b;padding-top:8px}
+.rg-page-skeleton .rg-loading-caption{padding:6px 2px 12px;color:#a9a9b0;font-weight:650;gap:7px}
+.rg-loading-spinner,.rg-boot-spinner{border-color:#40343c;border-top-color:#ff5c96;border-right-color:transparent;animation:rg-loader-spin .75s linear infinite}
+.rg-sk-line,.rg-sk-avatar,.rg-sk-pill,.rg-sk-media,.rg-sk-field{background:var(--rg-sk-base,#29292b);background-size:auto;animation:none!important}
+.rg-sk-card{background:#1c1c1f;border-color:#2c2c30;box-shadow:none}
+.rg-page-skeleton .rg-sk-feed{gap:12px}
+.rg-page-skeleton .rg-sk-card-copy{padding:10px 12px}
+@media(prefers-reduced-motion:reduce){.rg-loading-spinner,.rg-boot-spinner{animation:none!important}}
+.richgo-reduce-motion .rg-loading-spinner,.richgo-reduce-motion .rg-boot-spinner{animation:none!important}
+.rg-page-skeleton.rg-center-loading{display:grid;place-items:center;min-height:clamp(180px,45dvh,420px);padding:0;margin:0 auto}
+.rg-center-loading>.rg-loading-spinner{width:28px;height:28px;border-width:2.5px}
+.rg-account-loading>.rg-center-loading{min-height:70dvh}
+#app .rg-profile-section-state:has(>.rg-loading-spinner){justify-content:center}
+/* Glass-inspired depth without GPU-heavy filters on entry-level phones. */
+#app .rg-home-promo-grid .rg-promo-tile,#app .rich-settings-card,#app .rich-profile-hero,#app .rich-profile-metric,#app .rg-admin-frame .rg-admin-post-row{border-color:rgba(255,255,255,.095)!important;box-shadow:inset 0 1px rgba(255,255,255,.045)!important}
+#app .rg-home-promo-grid .rg-install-banner{background:linear-gradient(145deg,rgba(255,78,126,.095),rgba(255,255,255,.028)) #1e1b20}
+@media(max-width:700px){#app .rg-home-promo-grid .rg-promo-tile,#app .rich-settings-card,#app .rich-profile-hero,#app .rg-admin-frame .rg-admin-post-row{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+#app .topbar-inner .rg-current-page-brand{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto;white-space:nowrap}
+#app .topbar-inner .rg-current-page-brand .brand-mark{width:28px!important;height:28px!important;flex:0 0 28px;object-fit:contain}
+#app .topbar-inner .rg-current-page-brand>span{font-size:17px;font-weight:780;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .rich-home-frame .rg-current-page-brand>span{font-size:18px;font-weight:850}
+#app .rg-admin-dashboard-heading>h1{display:none}
+#app .rg-admin-dashboard-heading{justify-content:flex-end}
+@media(max-width:360px){#app .topbar-inner .rg-current-page-brand>span{font-size:15px}#app .topbar-inner .rg-current-page-brand .brand-mark{width:24px!important;height:24px!important;flex-basis:24px}#app .rich-profile-frame .topbar-inner{gap:5px}#app .rich-profile-frame .topbar-actions{gap:5px}}
+#app .rg-studio-direct-footer{display:grid!important;grid-template-columns:44px 44px minmax(0,1fr)!important;gap:8px!important}
+#app .rg-studio-direct-footer .recreate-context-upload{width:44px!important;min-height:44px!important;border-radius:12px!important}
+#app .rg-studio-direct-footer .recreate-context-upload .icon{width:21px;height:21px}
+#app .rg-studio-direct-footer .recreate-earn-cta{min-width:0}
+#app .rg-upload-confirmation{font-size:13px;line-height:1.4;color:#d8d8df;margin:0;text-align:center}
+#app .rg-upload-success-icon .icon{width:25px;height:25px}
