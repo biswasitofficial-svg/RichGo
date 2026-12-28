@@ -1111,3 +1111,28 @@
 #app .rg-admin-frame .rg-admin-media-actions>strong{font-size:13px!important;white-space:nowrap!important;color:#ff9caf!important}
 #app .rg-admin-frame .rg-admin-media-actions button[aria-label]{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important}
 @media(max-width:350px){#app .rg-admin-frame .rg-admin-media-card{grid-template-columns:60px minmax(0,1fr)!important;padding:10px!important;gap:8px!important}#app .rg-admin-frame .rg-admin-media-thumb{width:60px!important;height:55px!important}}
+
+/* Unified filter sheets: only a compact trigger remains in each list toolbar. */
+#app .rg-filter-trigger{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-width:42px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:#262629;color:#f5f5f5;padding:0;box-shadow:none}
+#app .rg-filter-trigger svg{display:block}
+#app .rg-filter-trigger:focus-visible{outline:2px solid #f99aad;outline-offset:2px}
+#app .rg-filter-count{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 3px;display:grid;place-items:center;background:#f66c89;border-radius:9px;color:#171719;font-size:10px;font-weight:750;border:1px solid #171719}
+#app .rg-filter-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;min-width:0}
+#app .rg-filter-line>span{font-size:12px;color:#b9b9bd;line-height:1.35;min-width:0}
+#app .feed-toolbar{display:flex!important;align-items:center!important;gap:8px!important}
+#app .feed-toolbar .feed-unified-tabs{flex:1;min-width:0;width:auto!important;overflow:auto}
+#app .feed-toolbar>.rg-filter-trigger{margin-right:4px}
+#app .rg-filter-dialog{background:#18181b!important;color:#f5f5f5!important;border-radius:22px 22px 0 0!important;max-width:600px!important;max-height:calc(88dvh - env(safe-area-inset-top))!important;overflow:auto}
+#app .rg-filter-sheet{display:grid;gap:16px;min-width:0}
+#app .rg-filter-sheet h2{font-size:20px;font-weight:750;margin:0;color:#f4f4f5}
+#app .rg-filter-sheet :is(.rg-choice-group,.rg-admin-filter,.rg-filter-advanced){border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+#app .rg-filter-sheet .rg-choice-group legend{color:#dedee1;font-size:13px;font-weight:650;margin:0 0 7px}
+#app .rg-filter-sheet .rg-choice-grid{gap:7px;flex-wrap:wrap}
+#app .rg-filter-sheet .rg-choice-grid label span{background:#28282d!important;border:1px solid #39393e!important;border-radius:12px!important;min-height:42px!important;color:#e1e1e4!important;white-space:normal;text-align:center}
+#app .rg-filter-sheet .rg-choice-grid label input:checked+span{background:var(--rg-brand-gradient,linear-gradient(135deg,#ef658d,#bb3965))!important;color:#fff!important;border-color:transparent!important}
+#app .rg-filter-sheet .rg-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+#app .rg-filter-sheet .rg-filter-grid label{min-width:0;color:#dcdce0}
+#app .rg-filter-sheet .rg-filter-grid input{width:100%;min-width:0;background:#27272b!important;border-color:#404046!important;color:#fff!important;font-size:16px!important}
+#app .rg-filter-sheet-actions{display:grid!important;grid-template-columns:1fr 1.2fr;gap:10px;padding-top:12px;position:sticky;bottom:0;background:#18181b;z-index:2}
+#app .rg-filter-sheet-actions button{min-height:46px!important;border-radius:12px!important}
+@media(max-width:360px){#app .rg-filter-sheet .rg-filter-grid{grid-template-columns:minmax(0,1fr)}}

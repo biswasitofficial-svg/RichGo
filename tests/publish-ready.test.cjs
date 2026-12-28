@@ -259,3 +259,17 @@ test('deleted media cleanup checks other references and verifies actual storage 
  const sql=read('supabase/migrations/20261228221748_richgo_remove_linked_media_preserve_ledger.sql');
  assert.ok(sql.includes("storage_path is null and thumbnail_path is null"));
 });
+
+test('common filters use one popup trigger and preserve navigation tabs',()=>{
+ const app=read("app.js"),start=app.indexOf("function filterIcon()"),end=app.indexOf("function renderAdminSubmissions(",start),css=read("upload-ui.css");
+ const state={isAdmin:true,feedMedia:"all",feedFilter:"reward",adminReviewFilters:{status:"pending",sort:"high"},originalReviewFilter:"pending_review",adminPublishedTab:"image"};
+ let shown="";const ctx=vm.createContext({state,esc:String,modal:html=>shown=html,root:{querySelector:()=>({classList:{add(){}}})}});
+ vm.runInContext(app.slice(start,end),ctx);
+ ctx.openFeedFilters();assert.ok(shown.includes('id="feed-filter-form"')&&shown.includes('value="reward" checked'));
+ ctx.openAdminReviewFilters();assert.ok(shown.includes('id="admin-review-filter"')&&shown.includes("Min reward")&&shown.includes("From"));
+ assert.equal(ctx.adminFilterCount(),2);
+ ctx.openOriginalFilters();assert.ok(shown.includes("Upload status")&&shown.includes("Approved"));
+ ctx.openPublishedFilters();assert.ok(shown.includes('value="image" checked'));
+ state.isAdmin=false;shown="";ctx.openAdminReviewFilters();assert.equal(shown,"");
+ assert.ok(css.includes(".rg-filter-sheet-actions")&&css.includes(".rg-filter-trigger"));
+});
