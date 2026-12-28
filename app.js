@@ -1194,18 +1194,31 @@ function closeModal() {
   if (holder) holder.innerHTML = "";
   if(root.querySelector(".rg-page-skeleton,.rg-load-error"))queueMicrotask(()=>{if(!activeInteraction()&&!root.querySelector(".modal")&&pageDataStatus(state.page)!=="loading")render();});
 }
-function embedUrl(url) {
+function safeHttpUrl(url) {
   if (!url) return "";
   try {
     const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.replace("/", "");
-    if (parsed.hostname.includes("youtube.com")) {
-      const id = parsed.searchParams.get("v") || parsed.pathname.split("/").filter(Boolean).pop();
-      if (id) return "https://www.youtube-nocookie.com/embed/" + id;
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+  } catch (error) { return ""; }
+}
+function embedUrl(url) {
+  const safe = safeHttpUrl(url);
+  if (!safe) return "";
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "youtu.be") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0] || "";
+      if (/^[A-Za-z0-9_-]{6,15}$/.test(id)) return "https://www.youtube-nocookie.com/embed/" + id;
     }
-    if (parsed.hostname.includes("vimeo.com")) {
-      const id = parsed.pathname.split("/").filter(Boolean).pop();
-      if (id && /^\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
+    if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      const id = parsed.searchParams.get("v") || ((parts[0] === "embed" || parts[0] === "shorts") ? parts[1] : "");
+      if (id && /^[A-Za-z0-9_-]{6,15}$/.test(id)) return "https://www.youtube-nocookie.com/embed/" + id;
+    }
+    if (host === "vimeo.com" || host.endsWith(".vimeo.com")) {
+      const id = parsed.pathname.split("/").filter(Boolean).pop() || "";
+      if (/^\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
     }
   } catch (error) { return ""; }
   return "";
@@ -1215,8 +1228,9 @@ function playerMarkup(video, signedUrl, cleanPreview=false) {
   if (signedUrl) return '<div class="rg-video-stage"><video class="video-player" src="' + esc(signedUrl) + '" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>' + (!state.isAdmin&&!cleanPreview?'<span class="rg-video-watermark" aria-hidden="true">RICHGO · '+esc(state.profile?.full_name||"CREATOR")+'</span>':'')+'</div>';
   if (video.external_video_url) {
     const embed = embedUrl(video.external_video_url);
-    if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
-    return '<div class="external-video-note"><p>This reference is hosted externally.</p><a class="btn btn-soft" href="' + esc(video.external_video_url) + '" target="_blank" rel="noopener noreferrer">Open reference video ↗</a></div>';
+    if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
+    const externalHref = safeHttpUrl(video.external_video_url);
+    if (externalHref) return '<div class="external-video-note"><p>This reference is hosted externally.</p><a class="btn btn-soft" href="' + esc(externalHref) + '" target="_blank" rel="noopener noreferrer">Open reference video ↗</a></div>';
   }
   return '<div class="video-placeholder player-placeholder"><span>Video preview is not available.</span></div>';
 }
@@ -2111,7 +2125,8 @@ async function createVideo(form) {
     if (!thumbnail && isImage) thumbnail = file;
     if (!thumbnail && !isImage && file instanceof File) thumbnail = await generateVideoThumbnail(file);
     if (!thumbnail && externalUrl) {
-      const yt = externalUrl.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+      const embed = embedUrl(externalUrl);
+      const yt = embed.match(/^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})$/);
       if (yt) {
         try { const response = await fetch("https://img.youtube.com/vi/" + yt[1] + "/hqdefault.jpg"); if (response.ok) thumbnail = await response.blob(); }
         catch (error) { console.warn("External thumbnail unavailable:", error); }

@@ -1,7 +1,8 @@
-const CACHE_NAME = "richgo-workers-v46-original-approval-profile";
+const CACHE_NAME = "richgo-workers-v47-publish-ready";
 const APP_SHELL = [
   "/",
   "/index.html",
+  "/offline.html",
   "/styles.css",
   "/home-ui.css",
   "/profile-ui.css",
@@ -11,7 +12,9 @@ const APP_SHELL = [
   "/config.js",
   "/manifest.webmanifest",
   "/assets/icon.svg",
-  "/assets/mark.svg"
+  "/assets/mark.svg",
+  "/assets/icon-192.png",
+  "/assets/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (event) {
@@ -67,6 +70,7 @@ self.addEventListener("fetch", function (event) {
     url.pathname === "/upload-ui.css" ||
     url.pathname === "/rewards-ui.css" ||
     url.pathname === "/config.js" ||
+    url.pathname === "/manifest.webmanifest" ||
     url.pathname === "/sw.js";
 
   if (isAppFile) {
@@ -81,7 +85,11 @@ self.addEventListener("fetch", function (event) {
         return response;
       }).catch(function () {
         return caches.match(request).then(function (cached) {
-          return cached || caches.match(url.pathname).then(function(asset){return asset || (request.mode === "navigate" ? caches.match("/index.html") : Response.error());});
+          return cached || caches.match(url.pathname).then(function (asset) {
+            if (asset) return asset;
+            if (request.mode === "navigate") return caches.match("/offline.html").then(function (off) { return off || caches.match("/index.html"); });
+            return Response.error();
+          });
         });
       })
     );
@@ -99,6 +107,9 @@ self.addEventListener("fetch", function (event) {
           });
         }
         return response;
+      }).catch(function () {
+        if (request.mode === "navigate") return caches.match("/offline.html");
+        return Response.error();
       });
     })
   );

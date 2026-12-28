@@ -6,7 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
+  "X-Content-Type-Options": "nosniff",
+  "Cache-Control": "no-store",
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
@@ -39,13 +43,20 @@ Deno.serve(async (req: Request) => {
       .from("profiles").select("role").eq("id", user.id).single();
     if (profileError || profile?.role !== "admin") return json({ error: "Admin access required" }, 403);
 
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "Invalid JSON body" }, 400);
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "Invalid JSON body" }, 400);
+    }
     const action = String(body.action || "");
 
     if (action === "download_media") {
       const id=String(body.media_id||"");
       const kind=String(body.media_kind||"");
-      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||!["reference","submission"].includes(kind))return json({error:"Invalid media request"},400);
+      if(!UUID_RE.test(id)||!["reference","submission"].includes(kind))return json({error:"Invalid media request"},400);
       let path="",title="RichGo media",bucket="reference-videos";
       if(kind==="submission"){
         const {data:submission,error}=await adminClient.from("submissions").select("submitted_path,video_id").eq("id",id).single();
@@ -72,7 +83,7 @@ Deno.serve(async (req: Request) => {
       const submissionId = String(body.submission_id || "");
       const status = String(body.status || "");
       const reviewerNote = String(body.reviewer_note || "").slice(0, 2000);
-      if (!/^[0-9a-f-]{36}$/i.test(submissionId) || !["approved","rejected","revision_requested"].includes(status)) return json({error:"Invalid review request"},400);
+      if (!UUID_RE.test(submissionId) || !["approved","rejected","revision_requested"].includes(status)) return json({error:"Invalid review request"},400);
       const {data:submission,error:readError}=await adminClient.from("submissions").select("id,user_id,video_id,status,requested_reward_amount,submitted_path,note,media_type").eq("id",submissionId).single();
       if(readError||!submission)return json({error:"Submission not found"},404);
       if(submission.user_id===user.id)return json({error:"Cannot review your own recreation"},403);
@@ -102,7 +113,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "update_withdrawal") {
       const withdrawalId=String(body.withdrawal_id||""),status=String(body.status||""),note=String(body.admin_note||"").slice(0,2000);
-      if(!withdrawalId||!["processing","paid","rejected"].includes(status))return json({error:"Invalid withdrawal update"},400);
+      if(!UUID_RE.test(withdrawalId)||!["processing","paid","rejected"].includes(status))return json({error:"Invalid withdrawal update"},400);
       const {data:review,error}=await userClient.rpc("richgo_admin_review_withdrawal",{p_request_id:withdrawalId,p_status:status,p_note:note});
       if(error)throw error;
       return json({success:true,withdrawal_id:review.id,status:review.status});

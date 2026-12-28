@@ -7,11 +7,21 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RichGo">
   <meta name="application-name" content="RichGo">
-  <link rel="apple-touch-icon" href="/assets/icon.svg">
-  <meta name="description" content="Create, submit and earn with RichGo.">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <meta name="description" content="Watch reference videos, recreate them, submit your work and earn rewards with RichGo.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RichGo — Create. Submit. Earn.">
+  <meta property="og:description" content="Watch reference videos, recreate them, submit your work and earn rewards with RichGo.">
+  <meta property="og:image" content="/assets/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="RichGo — Create. Submit. Earn.">
+  <meta name="twitter:description" content="Watch reference videos, recreate them, submit your work and earn rewards with RichGo.">
+  <meta name="twitter:image" content="/assets/icon-512.png">
   <title>RichGo — Create. Submit. Earn.</title>
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/icon-192.png" sizes="192x192" type="image/png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/home-ui.css">
@@ -21,7 +31,7 @@
 </head>
 <body>
   <div id="app">
-    <div class="boot-screen" role="status" aria-label="Starting RichGo"><img class="brand-mark" src="/assets/mark.svg" alt=""><span>R!CHGO</span><i class="rg-boot-spinner" aria-hidden="true"></i></div>
+    <div class="boot-screen" role="status" aria-label="Starting RichGo"><img class="brand-mark" src="/assets/mark.svg" alt="" width="44" height="44"><span>R!CHGO</span><i class="rg-boot-spinner" aria-hidden="true"></i></div>
   </div>
   <script>
     (function () {
@@ -32,7 +42,9 @@
         if (!app || !app.querySelector(".boot-screen")) { console.warn("RichGo runtime warning", message); return; }
         failed = true;
         var safeMessage = String(message || "").replace(/[<>&"]/g, "");
-        app.innerHTML = '<main style="min-height:100dvh;display:grid;place-content:center;gap:14px;padding:28px;text-align:center;background:#070707;color:#fff;font:15px system-ui"><div style="font-size:24px;font-weight:800;color:#ff4367">R!CHGO</div><strong>RichGo could not start</strong><p style="max-width:300px;margin:0 auto;color:#b3b3b3;line-height:1.5">Please check your internet connection and try again. ' + safeMessage + '</p><button onclick="location.reload()" style="margin:8px auto 0;padding:13px 24px;border:0;border-radius:999px;background:#ff4367;color:white;font-weight:700">Reload app</button></main>';
+        app.innerHTML = '<main style="min-height:100dvh;display:grid;place-content:center;gap:14px;padding:28px;text-align:center;background:#070707;color:#fff;font:15px system-ui"><div style="font-size:24px;font-weight:800;color:#ff4367">R!CHGO</div><strong>RichGo could not start</strong><p style="max-width:300px;margin:0 auto;color:#b3b3b3;line-height:1.5">Please check your internet connection and try again. ' + safeMessage + '</p><button id="rg-reload-btn" type="button" style="margin:8px auto 0;padding:13px 24px;border:0;border-radius:999px;background:#ff4367;color:white;font-weight:700;cursor:pointer">Reload app</button></main>';
+        var btn = document.getElementById("rg-reload-btn");
+        if (btn) btn.addEventListener("click", function () { location.reload(); });
       }
       window.addEventListener("error", function (event) {
         if (event && event.message) showLaunchError(event.message);
