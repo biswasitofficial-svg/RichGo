@@ -457,8 +457,8 @@ function videoCard(video) {
     '</div></article>';
 }
 function homeCreatorIdentity(video){const member=(state.leaderboard||[]).find(m=>m.creator_id===video.created_by&&!m.isDemo),p=(state.profiles||[]).find(p=>p.id===video.created_by),own=state.user?.id===video.created_by;const name=member?.display_name||p?.full_name||(own?state.profile?.full_name:"")||"RichGo creator";const photo=(own?state.profileAvatarUrl:"")||state.memberAvatars?.[video.created_by]||member?.avatar_url||p?.avatar_url;const avatar='<span class="rg-feed-avatar">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">':'<span>'+esc(name.trim().charAt(0).toUpperCase()||"R")+'</span>')+'</span><span class="rg-feed-creator-name">'+esc(name)+'</span>';return member?'<button class="rg-feed-creator" data-action="open-creator-profile" data-creator-id="'+esc(member.creator_id)+'" aria-label="View '+esc(name)+' profile">'+avatar+'</button>':'<span class="rg-feed-creator">'+avatar+'</span>';}
-function photoShape(video){const ratio=Number(state.photoShapes?.[video.id]||1);return{ratio,wide:ratio<.9||ratio>1.1};}
-let photoReflowQueued=false;document.addEventListener("load",event=>{const img=event.target,id=img?.dataset?.rgPhotoId;if(!id||!img.naturalWidth||!img.naturalHeight||state.photoShapes[id])return;const ratio=img.naturalWidth/img.naturalHeight;state.photoShapes[id]=ratio;if(ratio>=.9&&ratio<=1.1)return;if(!photoReflowQueued&&state.page==="videos"){photoReflowQueued=true;requestAnimationFrame(()=>{photoReflowQueued=false;const grid=root.querySelector("#video-grid");if(!grid||state.page!=="videos")return;const y=scrollY;grid.innerHTML=renderVideoGrid();scrollTo(0,y);});}},true);
+function photoShape(video){const ratio=Number(state.photoShapes?.[video.id]||1);return{ratio,wide:ratio>1.3};}
+let photoReflowQueued=false;document.addEventListener("load",event=>{const img=event.target,id=img?.dataset?.rgPhotoId;if(!id||!img.naturalWidth||!img.naturalHeight||state.photoShapes[id])return;const ratio=img.naturalWidth/img.naturalHeight;state.photoShapes[id]=ratio;if(ratio<=1.3)return;if(!photoReflowQueued&&state.page==="videos"){photoReflowQueued=true;requestAnimationFrame(()=>{photoReflowQueued=false;const grid=root.querySelector("#video-grid");if(!grid||state.page!=="videos")return;const y=scrollY;grid.innerHTML=renderVideoGrid();scrollTo(0,y);});}},true);
 function compactStat(value){return new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:1}).format(Math.max(0,Number(value)||0));}
 function compactDollars(value){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2,minimumFractionDigits:0}).format(Math.max(0,Number(value)||0));}
 function homeTaskStats(video){
@@ -1194,18 +1194,31 @@ function closeModal() {
   if (holder) holder.innerHTML = "";
   if(root.querySelector(".rg-page-skeleton,.rg-load-error"))queueMicrotask(()=>{if(!activeInteraction()&&!root.querySelector(".modal")&&pageDataStatus(state.page)!=="loading")render();});
 }
-function embedUrl(url) {
+function safeHttpUrl(url) {
   if (!url) return "";
   try {
     const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.replace("/", "");
-    if (parsed.hostname.includes("youtube.com")) {
-      const id = parsed.searchParams.get("v") || parsed.pathname.split("/").filter(Boolean).pop();
-      if (id) return "https://www.youtube-nocookie.com/embed/" + id;
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+  } catch (error) { return ""; }
+}
+function embedUrl(url) {
+  const safe = safeHttpUrl(url);
+  if (!safe) return "";
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "youtu.be") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0] || "";
+      if (/^[A-Za-z0-9_-]{6,15}$/.test(id)) return "https://www.youtube-nocookie.com/embed/" + id;
     }
-    if (parsed.hostname.includes("vimeo.com")) {
-      const id = parsed.pathname.split("/").filter(Boolean).pop();
-      if (id && /^\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
+    if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      const id = parsed.searchParams.get("v") || ((parts[0] === "embed" || parts[0] === "shorts") ? parts[1] : "");
+      if (id && /^[A-Za-z0-9_-]{6,15}$/.test(id)) return "https://www.youtube-nocookie.com/embed/" + id;
+    }
+    if (host === "vimeo.com" || host.endsWith(".vimeo.com")) {
+      const id = parsed.pathname.split("/").filter(Boolean).pop() || "";
+      if (/^\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
     }
   } catch (error) { return ""; }
   return "";
@@ -1215,8 +1228,9 @@ function playerMarkup(video, signedUrl, cleanPreview=false) {
   if (signedUrl) return '<div class="rg-video-stage"><video class="video-player" src="' + esc(signedUrl) + '" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback playsinline preload="metadata"></video>' + (!state.isAdmin&&!cleanPreview?'<span class="rg-video-watermark" aria-hidden="true">RICHGO · '+esc(state.profile?.full_name||"CREATOR")+'</span>':'')+'</div>';
   if (video.external_video_url) {
     const embed = embedUrl(video.external_video_url);
-    if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
-    return '<div class="external-video-note"><p>This reference is hosted externally.</p><a class="btn btn-soft" href="' + esc(video.external_video_url) + '" target="_blank" rel="noopener noreferrer">Open reference video ↗</a></div>';
+    if (embed) return '<div class="player-frame"><iframe src="' + esc(embed) + '" title="' + esc(video.title) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
+    const externalHref = safeHttpUrl(video.external_video_url);
+    if (externalHref) return '<div class="external-video-note"><p>This reference is hosted externally.</p><a class="btn btn-soft" href="' + esc(externalHref) + '" target="_blank" rel="noopener noreferrer">Open reference video ↗</a></div>';
   }
   return '<div class="video-placeholder player-placeholder"><span>Video preview is not available.</span></div>';
 }
@@ -2111,7 +2125,8 @@ async function createVideo(form) {
     if (!thumbnail && isImage) thumbnail = file;
     if (!thumbnail && !isImage && file instanceof File) thumbnail = await generateVideoThumbnail(file);
     if (!thumbnail && externalUrl) {
-      const yt = externalUrl.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+      const embed = embedUrl(externalUrl);
+      const yt = embed.match(/^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})$/);
       if (yt) {
         try { const response = await fetch("https://img.youtube.com/vi/" + yt[1] + "/hqdefault.jpg"); if (response.ok) thumbnail = await response.blob(); }
         catch (error) { console.warn("External thumbnail unavailable:", error); }

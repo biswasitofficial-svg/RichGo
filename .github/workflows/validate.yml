@@ -27,3 +27,5 @@ jobs:
         run: node --input-type=module --check < config.js
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+      - name: Run publish-ready security & PWA tests
+        run: node tests/publish-ready.test.cjs

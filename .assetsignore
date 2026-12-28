@@ -6,6 +6,7 @@ node_modules/
 .github/
 docs/
 supabase/
+tests/
 .gitignore
 README.md
 BRANDED_AUTH_EMAILS.md

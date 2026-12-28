@@ -5384,3 +5384,25 @@ html,body,#app,
   #app .app-frame.inbox-app-frame .inbox-fullscreen {height:calc(100dvh - var(--topbar-height,58px) - 68px)!important;}
 }
 #app .app-frame.inbox-app-frame .inbox-conversation {max-height:none!important;}
+
+/* === Publish-ready mobile UX & low-end device performance layer === */
+html{text-size-adjust:100%;-webkit-text-size-adjust:100%}
+a,button,summary,input,select,textarea{touch-action:manipulation}
+@media(max-width:700px){
+  /* Prevent iOS Safari auto-zoom when focusing inputs/selects/textareas. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea{font-size:16px!important}
+  /* Reduce GPU overdraw from stacked backdrop blurs on budget Android phones. */
+  .app-header,.bottom-nav,.modal,.modal-backdrop,.toast,.card,.video-card,
+  .rg-sheet,.inbox-composer,.inbox-header,.auth-card,.profile-card,
+  .wallet-card,.rank-card,.task-card,.stat-card{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  .bottom-nav,.app-header{background-color:rgba(17,18,20,.96)}
+}
+@media(prefers-reduced-transparency:reduce){
+  *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+

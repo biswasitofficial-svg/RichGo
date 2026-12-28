@@ -58,10 +58,11 @@ For local testing, run `python3 -m http.server 4173` from the repository root an
 
 ## Project status
 
-- The PWA and backend integration are merged into `main`.
-- GitHub Actions validation passed on the current `main` commit.
-- The Supabase project is active; the six repository migrations are applied, the `richgo-admin` Edge Function is active, and all three private storage buckets exist.
-- The database currently has no member profiles, tasks, submissions, earnings or withdrawals. Create and promote the first administrator, then complete the end-to-end launch checks before opening registration to the public.
-- A Vercel preview deployment was reported ready by the Vercel GitHub integration. The production domain and a fresh production deployment still need to be verified.
+- The PWA, Supabase integration, USD wallet, creator network rankings, bilingual recreation guides, and original upload approvals are on `main` (v46+).
+- Database schema comprises **34 SQL migrations** in `supabase/migrations/`, paired with the `richgo-admin` Edge Function (with strict UUID validation, JSON body guards, and security response headers) and private Storage buckets.
+- Installable PWA assets now include unclipped centered SVG emblems, PNG icons (`192×192`, `512×512`, `maskable`, `apple-touch-icon`), and an offline fallback page (`offline.html`).
+- Security & caching headers (`HSTS`, scoped `CSP`, `X-Frame-Options: DENY`, `sw.js` `no-cache`, `manifest.webmanifest` content type) are synchronized across `vercel.json` and `_headers`.
+- Automated checks run in GitHub Actions (`validate.yml`), including `tests/publish-ready.test.cjs`.
+- Before opening public registration, complete the remaining account-owner operational checks in [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) (production Auth URLs & SMTP templates, first admin promotion, end-to-end upload/payout test, and public Terms/Privacy/Refund policies).
 
 See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) for the remaining operational steps.
