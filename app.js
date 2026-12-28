@@ -23,6 +23,7 @@ document.addEventListener("loadedmetadata", function(event) {
     if (Number.isFinite(video.duration) && video.duration > 0.08) video.currentTime = Math.min(0.25, video.duration / 12);
   } catch (error) { console.warn("Could not seek to the video thumbnail frame:", error); }
 }, true);
+const deletedPostIds=new Set(),archivedPostIds=new Set();
 const state = {
   session: null,
   user: null,
@@ -574,7 +575,7 @@ function renderVideoGrid() {
  if(state.feedStatus==="error")return pageLoadError("videos");
  const query = state.search.trim().toLowerCase();
   let items = state.videos.filter(function (video) {
-    return (video.status === "published" || (state.isAdmin && !["pending_review","rejected"].includes(video.status))) && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
+    return (video.status === "published" && !video.content_deleted_at && !deletedPostIds.has(video.id) && !archivedPostIds.has(video.id)) && (state.feedMedia === "all" || (video.media_type || "video") === state.feedMedia) && (!query || (video.title + " " + (video.description || "")).toLowerCase().includes(query));
   });
   if (state.feedFilter === "new") items = items.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
   if (state.feedFilter === "reward") items = items.filter(hasPositiveReward).sort(function(a,b){return Number(b.reward_amount)-Number(a.reward_amount);});
@@ -585,7 +586,7 @@ function renderVideoGrid() {
 }
 function adminStat(label,value,detail,glyph,page,filter=""){return '<button type="button" class="stat-card rg-click-stat" data-action="admin-dashboard-link" data-page="'+page+'" data-filter="'+filter+'"><div class="stat-top"><span>'+esc(label)+'</span><span class="stat-icon">'+icon(glyph)+'</span></div><strong>'+esc(value)+'</strong><small>'+esc(detail)+'</small></button>';}
 function adminActionGlyph(name){const paths={Share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4M8.7 13.5l6.6 4"/>',Publish:'<path d="M12 21V9m-5 5 5-5 5 5M4 8V3h16v5"/>',Download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',Edit:'<path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/>',Archive:'<path d="M4 4h16v4H4zM6 8v12h12V8M9 12h6"/>',Delete:'<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'};return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>';}
-function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"),kind=state.adminPublishedTab||"all",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=(kind==="image"?photos:kind==="video"?videos:all).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-filter-line"><span>'+({all:"All media",video:"Videos",image:"Photos"}[kind]||"All media")+' · '+items.length+'</span>'+filterTrigger("open-published-filters",kind==="all"?0:1,"Published media filter")+'</div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row rg-admin-media-card"><button class="rg-admin-post-thumb rg-admin-media-thumb" data-action="open-video" data-id="'+esc(v.id)+'" aria-label="Preview '+esc(v.title)+'">'+referenceProfileThumb(v)+'<span class="rg-admin-media-badge">'+icon(v.media_type==="image"?"image":"play")+'</span></button><div class="rg-admin-post-info rg-admin-media-copy"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions rg-admin-media-actions">'+(v.storage_path?'<button type="button" data-action="admin-download-media" data-id="'+esc(v.id)+'" class="rg-admin-download" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button>':'')+'<button type="button" data-action="edit-reference" data-id="'+esc(v.id)+'"  aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button><button type="button" data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published" aria-label="Archive" title="Archive">'+adminActionGlyph("Archive")+'</button><button type="button" data-action="admin-delete-post" data-id="'+esc(v.id)+'"  aria-label="Delete" title="Delete">'+adminActionGlyph("Delete")+'</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
+function renderAdminPublished(){const all=state.videos.filter(v=>v.status==="published"&&!v.content_deleted_at&&!deletedPostIds.has(v.id)&&!archivedPostIds.has(v.id)),kind=state.adminPublishedTab||"all",photos=all.filter(v=>v.media_type==="image"),videos=all.filter(v=>(v.media_type||"video")==="video"),items=(kind==="image"?photos:kind==="video"?videos:all).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));return '<section id="rg-admin-published" class="section-block rg-admin-published"><div class="section-heading"><h2>Published posts</h2><button class="text-button" data-action="open-create-menu">Publish new</button></div><div class="rg-filter-line"><span>'+({all:"All media",video:"Videos",image:"Photos"}[kind]||"All media")+' · '+items.length+'</span>'+filterTrigger("open-published-filters",kind==="all"?0:1,"Published media filter")+'</div>'+(items.length?'<div class="rg-admin-published-list">'+items.map(v=>'<article class="rg-admin-post-row rg-admin-media-card"><button class="rg-admin-post-thumb rg-admin-media-thumb" data-action="open-video" data-id="'+esc(v.id)+'" aria-label="Preview '+esc(v.title)+'">'+referenceProfileThumb(v)+'<span class="rg-admin-media-badge">'+icon(v.media_type==="image"?"image":"play")+'</span></button><div class="rg-admin-post-info rg-admin-media-copy"><strong>'+esc(v.title)+'</strong><span>'+(hasPositiveReward(v)?money(v.reward_amount,v.currency||"USD"):"Free")+'</span><div class="rg-admin-post-actions rg-admin-media-actions">'+(v.storage_path?'<button type="button" data-action="admin-download-media" data-id="'+esc(v.id)+'" class="rg-admin-download" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button>':'')+'<button type="button" data-action="edit-reference" data-id="'+esc(v.id)+'"  aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button><button type="button" data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="published" aria-label="Archive" title="Archive">'+adminActionGlyph("Archive")+'</button><button type="button" data-action="admin-delete-post" data-id="'+esc(v.id)+'"  aria-label="Delete" title="Delete">'+adminActionGlyph("Delete")+'</button></div></div></article>').join("")+'</div>':emptyState("Publish your next post","Upload an original photo or video.",'<button data-action="open-create-menu" class="btn btn-primary">Publish media</button>'))+'</section>';}
 function openAdminManagePost(id){
  if(!state.isAdmin)return;
  const v=state.videos.find(x=>x.id===id);if(!v)return;
@@ -595,7 +596,7 @@ function openAdminManagePost(id){
 }
 function renderAdminArchived(){
  if(!state.isAdmin)return "";
- const rows=state.videos.filter(v=>v.status==="archived"&&!v.content_deleted_at).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const rows=state.videos.filter(v=>v.status==="archived"&&!v.content_deleted_at&&!deletedPostIds.has(v.id)).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  return '<section class="section-block rg-admin-published" id="rg-admin-archived"><div class="section-heading"><h2>Archive</h2><span>'+rows.length+' posts</span></div>'+(rows.length?'<div class="rg-admin-published-list">'+rows.map(v=>'<article class="rg-admin-post-row rg-admin-media-card"><button class="rg-admin-post-thumb rg-admin-media-thumb" data-action="open-video" data-id="'+esc(v.id)+'" aria-label="Preview '+esc(v.title)+'">'+referenceProfileThumb(v)+'</button><div class="rg-admin-post-info rg-admin-media-copy"><strong>'+esc(v.title)+'</strong><span>Archived · not in feed</span><div class="rg-admin-post-actions rg-admin-media-actions"><button data-action="toggle-video-status" data-id="'+esc(v.id)+'" data-status="archived" aria-label="Restore to feed" title="Restore to feed">'+adminActionGlyph("Publish")+'</button><button data-action="edit-reference" data-id="'+esc(v.id)+'" aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button><button data-action="admin-delete-post" data-id="'+esc(v.id)+'" aria-label="Delete" title="Delete">'+adminActionGlyph("Delete")+'</button></div></div></article>').join("")+'</div>':'<div class="rg-profile-section-state"><small>No archived posts yet.</small></div>')+'</section>';
 }
 function renderAdminProfileLibrary(){
@@ -638,7 +639,7 @@ async function adminDeletePost(button){
   const r=linked?await supabase.from("reference_videos").update(tombstone).eq("id",v.id).select("id,content_deleted_at").single():await supabase.from("reference_videos").delete().eq("id",v.id).select("id").single();
   if(r.error||!r.data||(linked&&!r.data.content_deleted_at))throw r.error||new Error("Deletion not confirmed.");
   if(state.user?.id!==uid||!state.isAdmin)return;
-  state.videos=state.videos.filter(x=>x.id!==v.id);closeModal();render();
+  deletedPostIds.add(v.id);archivedPostIds.delete(v.id);state.videos=state.videos.filter(x=>x.id!==v.id);closeModal();render();
   const clean=await finishDeletedMedia([["reference-videos",v.storage_path,"reference_videos","storage_path"],["thumbnails",v.thumbnail_path,"reference_videos","thumbnail_path"]]);
   if(state.user?.id!==uid||!state.isAdmin)return;
   toast(clean.failed?"Post removed; storage cleanup could not be confirmed.":clean.shared?"Post removed; a shared asset is still used elsewhere.":"Post and stored media deleted.",clean.failed?"error":"success");await loadData();
@@ -661,13 +662,13 @@ async function adminDeleteRecreation(button){
  }catch(e){toast(e.message||"Recreation could not be deleted.","error");}finally{button.disabled=false;}
 }
 function originalReviewRows(){
- return state.videos.filter(v=>!v.content_deleted_at&&v.source_submission_id==null&&(v.status==="pending_review"||v.original_reviewed_at));
+ return state.videos.filter(v=>!v.content_deleted_at&&!deletedPostIds.has(v.id)&&v.source_submission_id==null&&(v.status==="pending_review"||v.original_reviewed_at));
 }
 function renderOriginalReviewsPage(){
  const filter=state.originalReviewFilter||"pending_review",all=originalReviewRows(),counts={pending_review:all.filter(v=>v.status==="pending_review").length,published:all.filter(v=>["published","archived"].includes(v.status)&&v.original_reviewed_at).length,rejected:all.filter(v=>v.status==="rejected").length};
  const rows=all.filter(v=>filter==="published"?["published","archived"].includes(v.status)&&v.original_reviewed_at:v.status===filter).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  const tabs=[["pending_review","Pending"],["published","Approved"],["rejected","Rejected"]].map(([key,label])=>'<button type="button" data-action="original-review-filter" data-filter="'+key+'" class="'+(filter===key?"active":"")+'" aria-pressed="'+(filter===key)+'">'+label+' <span>'+counts[key]+'</span></button>').join("");
- const list=rows.map(v=>{const creator=state.profiles.find(p=>p.id===v.created_by),pending=v.status==="pending_review";return '<article class="rg-original-review-row rg-admin-media-card"><button class="rg-original-review-thumb rg-admin-media-thumb" data-action="'+(pending?"review-original":"open-video")+'" data-id="'+esc(v.id)+'" aria-label="Preview '+esc(v.title)+'">'+referenceProfileThumb(v)+'</button><div class="rg-original-review-copy rg-admin-media-copy"><strong>'+esc(v.title||"Creator upload")+'</strong><span>'+esc(creator?.full_name||"Creator")+' · '+(v.media_type==="image"?"Photo":"Video")+'</span>'+statusBadge(v.status)+(v.original_review_note?'<small>'+esc(v.original_review_note)+'</small>':'')+'</div><div class="rg-original-review-actions rg-admin-media-actions">'+(pending?'<button class="btn btn-primary btn-small" data-action="review-original" data-id="'+esc(v.id)+'">Review</button>':v.status==="rejected"?'':'<strong>'+money(v.reward_amount,"USD")+'</strong><button class="btn btn-soft btn-small rg-admin-compact-action" data-action="edit-reference" data-id="'+esc(v.id)+'" aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button>')+'</div></article>';}).join("");
+ const list=rows.map(v=>{const creator=state.profiles.find(p=>p.id===v.created_by),pending=v.status==="pending_review";return '<article class="rg-original-review-row rg-admin-media-card"><button class="rg-original-review-thumb rg-admin-media-thumb" data-action="'+(pending?"review-original":"open-video")+'" data-id="'+esc(v.id)+'" aria-label="Preview '+esc(v.title)+'">'+referenceProfileThumb(v)+'</button><div class="rg-original-review-copy rg-admin-media-copy"><strong>'+esc(v.title||"Creator upload")+'</strong><span>'+esc(creator?.full_name||"Creator")+' · '+(v.media_type==="image"?"Photo":"Video")+'</span>'+statusBadge(v.status)+(v.original_review_note?'<small>'+esc(v.original_review_note)+'</small>':'')+'</div><div class="rg-original-review-actions rg-admin-media-actions">'+(pending?'<button class="btn btn-primary btn-small rg-admin-review-cta" data-action="review-original" data-id="'+esc(v.id)+'">Review</button>':v.status==="rejected"?'':'<strong>'+money(v.reward_amount,"USD")+'</strong><button class="btn btn-soft btn-small rg-admin-compact-action" data-action="edit-reference" data-id="'+esc(v.id)+'" aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button>')+'</div></article>';}).join("");
  return pageHeading("Member uploads","")+'<section class="section-block rg-original-review-page"><p class="rg-review-intro">Review creator uploads before they appear in the feed. Only administrators set the recreation reward.</p><div class="rg-filter-line"><span>'+({'pending_review':'Pending','published':'Approved','rejected':'Rejected'}[filter]||'Pending')+' · '+(counts[filter]||0)+'</span>'+filterTrigger("open-original-filters",filter==="pending_review"?0:1,"Upload status")+'</div>'+(list?'<div class="rg-original-review-list">'+list+'</div>':emptyState("No "+(filter==="pending_review"?"pending uploads":filter==="published"?"approved uploads":"rejected uploads"),"New creator uploads will appear here.","","list"))+'</section>';
 }
 async function openOriginalReview(id){
@@ -735,7 +736,8 @@ function renderOverview() {
 function renderVideosPage() {
   if(state.feedFilter==="submitted")state.feedFilter="all";
   const tabs = [
-    { label: "For you", action: "feed-filter", filter: "all", active: state.feedMedia === "all" },
+    { label: "For you", action: "feed-filter", filter: "all", active: state.feedMedia === "all" && (state.isAdmin||state.feedFilter==="all") },
+    ...(!state.isAdmin?[{label:"Latest",action:"feed-filter",filter:"new",active:state.feedMedia==="all"&&state.feedFilter==="new"},{label:"Top rewards",action:"feed-filter",filter:"reward",active:state.feedMedia==="all"&&state.feedFilter==="reward"}]:[]),
     { label: "Videos", action: "feed-media", media: "video", active: state.feedMedia === "video" },
     { label: "Images", action: "feed-media", media: "image", active: state.feedMedia === "image" }
   ];
@@ -743,7 +745,7 @@ function renderVideosPage() {
     tabs.map(function (item) {
       return '<button class="feed-chip ' + (item.active ? 'active' : '') + '" role="tab" aria-selected="' + (item.active ? 'true' : 'false') + '" data-action="' + item.action + '" ' + (item.filter ? 'data-filter="' + item.filter + '"' : 'data-media="' + item.media + '"') + '>' + item.label + '</button>';
     }).join('') +
-    '</div>'+filterTrigger("open-feed-filters",state.feedFilter!=="all"?1:0,"Feed filters")+'</div><div id="rg-home-promos">' + renderHomePromos() + '</div>' + (state.search ? '<div class="rich-search-state"><span>Search: ' + esc(state.search) + '</span><button type="button" data-action="clear-home-search">Clear</button></div>' : '') + '<div id="video-grid">' + renderVideoGrid() + '</div></section>';
+    '</div>'+(state.isAdmin?filterTrigger("open-feed-filters",state.feedFilter!=="all"?1:0,"Feed filters"):"")+'</div><div id="rg-home-promos">' + renderHomePromos() + '</div>' + (state.search ? '<div class="rich-search-state"><span>Search: ' + esc(state.search) + '</span><button type="button" data-action="clear-home-search">Clear</button></div>' : '') + '<div id="video-grid">' + renderVideoGrid() + '</div></section>';
 }
 function renderCreatePage() {
   if (state.isAdmin) return '<section class="create-landing"><div class="create-glass"><span class="create-icon">' + icon("plus") + '</span><span class="eyebrow">CREATOR STUDIO</span><h1>Publish a new task</h1><p>Upload a reference video, write clear instructions and set the USD reward.</p><button class="btn btn-primary btn-full" data-action="open-upload">Create video task</button></div></section>';
@@ -800,7 +802,7 @@ function filterIcon(){return '<svg width="22" height="22" viewBox="0 0 24 24" fi
 function filterTrigger(action,count=0,label="Filters"){return '<button type="button" class="rg-filter-trigger" data-action="'+action+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+filterIcon()+(count?'<span class="rg-filter-count">'+count+'</span>':'')+'</button>';}
 function filterSheet(title,body){modal('<section class="rg-filter-sheet"><h2>'+title+'</h2>'+body+'</section>',false,true);root.querySelector("#modal-root .modal")?.classList.add("rg-filter-dialog");}
 function filterChoice(name,label,values,selected){return '<fieldset class="rg-choice-group rg-filter-choice"><legend>'+label+'</legend><div class="rg-choice-grid">'+values.map(([value,title])=>'<label><input type="radio" name="'+name+'" value="'+value+'" '+(value===selected?'checked':'')+'><span>'+title+'</span></label>').join("")+'</div></fieldset>';}
-function openFeedFilters(){filterSheet("Filters",'<form id="feed-filter-form" class="form-stack">'+filterChoice("media","Media",[["all","All"],["video","Videos"],["image","Images"]],state.feedMedia||"all")+filterChoice("sort","Sort by",[["all","For you"],["new","Latest"],["reward","Top rewards"]],state.feedFilter||"all")+'<div class="rg-filter-sheet-actions"><button type="button" class="btn btn-soft" data-action="reset-feed-filters">Reset</button><button type="submit" class="btn btn-primary">Apply</button></div></form>');}
+function openFeedFilters(){if(!state.isAdmin)return;filterSheet("Filters",'<form id="feed-filter-form" class="form-stack">'+filterChoice("media","Media",[["all","All"],["video","Videos"],["image","Images"]],state.feedMedia||"all")+filterChoice("sort","Sort by",[["all","For you"],["new","Latest"],["reward","Top rewards"]],state.feedFilter||"all")+'<div class="rg-filter-sheet-actions"><button type="button" class="btn btn-soft" data-action="reset-feed-filters">Reset</button><button type="submit" class="btn btn-primary">Apply</button></div></form>');}
 function adminFilterCount(){const f=state.adminReviewFilters||{};return Number(!!f.media&&f.media!=="all")+Number(!!f.sort&&f.sort!=="recent")+Number(!!f.status&&f.status!=="all")+Number(!!f.from)+Number(!!f.to)+Number(!!f.min)+Number(!!f.max);}
 function openAdminReviewFilters(){if(state.isAdmin)filterSheet("Review filters",renderAdminFilter());}
 function openOriginalFilters(){if(!state.isAdmin)return;filterSheet("Upload status",'<form id="original-filter-form" class="form-stack">'+filterChoice("status","Status",[["pending_review","Pending"],["published","Approved"],["rejected","Rejected"]],state.originalReviewFilter||"pending_review")+'<div class="rg-filter-sheet-actions"><button type="button" class="btn btn-soft" data-action="reset-original-filters">Reset</button><button type="submit" class="btn btn-primary">Apply</button></div></form>');}
@@ -816,7 +818,7 @@ function renderAdminSubmissions(sourceItems,options={}) {
   const visible=options.limit?list.slice(0,options.limit):list;
   const rows=visible.map(item=>{
     const v=state.videos.find(x=>x.id===item.video_id),p=state.profiles.find(x=>x.id===item.user_id);
-    return '<article class="rg-admin-review-row rg-admin-media-card"><button type="button" class="rg-review-kind rg-admin-submission-preview rg-admin-media-thumb" data-action="view-submission" data-id="'+esc(item.id)+'" aria-label="Preview '+esc(submissionDisplayTitle(item,v,p?.full_name))+'">'+profileMediaThumb(adminSubmissionMedia(item),adminSubmissionMedia(item)==="image"?state.submissionUrls[item.id]:"",adminSubmissionMedia(item)==="video"?state.submissionUrls[item.id]:"")+'</button><div class="rg-review-copy rg-admin-media-copy"><strong>'+esc(submissionDisplayTitle(item,v,p?.full_name))+'</strong><span>'+esc(p?.full_name||"Creator")+' · '+esc(dateText(item.created_at))+'</span><small>'+esc(adminSubmissionMedia(item)==="image"?"Photo":"Video")+' · '+esc(item.status||"pending")+'</small></div><div class="rg-review-actions rg-admin-media-actions"><strong>'+money(adminSubmissionAmount(item),v?.currency||"USD")+'</strong>'+(item.submitted_path?'<button class="btn btn-soft btn-small rg-admin-download rg-admin-compact-action" data-action="admin-download-submission" data-id="'+esc(item.id)+'" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button>':'')+(!["approved","paid"].includes(item.status)?'<button type="button" class="btn btn-soft btn-small rg-admin-compact-action" data-action="admin-delete-recreation" data-id="'+esc(item.id)+'" aria-label="Delete recreation" title="Delete recreation">'+adminActionGlyph("Delete")+'</button>':'')+'<button class="btn btn-soft btn-small" data-action="review-submission" data-id="'+esc(item.id)+'">Review</button></div></article>';
+    return '<article class="rg-admin-review-row rg-admin-media-card"><button type="button" class="rg-review-kind rg-admin-submission-preview rg-admin-media-thumb" data-action="view-submission" data-id="'+esc(item.id)+'" aria-label="Preview '+esc(submissionDisplayTitle(item,v,p?.full_name))+'">'+profileMediaThumb(adminSubmissionMedia(item),adminSubmissionMedia(item)==="image"?state.submissionUrls[item.id]:"",adminSubmissionMedia(item)==="video"?state.submissionUrls[item.id]:"")+'</button><div class="rg-review-copy rg-admin-media-copy"><strong>'+esc(submissionDisplayTitle(item,v,p?.full_name))+'</strong><span>'+esc(p?.full_name||"Creator")+' · '+esc(dateText(item.created_at))+'</span><small>'+esc(adminSubmissionMedia(item)==="image"?"Photo":"Video")+' · '+esc(item.status||"pending")+'</small></div><div class="rg-review-actions rg-admin-media-actions"><strong>'+money(adminSubmissionAmount(item),v?.currency||"USD")+'</strong>'+(item.submitted_path?'<button class="btn btn-soft btn-small rg-admin-download rg-admin-compact-action" data-action="admin-download-submission" data-id="'+esc(item.id)+'" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button>':'')+(!["approved","paid"].includes(item.status)?'<button type="button" class="btn btn-soft btn-small rg-admin-compact-action" data-action="admin-delete-recreation" data-id="'+esc(item.id)+'" aria-label="Delete recreation" title="Delete recreation">'+adminActionGlyph("Delete")+'</button>':'')+'<button class="btn btn-primary btn-small rg-admin-review-cta" data-action="review-submission" data-id="'+esc(item.id)+'">Review</button></div></article>';
   }).join("");
   return (options.filters===false?"":'<div class="rg-filter-line"><span>'+list.length+' submissions</span>'+filterTrigger("open-admin-review-filters",adminFilterCount(),"Review filters")+'</div>')+(rows?'<div class="rg-admin-review-list">'+rows+'</div>':emptyState("Review queue is clear","New recreation submissions will appear here, or choose a different filter.",'',"list"));
 }
@@ -1595,7 +1597,7 @@ function handleSubmissionFileInput(input) {
 
 async function openVideoModal(id,showUpload=false) {
   const video=state.videos.find(function(item){return item.id===id;});
-  if(!video||video.content_deleted_at){toast("This post was deleted.","info");return;}
+  if(!video||video.content_deleted_at||deletedPostIds.has(video.id)){toast("This post was deleted.","info");return;}
   if(!state.isAdmin){
     if(state.user){const uid=state.user.id,viewed=new Date().toISOString();Promise.resolve(supabase.from("video_history").upsert({user_id:uid,video_id:id,last_viewed_at:viewed},{onConflict:"user_id,video_id"})).then(h=>{if(h.error){console.warn("RichGo watch history:",h.error);return;}if(state.user?.id===uid){const rows=[{video_id:id,last_viewed_at:viewed},...state.history.filter(x=>x.video_id!==id)];state.historyHasMore=state.historyHasMore||rows.length>state.historyLimit;state.history=rows.slice(0,state.historyLimit);}}).catch(console.warn);}
     state.detailReturnPage=state.page;
@@ -1853,7 +1855,7 @@ function openEditReference(id) {
   modal('<h2>Edit '+(image?'photo':'video')+'</h2><p class="panel-intro">Change post details or future reward. Previously approved earnings remain unchanged.</p>'+
     '<form id="edit-reference-form" class="form-stack" data-id="'+esc(id)+'"><label>Title<input name="title" maxlength="140" required value="'+esc(v.title||"")+'"></label>'+
     '<label>Reward ('+esc(v.currency||"USD")+')<input name="reward_amount" type="number" min="0" step="0.01" required value="'+Number(v.reward_amount||0).toFixed(2)+'"><small>0 = Free</small></label>'+
-    '<label>Description<textarea name="description" rows="2" maxlength="1000">'+esc(v.description||"")+'</textarea></label>'+recreationNoteFields(v)+
+    (!image?'<label>Description<textarea name="description" rows="2" maxlength="1000">'+esc(v.description||"")+'</textarea></label>':'')+recreationNoteFields(v)+
     exclusiveChoice(v.app_exclusive)+'<button class="btn btn-primary btn-full" type="submit">Save changes</button></form>',true,true);
 }
 async function saveEditedReference(form) {
@@ -1864,7 +1866,7 @@ async function saveEditedReference(form) {
   if(!Number.isFinite(reward)||reward<0||reward>1000||Math.abs(reward*100-Math.round(reward*100))>1e-6)throw new Error("Enter a reward between $0 and $1,000 with up to two decimal places.");
   setBusy(form,true,"Saving…");
   try{
-    const updates={title,reward_amount:reward,description:String(d.get("description")||"").trim(),...readRecreationNotes(d),app_exclusive:exclusiveValue(d,reward)};
+    const updates={title,reward_amount:reward,description:v.media_type==="image"?(v.description||""):String(d.get("description")||"").trim(),...readRecreationNotes(d),app_exclusive:exclusiveValue(d,reward)};
     const result=await supabase.from("reference_videos").update(updates).eq("id",v.id).select("id").single();
     if(result.error||!result.data)throw result.error||new Error("Update was not confirmed.");
     Object.assign(v,updates);closeModal();await loadData();toast("Post updated.","success");
@@ -1872,10 +1874,10 @@ async function saveEditedReference(form) {
 }
 function openImageUploadModal() {
  modal('<h2>Upload photo</h2><form id="image-task-form" class="form-stack simple-upload-form admin-video-form rich-admin-photo-form rg-polished-publish-form">'+
- '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("image")+'</span><strong>Upload your photo</strong><small>Photo · up to 10 MB</small></span><span class="rg-upload-change">Change photo</span><input class="rg-visually-hidden-file" name="image_file" type="file" aria-label="Upload your photo" accept="image/*" required></label><div class="upload-selected-preview" hidden></div></section>'+
- '<label>Title<input name="title" maxlength="140" required placeholder="Photo title"></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+recreationNoteFields()+
- '<label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required><small>0 = Free</small></label><details class="rich-publish-advanced"><summary>Optional reported stats</summary>'+reportedTaskFields()+'</details>'+publishStatusChoices()+
- exclusiveChoice()+'<button class="btn btn-primary btn-full" type="submit">Publish photo</button></form>',true,true);
+ '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("image")+'</span><strong>Tap to upload photo</strong><small>Photo · up to 10 MB</small></span><span class="rg-upload-change">Change photo</span><input class="rg-visually-hidden-file" name="image_file" type="file" aria-label="Upload your photo" accept="image/*" required></label><div class="upload-selected-preview" hidden></div></section>'+
+ '<label>Title <span class="optional">(optional)</span><input name="title" maxlength="140" placeholder="'+esc(autoOriginalTitle("","image"))+'"></label>'+recreationNoteFields()+
+ '<label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required><small>0 = Free</small></label><details class="rich-publish-advanced"><summary>Optional reported stats</summary>'+reportedTaskFields()+'</details>'+
+ exclusiveChoice()+'<button class="btn btn-primary btn-full" type="submit">Upload photo</button></form>',true,true);
 }
 async function createImageTask(form) {
   const data = new FormData(form), file = await photoForSubmit(form.querySelector('[name="image_file"]'),data.get("image_file"));const guideNotes=readRecreationNotes(data);
@@ -1891,24 +1893,23 @@ async function createImageTask(form) {
   try {
     const uploaded=await supabase.storage.from("reference-videos").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(uploaded.error) throw uploaded.error;
-    const thumbPath=id+"/"+richgoUUID()+"."+ext;
-    const thumbUpload=await supabase.storage.from("thumbnails").upload(thumbPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
-    const inserted=await supabase.from("reference_videos").insert({id,title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),...guideNotes,reward_amount:reward,currency:"USD",app_exclusive:appExclusive,status:String(data.get("status")||"published"),created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:thumbUpload.error?null:thumbPath,...reportedStats}).select("*").single();
-    if(inserted.error){const check=await supabase.from("reference_videos").select("id").eq("id",id).maybeSingle();if(!check.error&&!check.data){await supabase.storage.from("reference-videos").remove([path]);if(!thumbUpload.error)await supabase.storage.from("thumbnails").remove([thumbPath]);}if(check.error||!check.data)throw inserted.error;}
-    closeModal(); await refreshAfterUpload(); showUploadSuccess({file,mediaType:"image",id,message:data.get("status")==="draft"?"Photo draft saved":"Photo published"});
+    // The original photo supplies its preview: avoid a duplicate upload.
+    const inserted=await supabase.from("reference_videos").insert({id,title:autoOriginalTitle(data.get("title"),"image"),description:"",...guideNotes,reward_amount:reward,currency:"USD",app_exclusive:appExclusive,status:"published",created_by:state.user.id,media_type:"image",storage_path:path,thumbnail_path:null,...reportedStats}).select("*").single();
+    if(inserted.error){const check=await supabase.from("reference_videos").select("id,status").eq("id",id).maybeSingle();if(!check.error&&!check.data){await supabase.storage.from("reference-videos").remove([path]);}if(check.error||!check.data||check.data.status!=="published")throw inserted.error;}
+    if(!inserted.error&&inserted.data?.status!=="published")throw new Error("Publication was not confirmed.");closeModal(); await refreshAfterUpload(); showUploadSuccess({file,mediaType:"image",id,message:"Photo published"});
   } finally { setBusy(form,false); }
 }
 async function openUploadModal() {
  modal('<h2>Upload video</h2><form id="video-form" class="form-stack simple-upload-form admin-video-form rg-polished-publish-form">'+
  '<input type="hidden" name="media_type" value="video">'+
- '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("video")+'</span><strong>Upload your video</strong><small>Common video formats · up to 1 GB</small></span><span class="rg-upload-change">Change video</span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your video" accept="video/*"></label><div class="upload-selected-preview" hidden></div></section>'+
+ '<section class="rg-admin-media-zone"><label class="upload-dropzone admin-video-dropzone rg-custom-file-zone"><span class="rg-upload-initial"><span class="upload-drop-icon">'+icon("video")+'</span><strong>Tap to upload video</strong><small>Common video formats · up to 1 GB</small></span><span class="rg-upload-change">Change video</span><input class="rg-visually-hidden-file" name="video_file" type="file" aria-label="Upload your video" accept="video/*"></label><div class="upload-selected-preview" hidden></div></section>'+
  '<div class="rg-thumbnail-zone"><label class="rg-thumbnail-upload"><span class="rg-thumb-upload-label"><span>'+icon("image")+'</span><strong>Upload your thumbnail</strong><small>Optional</small></span><span class="admin-auto-thumbnail" hidden><img alt="Thumbnail preview"></span><input class="rg-visually-hidden-file" name="thumbnail_file" type="file" aria-label="Upload your thumbnail" accept="image/*"></label><button type="button" class="rg-clear-thumbnail" data-action="clear-thumbnail" aria-label="Remove custom thumbnail" hidden>×</button></div>'+
  '<details class="admin-video-link rich-publish-advanced"><summary>Use an online video link instead</summary><label>Video URL<input name="external_video_url" type="url" placeholder="YouTube or supported link"></label><small>Upload a file or enter a link, not both.</small></details>'+
- '<label>Title<input name="title" maxlength="140" placeholder="Video title" required></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+recreationNoteFields()+
+ '<label>Title <span class="optional">(optional)</span><input name="title" maxlength="140" placeholder="'+esc(autoOriginalTitle("","video"))+'"></label><label>Description<textarea name="description" rows="2" maxlength="1000" placeholder="Short description"></textarea></label>'+recreationNoteFields()+
  '<label>Reward (USD)<input name="reward_amount" type="number" min="0" step="0.01" value="0" required><small>0 = Free</small></label>'+
- '<details class="rich-publish-advanced"><summary>Optional reported stats</summary>'+reportedTaskFields()+'</details>'+publishStatusChoices()+
+ '<details class="rich-publish-advanced"><summary>Optional reported stats</summary>'+reportedTaskFields()+'</details>'+
  '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div>'+
- exclusiveChoice()+'<button class="btn btn-primary btn-full" type="submit">Publish video</button></form>',true,true);
+ exclusiveChoice()+'<button class="btn btn-primary btn-full" type="submit">Upload video</button></form>',true,true);
 }
 async function openSubmissionModal(id) {
   const item = state.submissions.find(function (row) { return row.id === id; });
@@ -2160,7 +2161,7 @@ async function acceptSession(session) {
     clearSubmissionPreview();
     feedLoadSequence++;state.pageLoads={};state.profileLoadStatus="idle";state.feedStatus="idle";state.pendingDetailRoute="";state.originalReviewFilter="pending_review";state.adminLibraryTab="uploads";state.adminPublishedTab="all";state.partnerCreators=[];state.partnerMedia={};state.partnersReady=false;state.walletReturnPage="videos";signedMediaCache.clear();state.videoUrls={};state.thumbnailUrls={};state.submissionUrls={};state.inboxMessages=[];state.inboxThreads=[];state.activeThreadId="";state.guideHelpDraft=null;state.usdWalletReady=false;state.loading=false;
     state.session = null;
-    state.user = null;state.welcomeGuideAt=null;state.lastUploadReceipt=null;state.homeLive=null;state.homeLiveError=false;state.homeGuideOpen=false;state.quickSearchOpen=false;state.historyLimit=50;state.historyHasMore=false;
+    state.user = null;deletedPostIds.clear();archivedPostIds.clear();state.welcomeGuideAt=null;state.lastUploadReceipt=null;state.homeLive=null;state.homeLiveError=false;state.homeGuideOpen=false;state.quickSearchOpen=false;state.historyLimit=50;state.historyHasMore=false;
     state.profile = null;
     state.bonusClaims=[];state.bonusReady=false;state.walletAdjustments=[];state.walletAdjustmentsReady=false;state.creatorAdminTargets=[];state.photoShapes={};state.taskMetrics={};state.creatorHighlights=[];state.highlightsReady=false;state.memberAvatars={};
     state.savedVideos=[];state.savedReady=false;state.historyReady=false;state.profileMediaReady=false;state.profileAvatarUrl="";state.profileCoverUrl="";state.profileRank=null;state.profileRankLoaded=false;state.profileCounts={};
@@ -2419,7 +2420,7 @@ async function createVideo(form) {
   let publishConfirmed=false;
   try {
     const inserted = await supabase.from("reference_videos").insert({
-      title: String(data.get("title") || "").trim(),
+      title: autoOriginalTitle(data.get("title"),"video"),
       description: String(data.get("description") || "").trim(),
       ...readRecreationNotes(data),
       reward_amount: reward,
@@ -2467,12 +2468,12 @@ async function createVideo(form) {
       thumbnail_path: uploadedThumbPath || null,
       external_video_url: externalUrl || null,
       media_type: isImage ? "image" : "video",
-      status: String(data.get("status") || "draft")
-    }).eq("id", videoId).select("id").single();
-    if (update.error||!update.data) throw update.error||new Error("Publication was not confirmed.");
+      status: "published"
+    }).eq("id", videoId).select("id,status").single();
+    if (update.error||update.data?.status!=="published") throw update.error||new Error("Publication was not confirmed.");
     publishConfirmed=true;
     closeModal();
-    await refreshAfterUpload();showUploadSuccess({file,mediaType:"video",id:videoId,externalUrl,message:data.get("status")==="draft"?"Video draft saved":"Video published"});
+    await refreshAfterUpload();showUploadSuccess({file,mediaType:"video",id:videoId,externalUrl,message:"Video published"});
   } catch (error) {
     // Never delete an already saved post because refresh failed or a response was lost.
     if(!publishConfirmed&&videoId){
@@ -2592,7 +2593,7 @@ async function toggleVideoStatus(button) {
   try {
     const result = await supabase.from("reference_videos").update({ status: next }).eq("id", video.id).select("id,status").single();
     if (result.error||result.data?.status!==next) throw result.error||new Error("Status change not confirmed.");
-    video.status=next;closeModal();render();
+    video.status=next;if(next==="archived")archivedPostIds.add(video.id);else archivedPostIds.delete(video.id);closeModal();render();
     await loadData();
     toast(next === "published" ? "Task published." : "Task archived.", "success");
   } catch (error) {
@@ -2650,7 +2651,7 @@ async function dispatchForm(form, event) {
     if(form.id==="home-update-form")return await saveHomeUpdate(form);
     if(form.id==="partner-creator-form")return await savePartnerCreator(form);
     if (form.id === "creator-highlight-form") return await saveCreatorHighlight(form);if(form.id==="member-adjustment-form")return await saveMemberAdjustment(form);if(form.id==="creator-target-form")return await saveCreatorTarget(form);
-    if(form.id==="feed-filter-form"){const d=new FormData(form),media=d.get("media"),sort=d.get("sort");if(["all","video","image"].includes(media)&&["all","new","reward"].includes(sort)){state.feedMedia=media;state.feedFilter=sort;closeModal();render();}return;}
+    if(form.id==="feed-filter-form"){if(!state.isAdmin)return;const d=new FormData(form),media=d.get("media"),sort=d.get("sort");if(["all","video","image"].includes(media)&&["all","new","reward"].includes(sort)){state.feedMedia=media;state.feedFilter=sort;closeModal();render();}return;}
     if(form.id==="original-filter-form"){if(!state.isAdmin)return;const x=new FormData(form).get("status");if(["pending_review","published","rejected"].includes(x)){state.originalReviewFilter=x;closeModal();render();}return;}
     if(form.id==="published-filter-form"){if(!state.isAdmin)return;const x=new FormData(form).get("media");if(["all","video","image"].includes(x)){state.adminPublishedTab=x;closeModal();render();}return;}
     if (form.id === "admin-review-filter") { if(!state.isAdmin)return; const d=Object.fromEntries(new FormData(form));if(d.from&&d.to&&d.from>d.to)throw new Error("Start date must be before end date.");if(d.min!==""&&d.max!==""&&Number(d.min)>Number(d.max))throw new Error("Minimum reward must not exceed maximum.");state.adminReviewFilters=d;closeModal();render();return; }
@@ -2738,7 +2739,7 @@ async function dispatchAction(button) {
   if(action==="open-admin-review-filters"){openAdminReviewFilters();return;}
   if(action==="open-original-filters"){openOriginalFilters();return;}
   if(action==="open-published-filters"){openPublishedFilters();return;}
-  if(action==="reset-feed-filters"){state.feedFilter="all";state.feedMedia="all";closeModal();render();return;}
+  if(action==="reset-feed-filters"){if(!state.isAdmin)return;state.feedFilter="all";state.feedMedia="all";closeModal();render();return;}
   if(action==="reset-original-filters"){if(state.isAdmin){state.originalReviewFilter="pending_review";closeModal();render();}return;}
   if(action==="reset-published-filters"){if(state.isAdmin){state.adminPublishedTab="all";closeModal();render();}return;}
   if(action==="admin-delete-recreation"){await adminDeleteRecreation(button);return;}

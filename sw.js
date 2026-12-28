@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v56-filter-sheets";
+const CACHE_NAME = "richgo-workers-v57-admin-publish";
 const APP_SHELL = [
   "/",
   "/index.html",

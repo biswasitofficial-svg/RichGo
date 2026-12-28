@@ -195,7 +195,7 @@ test('admin delete uses current backend dependency check, not cached review load
  const app=read('app.js'),start=app.indexOf('async function adminDeletePost('),end=app.indexOf('async function adminDeleteRecreation(',start);
  const state={isAdmin:true,user:{id:'admin'},videos:[{id:'p'}]};let deletes=0,tombstone;
  const supabase={from:name=>name==='submissions'?{select:()=>({eq:async()=>({count:0,error:null})})}:{delete:()=>{deletes++;return {eq:()=>({select:()=>({single:async()=>({data:{id:'p'}})})})}},update:payload=>{tombstone=payload;return {eq:()=>({select:()=>({single:async()=>({data:{id:'p',content_deleted_at:payload.content_deleted_at}})})})}}}};
- const ctx=vm.createContext({state,supabase,toast:()=>{},closeModal:()=>{},render:()=>{},loadData:async()=>{},finishDeletedMedia:async()=>({failed:false,shared:false})});
+ const ctx=vm.createContext({state,supabase,deletedPostIds:new Set(),archivedPostIds:new Set(),toast:()=>{},closeModal:()=>{},render:()=>{},loadData:async()=>{},finishDeletedMedia:async()=>({failed:false,shared:false})});
  vm.runInContext(app.slice(start,end),ctx);
  await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,0);
  state.videos=[{id:'p',source_submission_id:'s'}];await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,0);assert.equal(tombstone.storage_path,null);assert.equal(tombstone.status,'archived');assert.ok(tombstone.content_deleted_at);
@@ -272,4 +272,32 @@ test('common filters use one popup trigger and preserve navigation tabs',()=>{
  ctx.openPublishedFilters();assert.ok(shown.includes('value="image" checked'));
  state.isAdmin=false;shown="";ctx.openAdminReviewFilters();assert.equal(shown,"");
  assert.ok(css.includes(".rg-filter-sheet-actions")&&css.includes(".rg-filter-trigger"));
+});
+
+test('admin media upload uses one action, optional title, and confirmed publication',async()=>{
+ const app=read("app.js"),i=app.indexOf("function openImageUploadModal()"),j=app.indexOf("async function createImageTask",i),k=app.indexOf("async function openUploadModal()"),l=app.indexOf("async function openSubmissionModal",k);let shown="";
+ const ctx=vm.createContext({modal:s=>shown=s,icon:()=>"ICON",esc:String,autoOriginalTitle:()=>"Automatic title",recreationNoteFields:()=>"GUIDE",reportedTaskFields:()=>"STATS",exclusiveChoice:()=>"EXCLUSIVE"});
+ vm.runInContext(app.slice(i,j)+app.slice(k,l),ctx);
+ ctx.openImageUploadModal();assert.ok(!shown.includes('name="description"')&&!shown.includes("Save draft")&&!shown.includes("Visibility")&&shown.includes("Upload photo"));
+ await ctx.openUploadModal();assert.ok(!shown.includes("Save draft")&&!shown.includes("Visibility")&&shown.includes("Upload video")&&shown.includes('name="description"'));
+ const photo=app.slice(j,k);assert.ok(photo.includes('status:"published"')&&photo.includes('description:""')&&!photo.includes('from("thumbnails").upload'));
+ const vStart=app.indexOf("async function createVideo("),vEnd=app.indexOf("\nasync function",vStart+20),video=app.slice(vStart,vEnd);assert.ok(video.includes('status: "published"')&&video.includes('update.data?.status!=="published"'));
+ assert.ok(read("upload-ui.css").includes('#image-task-form,#video-form){display:grid!important;grid-template-columns:minmax(0,1fr)'));
+});
+
+test('admin and member feed exclude deleted, archived, drafts and stale cached posts',()=>{
+ const app=read("app.js"),start=app.indexOf("function renderVideoGrid()"),end=app.indexOf("function adminStat(",start);
+ const state={isAdmin:true,feedStatus:"ready",feedFilter:"all",feedMedia:"all",search:"",videos:[{id:"ok",status:"published",title:"Live"},{id:"archived",status:"archived",title:"Archived"},{id:"removed",status:"archived",content_deleted_at:"2026-12-28",title:"Deleted"},{id:"stale",status:"published",title:"Stale"},{id:"draft",status:"draft",title:"Draft"},{id:"stale-archive",status:"published",title:"Stale Archive"}]};
+ const ctx=vm.createContext({state,deletedPostIds:new Set(["stale"]),archivedPostIds:new Set(["stale-archive"]),renderForYouFeed:items=>items.map(x=>x.id),groupStatus:()=>"ready"});
+ vm.runInContext(app.slice(start,end),ctx);
+ assert.equal(JSON.stringify(ctx.renderVideoGrid()),'["ok"]');
+ state.isAdmin=false;assert.equal(JSON.stringify(ctx.renderVideoGrid()),'["ok"]');
+});
+
+test('ordinary user Home retains tabs without a filter popup; admin gets compact icon',()=>{
+ const app=read('app.js'),start=app.indexOf('function renderVideosPage()'),end=app.indexOf('function renderCreatePage()',start),state={isAdmin:false,feedFilter:'all',feedMedia:'all',search:''};
+ const ctx=vm.createContext({state,filterTrigger:()=>'<button>FILTER-POPUP</button>',renderHomePromos:()=>'',renderVideoGrid:()=>'',esc:String});
+ vm.runInContext(app.slice(start,end),ctx);
+ assert.ok(!ctx.renderVideosPage().includes('FILTER-POPUP'));assert.ok(ctx.renderVideosPage().includes('For you'));
+ state.isAdmin=true;assert.ok(ctx.renderVideosPage().includes('FILTER-POPUP'));
 });
