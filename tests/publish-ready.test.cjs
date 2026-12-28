@@ -193,13 +193,13 @@ test('admin profile shows only the selected review or media category',()=>{
 });
 test('admin delete uses current backend dependency check, not cached review loading',async()=>{
  const app=read('app.js'),start=app.indexOf('async function adminDeletePost('),end=app.indexOf('async function adminDeleteRecreation(',start);
- const state={isAdmin:true,user:{id:'admin'},videos:[{id:'p'}]};let deletes=0;
- const supabase={from:name=>name==='submissions'?{select:()=>({eq:async()=>({count:0,error:null})})}:{delete:()=>{deletes++;return {eq:()=>({select:()=>({single:async()=>({data:{id:'p'}})})})}}}};
- const ctx=vm.createContext({state,supabase,toast:()=>{},closeModal:()=>{},render:()=>{},loadData:async()=>{}});
+ const state={isAdmin:true,user:{id:'admin'},videos:[{id:'p'}]};let deletes=0,tombstone;
+ const supabase={from:name=>name==='submissions'?{select:()=>({eq:async()=>({count:0,error:null})})}:{delete:()=>{deletes++;return {eq:()=>({select:()=>({single:async()=>({data:{id:'p'}})})})}},update:payload=>{tombstone=payload;return {eq:()=>({select:()=>({single:async()=>({data:{id:'p',content_deleted_at:payload.content_deleted_at}})})})}}}};
+ const ctx=vm.createContext({state,supabase,toast:()=>{},closeModal:()=>{},render:()=>{},loadData:async()=>{},finishDeletedMedia:async()=>({failed:false,shared:false})});
  vm.runInContext(app.slice(start,end),ctx);
  await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,0);
- state.videos=[{id:'p',source_submission_id:'s'}];await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,1);
- state.isAdmin=false;await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);
+ state.videos=[{id:'p',source_submission_id:'s'}];await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);assert.equal(state.videos.length,0);assert.equal(tombstone.storage_path,null);assert.equal(tombstone.status,'archived');assert.ok(tombstone.content_deleted_at);
+ state.isAdmin=false;state.videos=[{id:'p'}];await ctx.adminDeletePost({dataset:{id:'p'}});assert.equal(deletes,1);
 });
 test('admin media, wallet, avatar and inbox presentation retains requested controls',()=>{
  const app=read('app.js'),css=read('upload-ui.css'),rewards=read('rewards-ui.css');
@@ -210,4 +210,52 @@ test('admin media, wallet, avatar and inbox presentation retains requested contr
  assert.match(css,/rg-inbox-filters\{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important/);
  assert.match(css,/rg-wallet-bottom button:disabled\{display:block!important;visibility:visible!important;opacity:1!important;background:#f5f5f5/);
  assert.ok(rewards.includes('rg-current-page-brand>span{display:inline-block!important'));
+});
+
+test('leaderboard management is admin-only and both profile types have a start guide',()=>{
+ const app=read("app.js"),start=app.indexOf("function leaderboardAdminEdit("),end=app.indexOf("function renderPageContent()",start);
+ const state={isAdmin:true,user:{id:"admin"},profiles:[{id:"real",role:"user"}],walletAdjustmentsReady:true,followingIds:[]};
+ const list=[{creator_id:"real",display_name:"Creator",total_earned:1,follower_count:2},{creator_id:"partner:1",id:"1",display_name:"Network",partner:true,total_earned:3,follower_count:4,source_app:"Another app"}];
+ let opened="";
+ const ctx=vm.createContext({state,esc:String,adminActionGlyph:()=>"EDIT",unitedLeaderboard:()=>list,openPartnerCreator:id=>opened=id,dispatchAction:()=>opened="self",toast:()=>{},modal:html=>opened=html,icon:()=>"ICON",dockIcon:()=>"CROWN",creatorAvatarMarkup:()=>"AVATAR",money:v=>"$"+v,emptyState:()=>"",pageLoadGate:()=>"",roundBack:()=>"BACK"});
+ vm.runInContext(app.slice(start,end),ctx);
+ assert.equal((ctx.renderLeaderboardPage().match(/data-action="manage-leaderboard-creator"/g)||[]).length,4);
+ ctx.manageLeaderboardCreator("real");assert.ok(opened.includes("Wallet & bonus")&&opened.includes("Follower target"));
+ ctx.manageLeaderboardCreator("partner:1");assert.equal(opened,"1");
+ for(const id of ["real","partner:1"]){state.publicCreatorId=id;const p=ctx.renderPublicCreatorPage();assert.ok(p.includes("You could be No. 1.")&&p.includes("How to start"));}
+ state.isAdmin=false;assert.ok(!ctx.renderLeaderboardPage().includes("manage-leaderboard-creator"));
+});
+
+test('admin media cards share a compact layout and owned admin publishing has a distinct action',()=>{
+ const app=read("app.js"),css=read("upload-ui.css");
+ assert.ok(app.includes('rg-original-review-row rg-admin-media-card'));
+ assert.ok(app.includes('rg-admin-review-row rg-admin-media-card'));
+ assert.ok(app.includes('rg-admin-post-row rg-admin-media-card'));
+ assert.ok(css.includes('.rg-admin-media-card{display:grid!important'));
+ assert.ok(app.includes('v.created_by===uid?"Publish as admin":"Approve &amp; publish"'));
+ const sql=read('supabase/migrations/20261228221415_richgo_publish_own_admin_original.sql');
+ assert.ok(sql.includes('NOT private.is_richgo_admin()'));
+ assert.ok(sql.includes('item.created_by=reviewer AND p_decision<>'));
+ assert.ok(sql.includes("bucket_id='reference-videos' AND name=item.storage_path"));
+ assert.ok(!sql.includes('INSERT INTO public.earnings'));
+});
+
+test('administrator uploads publish directly without crediting earnings; members await review',()=>{
+ const app=read("app.js"),start=app.indexOf("async function createOwnVideo("),end=app.indexOf("function reportedTaskFields(",start),code=app.slice(start,end);
+ assert.ok(code.includes('publishDirect=!!state.isAdminAccount,expectedStatus=publishDirect?"published":"pending_review"'));
+ assert.ok(code.includes('status: expectedStatus'));
+ assert.ok(code.includes('reward_amount: 0'));
+ assert.ok(code.includes('if(saved?.status!==expectedStatus)'));
+ assert.ok(!code.includes('from("earnings")'));
+});
+
+test('deleted media cleanup checks other references and verifies actual storage removal',async()=>{
+ const app=read("app.js"),start=app.indexOf("async function cleanupDeletedMedia("),end=app.indexOf("async function adminDeletePost(",start);
+ let refs=1,removed=0;const supabase={from:()=>({select:()=>({eq:async()=>({count:refs})})}),storage:{from:()=>({remove:async()=>{removed++;return {data:[],error:null}},list:async()=>({data:[],error:null})})}};
+ const ctx=vm.createContext({supabase});vm.runInContext(app.slice(start,end),ctx);
+ assert.equal(await ctx.cleanupDeletedMedia("reference-videos","owner/photo.jpg","reference_videos","storage_path"),"shared");assert.equal(removed,0);
+ refs=0;assert.equal(await ctx.cleanupDeletedMedia("reference-videos","owner/photo.jpg","reference_videos","storage_path"),"removed");assert.equal(removed,1);
+ assert.ok(app.includes('v.status==="archived"&&!v.content_deleted_at'));
+ const sql=read('supabase/migrations/20261228221748_richgo_remove_linked_media_preserve_ledger.sql');
+ assert.ok(sql.includes("storage_path is null and thumbnail_path is null"));
 });
