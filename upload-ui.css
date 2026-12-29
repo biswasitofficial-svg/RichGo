@@ -1150,3 +1150,8 @@
 @media(max-width:600px){#app .modal.rich-admin-publish-dialog{max-width:100%!important;width:100%!important;margin:0!important;padding:16px 14px calc(16px + env(safe-area-inset-bottom))!important}#app .rich-admin-publish-dialog .form-two{grid-template-columns:minmax(0,1fr)!important}}
 
 #app .rg-admin-frame .rg-admin-media-actions .rg-admin-review-cta{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;min-width:76px!important;flex:0 0 auto!important;width:auto!important;padding:8px 15px!important;border-radius:11px!important;background:var(--rg-brand-gradient,linear-gradient(135deg,#ef658d,#bb3965))!important;color:#fff!important;font-size:13px!important;line-height:1.2!important;font-weight:730!important;border:0!important}
+
+/* Keep an explicit, touch-friendly exit on the full-screen creator detail. */
+#app .rg-detail-v2 .rg-detail-toolbar{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:4px 12px;background:#121212;border-bottom:1px solid #292929;box-sizing:border-box}
+#app .rg-detail-v2 .rg-detail-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:#242424;color:#f1f1f1;font-size:14px;font-weight:650}
+#app .rg-detail-v2 .rg-detail-back:focus-visible{outline:2px solid #ff7897;outline-offset:2px}

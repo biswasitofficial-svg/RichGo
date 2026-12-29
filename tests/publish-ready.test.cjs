@@ -301,3 +301,19 @@ test('ordinary user Home retains tabs without a filter popup; admin gets compact
  assert.ok(!ctx.renderVideosPage().includes('FILTER-POPUP'));assert.ok(ctx.renderVideosPage().includes('For you'));
  state.isAdmin=true;assert.ok(ctx.renderVideosPage().includes('FILTER-POPUP'));
 });
+test('full-screen creator detail has a visible Back action and clears saved detail routes',()=>{
+ const app=read("app.js"),start=app.indexOf("function renderCreatorDetailPage()"),end=app.indexOf("function leaveCreatorDetail(",start);
+ assert.ok(app.slice(start,end).includes('data-action="detail-back"'));
+ assert.ok(app.slice(start,end).includes('aria-label="Back to previous page"'));
+ const css=read("upload-ui.css");assert.match(css,/rg-detail-back[^}]+min-height:44px/);
+ assert.match(app,/action === "detail-back"\) \{\s*leaveCreatorDetail\(\)/);
+ const fstart=app.indexOf("function leaveCreatorDetail("),fend=app.indexOf("function showRecreationUpload(",fstart);
+ let busy=false,saved=[],rendered=0,cleaned=0,notices=0;
+ const state={page:"profile",detailReturnPage:"videos",detailVideoId:"photo",pendingDetailRoute:"photo"};
+ const context=vm.createContext({state,root:{querySelector:()=>({classList:{contains:()=>busy}})},toast:()=>notices++,clearSubmissionPreview:()=>cleaned++,saveAppRoute:()=>saved.push({...state}),render:()=>rendered++});
+ vm.runInContext(app.slice(fstart,fend),context);
+ busy=true;assert.equal(context.leaveCreatorDetail(),false);assert.equal(state.detailVideoId,"photo");assert.equal(notices,1);
+ busy=false;assert.equal(context.leaveCreatorDetail(),true);assert.equal(state.page,"profile");assert.equal(state.detailVideoId,"");assert.equal(state.pendingDetailRoute,"");assert.equal(saved[0].detailVideoId,"");assert.equal(rendered,1);assert.equal(cleaned,1);
+ state.detailVideoId="another";assert.equal(context.leaveCreatorDetail(true),true);assert.equal(state.page,"videos");
+ assert.ok(app.includes('video.media_type === "image" ? "REFERENCE PHOTO" : "REFERENCE VIDEO"'));
+});

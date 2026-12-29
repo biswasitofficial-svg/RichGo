@@ -1363,7 +1363,22 @@ function renderCreatorDetailPage() {
     '<div class="upload-progress" hidden><div class="progress-meta"><span>Uploading</span><strong>0%</strong></div><div class="progress-track"><span></span></div></div></form>':'';
   const media=playerMarkup(video,state.videoUrls[video.id]||"",true);
   const footer=eligible?'<footer class="rg-detail-footer"><div><small>Reward</small><strong>'+money(video.reward_amount,video.currency||"USD")+'</strong></div><button class="creator-detail-submit" type="button" data-action="show-recreation-upload" aria-controls="submission-form" aria-expanded="false">Recreate</button><button class="creator-detail-submit" type="button" data-action="pick-recreation-media" hidden>Upload your '+mediaLabel+'</button><button class="creator-detail-submit" type="submit" form="submission-form" disabled hidden>Submit</button></footer>':'';
-  return '<main class="creator-detail-page rg-detail-page rg-detail-v2"><section class="creator-detail-content rg-detail-layout"><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="rg-detail-scroll">'+meta+form+'</div>'+footer+'</section><div class="toast-region"></div></main>';
+  return '<main class="creator-detail-page rg-detail-page rg-detail-v2"><section class="creator-detail-content rg-detail-layout"><header class="rg-detail-toolbar"><button type="button" class="rg-detail-back" data-action="detail-back" aria-label="Back to previous page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Back</span></button></header><div class="creator-detail-media '+(isImage?"is-image":"is-video")+'">'+media+'</div><div class="rg-detail-scroll">'+meta+form+'</div>'+footer+'</section><div class="toast-region"></div></main>';
+}
+function leaveCreatorDetail(toHome=false){
+  const form=root.querySelector("#submission-form");
+  if(form?.classList.contains("rg-upload-busy")){toast("Please wait for your upload to finish.","info");return false;}
+  clearSubmissionPreview(form);
+  const returnPage=toHome?"videos":(state.page||state.detailReturnPage||"videos");
+  state.detailVideoId="";
+  state.pendingDetailRoute="";
+  state.page=returnPage;
+  state.detailReturnPage=returnPage;
+  // Update the current history entry and session storage before rendering; a
+  // reload or stale history entry must not reopen the closed detail.
+  saveAppRoute();
+  render();
+  return true;
 }
 function showRecreationUpload(){
   const form=root.querySelector("#submission-form"),button=root.querySelector('[data-action="show-recreation-upload"]'),pick=root.querySelector('[data-action="pick-recreation-media"]'),intro=root.querySelector(".rg-detail-intro");
@@ -1629,7 +1644,7 @@ async function openVideoModal(id,showUpload=false) {
     ? '<div class="creator-follow-row"><span class="creator-follow-avatar">' + icon("user-round") + '</span><span><strong>RichGo Creator</strong><small>Task publisher</small></span><button class="btn ' + (state.followingIds.includes(video.created_by) ? 'btn-soft' : 'btn-primary') + ' btn-small" data-action="toggle-follow" data-creator-id="' + esc(video.created_by) + '">' + (state.followingIds.includes(video.created_by) ? 'Following' : 'Follow') + '</button></div>' : '';
   const adminTools = state.isAdmin ? '<div class="admin-modal-tools">' + statusBadge(video.status) + (state.videoUrls[id] ? '<button class="btn btn-soft btn-small rg-admin-compact-action" data-action="admin-download-media" data-id="'+esc(id)+'" aria-label="Download" title="Download">'+adminActionGlyph("Download")+'</button><button class="btn btn-soft btn-small rg-admin-compact-action" data-action="share-media" data-id="'+esc(id)+'" aria-label="Share" title="Share">'+adminActionGlyph("Share")+'</button>' : '') +
     '<button class="btn btn-soft btn-small rg-admin-compact-action" data-action="edit-reference" data-id="' + esc(id) + '" aria-label="Edit" title="Edit">'+adminActionGlyph("Edit")+'</button><button class="btn btn-soft btn-small rg-admin-compact-action" data-action="toggle-video-status" data-id="' + esc(video.id) + '" data-status="' + esc(video.status) + '" aria-label="' + (video.status === "published" ? "Archive task" : "Publish task") + '" title="' + (video.status === "published" ? "Archive task" : "Publish task") + '">' + adminActionGlyph(video.status === "published" ? "Archive" : "Publish") + '</button></div>' : '';
-  modal('<span class="eyebrow">' + (state.isAdmin ? "REFERENCE VIDEO" : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
+  modal('<span class="eyebrow">' + (state.isAdmin ? (video.media_type === "image" ? "REFERENCE PHOTO" : "REFERENCE VIDEO") : "CREATOR TASK") + '</span><h2>' + esc(video.title) + '</h2>' +
     '<div class="modal-player">' + playerMarkup(video, state.videoUrls[id]) + '</div>' +
     '<div class="task-detail-grid"><div><span class="detail-label">REWARD</span><strong class="detail-reward">' + (hasPositiveReward(video) ? money(video.reward_amount, video.currency || "USD") : "Free") + '</strong></div>' +
     '<div><span class="detail-label">PUBLISHED</span><strong>' + esc(dateText(video.created_at)) + '</strong></div></div>' +
@@ -3032,11 +3047,9 @@ async function dispatchAction(button) {
   } else if (action === "pick-recreation-media") {
     pickRecreationMedia();
   } else if (action === "detail-back") {
-    if(history.state&&history.state.richgoRoute)history.back();
-    else{state.detailVideoId="";state.page=state.detailReturnPage||"videos";render();}
+    leaveCreatorDetail();
   } else if (action === "detail-close") {
-    const route=Object.assign(getAppRoute(),{page:"videos",detailVideoId:""});
-    pushAppRoute(route);state.detailVideoId="";state.page="videos";render();
+    leaveCreatorDetail(true);
   } else if (action === "open-video") {
     await openVideoModal(button.dataset.id);
   } else if (action === "finish-recreation-upload") {
@@ -3052,7 +3065,7 @@ async function dispatchAction(button) {
   } else if (action === "withdrawal-status") {
     await updateWithdrawal(button);
   } else if(action==="retry-account"){await acceptSession(state.session);}
-  else if(action==="detail-loading-back"){state.pendingDetailRoute="";state.detailVideoId="";state.page=state.detailReturnPage||"videos";render();}
+  else if(action==="detail-loading-back"){leaveCreatorDetail();}
   else if (action === "refresh") {
     closeModal();await loadData();
   }
