@@ -13,12 +13,20 @@ export const money = function (value, currency) {
     style: "currency", currency: currency || "USD", maximumFractionDigits: 2
   }).format(Number(value || 0));
 };
+export function safeDate(value){
+  if(value==null||value===""||(typeof value!=="string"&&typeof value!=="number"&&!(value instanceof Date)))return null;
+  const date=new Date(value);
+  return Number.isFinite(date.getTime())?date:null;
+}
 export const dateText = function (value) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-BD", {
-    day: "2-digit", month: "short", year: "numeric"
-  }).format(new Date(value));
+  const date=safeDate(value);
+  if(!date)return "—";
+  return new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric"}).format(date);
 };
+export function dateTimeText(value){
+  const date=safeDate(value);
+  return date?new Intl.DateTimeFormat("en-BD",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(date):"—";
+}
 export const shortId = function (value) {
   return value ? String(value).slice(0, 8) : "—";
 };

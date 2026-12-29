@@ -374,3 +374,13 @@ test('feature view factories render with injected dependencies and synthetic sta
   assert.ok(inbox().includes('RichGo Support'));
  }finally{Object.assign(state,before)}
 });
+
+
+test('invalid date values and missing welcome timestamps never break Chat rendering', async()=>{
+ const {safeDate,dateText,dateTimeText}=await import('../src/core/format.mjs');
+ for(const value of [undefined,null,'',[],{},'invalid']){assert.equal(safeDate(value),null);assert.equal(dateText(value),'—');assert.equal(dateTimeText(value),'—');}
+ assert.ok(safeDate('2025-01-01T00:00:00Z') instanceof Date);
+ const {state}=await import('../src/core/state.mjs'),before={...state};
+ const {createRenderInboxPage}=await import('../src/features/inbox/view.mjs');
+ try{Object.assign(state,{user:{id:'qa'},isAdmin:false,isAdminAccount:false,welcomeGuideAt:[],inboxThreads:[{id:'t',user_id:'qa',thread_type:'support'}],inboxMessages:[{thread_id:'t',sender_id:'qa',body:'Hi',created_at:'invalid'}],activeThreadId:'t',profiles:[],bonusClaims:[]});const empty=()=>'';const view=createRenderInboxPage({adminInboxThreads:x=>x,adminThreadFilters:empty,threadAttention:()=>({}),adminThreadAvatar:empty,adminInstallClaimPanel:empty,renderInboxUploadStatus:empty,welcomeGuide:()=>{throw Error('invalid guide must not render')}});assert.ok(view().includes('Hi'));assert.ok(view().includes('—'));}finally{Object.assign(state,before)}
+});

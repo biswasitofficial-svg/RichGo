@@ -11,7 +11,7 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../config.js";
 import { supabase, signedUrl, callAdmin as requestAdmin } from "../services/supabase-client.mjs";
 import { state, deletedPostIds, archivedPostIds } from "./state.mjs";
 import { RICHGO_ROUTE_KEY, getAppRoute, saveAppRoute, pushAppRoute, restoreAppRoute, restoreSavedAppRoute, bootIntent } from "./router.mjs";
-import { richgoUUID, esc, money, dateText, shortId, sum, formatFileSize } from "./format.mjs";
+import { richgoUUID, esc, money, dateText, shortId, sum, formatFileSize, safeDate } from "./format.mjs";
 import { icon, dockIcon } from "../ui/icons.mjs";
 import { statCard, emptyState, paidTaskCTA, statusBadge, roundBack, modalMarkup, dockNavigation, appFrameMarkup, buttonMarkup } from "../ui/components.mjs";
 import { authMarkup, passwordEyeMarkup } from "../features/auth/view.mjs";
@@ -655,7 +655,7 @@ let guideBusyFor="";
 async function ensureWelcomeGuide(){
  const uid=state.user?.id;if(!uid||state.isAdminAccount||state.isAdmin||state.welcomeGuideAt||guideBusyFor===uid)return;
  guideBusyFor=uid;
- try{const r=await timedRead(()=>supabase.rpc("richgo_ensure_welcome_guide"),10000);if(state.user?.id!==uid||r.error||!r.data)return;state.welcomeGuideAt=r.data;if(state.page==="inbox"&&!activeInteraction())render();}
+ try{const r=await timedRead(()=>supabase.rpc("richgo_ensure_welcome_guide"),10000);if(state.user?.id!==uid||r.error||typeof r.data!=="string"||!safeDate(r.data))return;state.welcomeGuideAt=r.data;if(state.page==="inbox"&&!activeInteraction())render();}
  catch{}finally{if(guideBusyFor===uid)guideBusyFor="";}
 }
 

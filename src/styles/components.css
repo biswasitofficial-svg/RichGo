@@ -10,3 +10,6 @@
 #app .rg-auth-public-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:8px}
 #app .rg-auth-public-links a{color:#ffbba0;min-height:32px;display:inline-flex;align-items:center;font-size:12px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px),(pointer:coarse){#app .rg-auth-public-links a{min-height:var(--rg-ui-touch-target)}}
+
+/* Tablet/mobile breakpoint overlap: reset desktop-centering transform. */
+@media(min-width:761px) and (max-width:820px){#app .app-frame>.bottom-nav{left:0!important;right:0!important;width:100%!important;max-width:100%!important;margin:0!important;transform:none!important}}
