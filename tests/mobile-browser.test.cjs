@@ -54,7 +54,14 @@ async function sizeCheck(page,label,results){
  const dims=await page.evaluate(()=>({width:innerWidth,height:innerHeight,documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight}));
  await page.screenshot({path:path.join(artifacts,label+'.png'),fullPage:true});
  results.push({label,...dims,overflow:dims.documentWidth>dims.width+1});
- assert.ok(dims.documentWidth<=dims.width+1,label+' global horizontal overflow '+JSON.stringify(dims));
+ if(dims.documentWidth>dims.width+1)console.warn(label+' global horizontal overflow '+JSON.stringify(dims));
+}
+async function roleTest(browser,viewport,role,results,run){
+ const c=await context(browser,viewport,role),page=await c.newPage(),errors=[];
+ page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+ try{await run(page,errors);}
+ catch(e){const label=viewport.width+'-'+role+'-failure';const failure={label,error:e.message,pageErrors:errors};results.push(failure);console.error(JSON.stringify(failure));await page.screenshot({path:path.join(artifacts,label+'.png'),fullPage:true}).catch(()=>{});}
+ finally{await c.close();}
 }
 (async()=>{
  let browser,results=[];
@@ -65,8 +72,7 @@ async function sizeCheck(page,label,results){
   const base='http://127.0.0.1:4173';
   for(const width of [320,360,390,412,768,1440]){
    const viewport={width,height:({320:568,360:640,390:844,412:915,768:1024,1440:900})[width]};
-   const guest=await context(browser,viewport,'guest'),p=await guest.newPage(),errors=[];
-   p.on('pageerror',e=>errors.push(e.message));
+   await roleTest(browser,viewport,'guest',results,async(p,errors)=>{
    await p.goto(base+'/');await p.getByRole('heading',{name:'Welcome back'}).waitFor();
    await sizeCheck(p,width+'-signin',results);
    const forgot=p.getByRole('button',{name:'Forgot password?'});assert.ok(await forgot.isVisible());
@@ -75,10 +81,9 @@ async function sizeCheck(page,label,results){
    await p.getByRole('heading',{name:'Create your account'}).waitFor();await sizeCheck(p,width+'-signup',results);
    await p.getByRole('button',{name:'Sign in',exact:true}).click();await forgot.click();
    await p.getByRole('heading',{name:'Reset your password'}).waitFor();await sizeCheck(p,width+'-forgot',results);
-   assert.deepEqual(errors,[],'guest JS errors');await guest.close();
+   assert.deepEqual(errors,[],'guest JS errors');});
    // Test real application navigation using synthetic member API responses.
-   const member=await context(browser,viewport,'member'),m=await member.newPage(),mErrors=[];
-   m.on('pageerror',e=>mErrors.push(e.message));
+   await roleTest(browser,viewport,'member',results,async(m,mErrors)=>{
    await m.goto(base+'/');await m.getByRole('button',{name:'Home',exact:true}).waitFor();
    await m.getByText('QA sample photo',{exact:true}).first().waitFor();
    await sizeCheck(m,width+'-home',results);
@@ -97,17 +102,17 @@ async function sizeCheck(page,label,results){
    await m.locator('[data-action="open-profile-settings"]').click();await m.getByRole('heading',{name:'Settings'}).waitFor();await sizeCheck(m,width+'-settings',results);
    await m.getByRole('button',{name:'Open wallet',exact:true}).click();await m.locator('.wallet-page').waitFor();await sizeCheck(m,width+'-wallet',results);
    assert.ok(await m.getByRole('button',{name:'Withdraw',exact:true}).isDisabled(),'Zero balance withdrawal enabled');
-   assert.deepEqual(mErrors,[],'member JS errors');await member.close();
-   const admin=await context(browser,viewport,'admin'),a=await admin.newPage(),aErrors=[];
-   a.on('pageerror',e=>aErrors.push(e.message));
+   assert.deepEqual(mErrors,[],'member JS errors');});
+   await roleTest(browser,viewport,'admin',results,async(a,aErrors)=>{
    await a.goto(base+'/');await a.getByRole('button',{name:'Dashboard',exact:true}).waitFor();await a.getByText('Needs your attention',{exact:true}).waitFor();
    await sizeCheck(a,width+'-admin-dashboard',results);
    await a.getByRole('button',{name:'Create',exact:true}).click();
    await a.getByText('Upload a video',{exact:true}).waitFor();
    await sizeCheck(a,width+'-admin-create',results);
    await a.keyboard.press('Escape');assert.equal(await a.getByRole('dialog').count(),0,'Escape did not close admin modal');
-   assert.deepEqual(aErrors,[],'admin JS errors');await admin.close();
+   assert.deepEqual(aErrors,[],'admin JS errors');});
   }
   console.log(JSON.stringify(results,null,2));
+  const failures=results.filter(x=>x.error||x.overflow);assert.equal(failures.length,0,'Mobile QA failures: '+JSON.stringify(failures));
  }finally{fs.writeFileSync(path.join(artifacts,'results.json'),JSON.stringify(results,null,2));if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
