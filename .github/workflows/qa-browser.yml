@@ -1,0 +1,25 @@
+name: RichGo mobile browser QA
+on:
+  push:
+    branches: ["feat/richgo-qa-v57-20261229"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  viewport-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/mobile-browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: richgo-mobile-qa
+          path: qa-artifacts/
+          retention-days: 14

@@ -1,0 +1,1 @@
+export function withdrawalQuote(amount,method){const fee=method==="bkash"?Math.round((amount*.05+Number.EPSILON)*100)/100:0,net=Math.round((amount-fee+Number.EPSILON)*100)/100;return{fee,net,currency:method==="bkash"?"BDT":"USD",payout:method==="bkash"?net*100:net};}

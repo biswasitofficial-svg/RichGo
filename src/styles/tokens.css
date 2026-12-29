@@ -1,0 +1,17 @@
+/* RichGo semantic UI tokens. Keep feature CSS on these shared values. */
+:root{
+  color-scheme:dark;
+  --rg-ui-bg:#121212;
+  --rg-ui-card:#212121;
+  --rg-ui-text:#f1f1f1;
+  --rg-ui-brand:#ff4367;
+  --rg-ui-on-brand:#161616;
+  --rg-ui-focus:#ff7897;
+  --rg-ui-muted:#b7b9bf;
+  --rg-ui-border:#3c3e43;
+  --rg-ui-space-1:4px;--rg-ui-space-2:8px;--rg-ui-space-3:12px;--rg-ui-space-4:16px;--rg-ui-space-5:24px;
+  --rg-ui-radius-control:12px;--rg-ui-radius-card:16px;
+  --rg-ui-touch-target:44px;
+  --rg-ui-header-height:56px;
+  --rg-ui-content-width:1120px;
+}

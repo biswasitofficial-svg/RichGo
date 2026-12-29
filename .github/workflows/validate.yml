@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Check application JavaScript
         run: node --input-type=module --check < app.js
+      - name: Check application modules
+        run: find src -name "*.mjs" -print0 | xargs -0 -n1 node --check
       - name: Check service worker
         run: node --check sw.js
       - name: Check Supabase config module

@@ -4,7 +4,7 @@ RichGo is a mobile-first creator-rewards platform. Admins publish reference vide
 
 ## Current architecture
 
-- Frontend: installable static PWA (HTML, CSS, JavaScript).
+- Frontend: installable static PWA (HTML, CSS, JavaScript modules; no build pipeline). See [architecture](docs/ARCHITECTURE.md) and [shared UI library](docs/UI_COMPONENT_LIBRARY.md).
 - Authentication, database and private video storage: Supabase project `rsiadqcdewqmagexlffa` in the RichGo organization.
 - Admin review and moderation: Supabase Edge Function `richgo-admin`.
 - Source of truth: this GitHub repository.
@@ -59,10 +59,10 @@ For local testing, run `python3 -m http.server 4173` from the repository root an
 ## Project status
 
 - The PWA, Supabase integration, USD wallet, creator network rankings, bilingual recreation guides, and original upload approvals are on `main` (v46+).
-- Database schema comprises **34 SQL migrations** in `supabase/migrations/`, paired with the `richgo-admin` Edge Function (with strict UUID validation, JSON body guards, and security response headers) and private Storage buckets.
+- Database schema comprises **40 applied SQL migrations plus one proposed QA index migration** in `supabase/migrations/`, paired with the `richgo-admin` Edge Function (with strict UUID validation, JSON body guards, and security response headers) and private Storage buckets.
 - Installable PWA assets now include unclipped centered SVG emblems, PNG icons (`192×192`, `512×512`, `maskable`, `apple-touch-icon`), and an offline fallback page (`offline.html`).
 - Security & caching headers (`HSTS`, scoped `CSP`, `X-Frame-Options: DENY`, `sw.js` `no-cache`, `manifest.webmanifest` content type) are synchronized across `vercel.json` and `_headers`.
 - Automated checks run in GitHub Actions (`validate.yml`), including `tests/publish-ready.test.cjs`.
 - Before opening public registration, complete the remaining account-owner operational checks in [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) (production Auth URLs & SMTP templates, first admin promotion, end-to-end upload/payout test, and public Terms/Privacy/Refund policies).
 
-See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) for the remaining operational steps.
+See [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) for the remaining operational steps, and [QA audit v58](docs/QA_AUDIT_V58.md) for the separate preview and remaining test coverage.

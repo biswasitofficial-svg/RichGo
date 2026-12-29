@@ -1,42 +1,88 @@
-# RichGo architecture
+# RichGo architecture — QA v58
 
-## Frontend
+RichGo remains a mobile-first, installable static PWA; no frontend bundler or
+runtime framework is required. The app uses one pinned Supabase JS client.
+Production deployment remains independent of the QA branch.
 
-A responsive, installable static PWA. The app uses plain HTML, CSS and JavaScript so it can be hosted by any static web host without a build pipeline. Supabase JS is loaded from a pinned ESM CDN version.
+## Repository and module map
 
-## Backend
+```
+app.js                       Stable PWA bootstrap
+config.js                    Public project URL + publishable key
+index.html                   HTML entry plus local module/CSS paths
+src/
+  core/
+    app-runtime.mjs           Session lifecycle, orchestration, event dispatch
+    state.mjs                 App state and role/view state
+    router.mjs                Route snapshots, entry URLs and history storage
+    format.mjs                Shared safe escaping, formats, UUID and file sizes
+  ui/
+    components.mjs            Buttons, cards, status/empty, modal and app frame
+    icons.mjs                 Reusable icon library
+  styles/
+    tokens.css                Semantic color/layout/spacing/touch values
+    base.css                  Existing shared and legacy styles
+    components.css            Shared focus, layout behavior and mobile rules
+    public-pages.css          Public policy/support layout
+  features/
+    auth/                     Account view/controller
+    home/                     Feed styles and journey model
+    profile/                  Creator profile view/styles
+    inbox/                    Inbox view
+    notifications/            Notifications view
+    settings/                 Settings view
+    wallet/                   Wallet view and payout quote model
+    rewards/                  Rewards styles
+    studio/                   Detail view, media rules and upload styles
+  services/
+    supabase-client.mjs        Single auth/data client and admin transport
+    query.mjs                  Pagination and read/error helpers
+    media-storage.mjs          Signed media cache and resumable uploads
+help/ privacy/ terms/         Shared-layout public pages (policy drafts)
+supabase/                    Existing migrations, Edge Function and templates
+tests/                       Unit/regression and browser viewport tests
+.github/workflows/            Validation and QA-only browser workflow
+```
 
-Supabase project: `rsiadqcdewqmagexlffa` (RichGo organization).
+The root CSS entrypoints remain small aliases for older cached installs; current
+HTML directly loads organized feature styles. The service worker explicitly
+pre-caches source modules/assets and network-first fetches all local modules.
+Keep new sources in its cache list and refresh/detection list.
 
-### Tables
+## Feature interfaces and boundaries
 
-- `profiles`: account profile and trusted role field.
-- `reference_videos`: admin-managed tasks, reference media path, instructions and reward.
-- `submissions`: one recreation per member and reference video, with moderation state and reviewer feedback.
-- `earnings`: rewards created only after approval.
-- `withdrawal_requests`: member payout requests and admin processing state.
+Pure feature models and UI components should not mutate global state or issue
+backend requests. Feature views receive required dependencies explicitly; the
+runtime wires them together, dispatches user actions and coordinates async
+updates. Shared transport modules own the client, signed URL and resumable
+upload behavior. The runtime remains the orchestration and legacy action
+controller; continue extracting feature action controllers in reviewed, tested
+increments rather than splitting a working flow blindly.
 
-### Storage
+## Backend and security
 
-Private buckets:
-- `reference-videos`: admin-uploaded reference videos.
-- `submissions`: member-uploaded recreations.
-- `thumbnails`: optional reference thumbnails.
+Supabase provides authentication, PostgreSQL, private media storage and the
+`richgo-admin` Edge Function. Preserve existing RLS, authenticated user identity
+checks, moderation and transaction-safe reward/payout logic. Client-side User
+preview is for presentation only; it is not a different authorization role.
+Do not put service-role credentials in the browser. There are 40 applied
+migrations; the QA branch adds one proposed index migration for the performance
+advisor without applying it to production.
 
-### Security
+## Testing
 
-- Every application table has Row Level Security enabled.
-- Member reads are scoped to their own rows; published references are visible to signed-in members.
-- Admin status is stored in `profiles.role`, not in user-editable metadata.
-- The admin RLS helper is stored in the non-exposed `private` schema.
-- Withdrawal requests are created through the `request_withdrawal` database function. It derives the user from `auth.uid()`, serializes requests per user with an advisory transaction lock, and checks available earnings against pending, processing and paid withdrawals.
-- The `richgo-admin` Edge Function verifies the caller's JWT and admin role before it performs moderation or withdrawal updates with the service-role key.
-- Never put the service-role key in frontend code or repository configuration.
+```sh
+node --input-type=module --check < app.js
+find src -name '*.mjs' -print0 | xargs -0 -n1 node --check
+node --check sw.js
+node tests/publish-ready.test.cjs
+```
 
-## User journey
+The dedicated browser workflow executes Chromium at 320, 360, 390, 412, 768 and
+1440 CSS-pixel widths against local static assets and mocked Supabase responses.
+It does not use real credentials or modify production records. Synthetic UI
+coverage cannot establish that production security policies, media transfers,
+approvals or payout operations work end to end. Run true role-specific tests on
+an authorized preview/staging account and use a safe test payout dataset.
 
-Sign up → browse published references and BDT rewards → watch task and instructions → record with camera or upload a recreation → preview and submit → track review status → admin approval credits reward → withdrawal request → manual payment by admin.
-
-## Deployment
-
-Supabase provides authentication, Postgres, Storage and Edge Functions. It does not host this static frontend. Deploy the repository root to a static host such as Vercel or Cloudflare Pages, then add the deployed origin to Supabase Auth URL Configuration.
+See [UI_COMPONENT_LIBRARY.md](UI_COMPONENT_LIBRARY.md) and [QA_AUDIT_V58.md](QA_AUDIT_V58.md).

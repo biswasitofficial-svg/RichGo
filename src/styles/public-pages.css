@@ -1,0 +1,12 @@
+@import url("/src/styles/tokens.css");
+*{box-sizing:border-box}body{margin:0;background:var(--rg-ui-bg);color:var(--rg-ui-text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.rg-public-shell{width:min(100%,760px);margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.rg-public-header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rg-public-brand{display:inline-flex;align-items:center;gap:8px;color:var(--rg-ui-text);font-weight:800;text-decoration:none}
+.rg-public-brand img{width:28px;height:28px}
+.rg-public-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.rg-public-nav a,.rg-public-link{display:inline-flex;align-items:center;min-height:44px;padding:0 9px;color:#ffbba0;text-underline-offset:3px}
+.rg-public-card{background:var(--rg-ui-card);border:1px solid var(--rg-ui-border);border-radius:var(--rg-ui-radius-card);padding:clamp(16px,5vw,28px);margin-top:24px}
+.rg-public-card h1{line-height:1.15;font-size:clamp(25px,7vw,36px);margin:0 0 12px}.rg-public-card h2{font-size:19px;margin-top:26px}
+.rg-public-card p,.rg-public-card li{color:var(--rg-ui-muted)}.rg-public-note{border-left:3px solid var(--rg-ui-brand);padding:12px;background:#2b2528;border-radius:8px}
+a:focus-visible{outline:2px solid var(--rg-ui-focus);outline-offset:2px}

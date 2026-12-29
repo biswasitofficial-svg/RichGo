@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v57-admin-publish";
+const CACHE_NAME = "richgo-workers-v58-modular-qa";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -10,6 +10,34 @@ const APP_SHELL = [
   "/rewards-ui.css",
   "/app.js",
   "/config.js",
+  "/src/core/app-runtime.mjs",
+  "/src/core/format.mjs",
+  "/src/core/router.mjs",
+  "/src/core/state.mjs",
+  "/src/features/auth/view.mjs",
+  "/src/features/home/home.css",
+  "/src/features/home/journey.mjs",
+  "/src/features/profile/profile.css",
+  "/src/features/rewards/rewards.css",
+  "/src/features/studio/media-rules.mjs",
+  "/src/features/studio/upload.css",
+  "/src/features/wallet/quote.mjs",
+  "/src/services/supabase-client.mjs",
+  "/src/styles/base.css",
+  "/src/styles/components.css",
+  "/src/styles/tokens.css",
+  "/src/ui/components.mjs",
+  "/src/ui/icons.mjs",
+  "/src/features/inbox/view.mjs",
+  "/src/features/notifications/view.mjs",
+  "/src/features/profile/view.mjs",
+  "/src/features/settings/view.mjs",
+  "/src/features/studio/detail-view.mjs",
+  "/src/features/wallet/view.mjs",
+  "/src/features/auth/controller.mjs",
+  "/src/services/media-storage.mjs",
+  "/src/services/query.mjs",
+  "/src/styles/public-pages.css",
   "/manifest.webmanifest",
   "/assets/icon.svg",
   "/assets/mark.svg",
@@ -71,7 +99,8 @@ self.addEventListener("fetch", function (event) {
     url.pathname === "/rewards-ui.css" ||
     url.pathname === "/config.js" ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/sw.js";
+    url.pathname === "/sw.js" ||
+    url.pathname.startsWith("/src/");
 
   if (isAppFile) {
     event.respondWith(

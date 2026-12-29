@@ -6,3 +6,5 @@ Thumbs.db
 config.local.js
 node_modules/
 dist/
+
+qa-artifacts/

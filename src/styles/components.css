@@ -1,0 +1,12 @@
+/* Shared low-risk component and accessibility rules; page-specific rules remain scoped. */
+#app :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--rg-ui-focus);outline-offset:2px}
+#app .rg-detail-v2 .rg-detail-toolbar{padding-inline:var(--rg-ui-space-3);background:var(--rg-ui-bg)}
+#app .rg-detail-v2 .rg-detail-back{min-height:var(--rg-ui-touch-target);min-width:var(--rg-ui-touch-target)}
+@media (max-width:600px), (pointer:coarse){
+  #app .auth-separate-switch .text-button,#app .forgot-button,#app .auth-switch .text-button{min-height:var(--rg-ui-touch-target);display:inline-flex;align-items:center;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){#app :is(button,a){scroll-behavior:auto;transition-duration:0.01ms}}
+
+#app .rg-auth-public-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:8px}
+#app .rg-auth-public-links a{color:#ffbba0;min-height:32px;display:inline-flex;align-items:center;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px),(pointer:coarse){#app .rg-auth-public-links a{min-height:var(--rg-ui-touch-target)}}

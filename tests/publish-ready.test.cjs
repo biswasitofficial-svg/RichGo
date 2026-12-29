@@ -5,7 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const fileMap = {"app.js": "src/core/app-runtime.mjs", "styles.css": "src/styles/base.css", "home-ui.css": "src/features/home/home.css", "profile-ui.css": "src/features/profile/profile.css", "upload-ui.css": "src/features/studio/upload.css", "rewards-ui.css": "src/features/rewards/rewards.css"};
+const read = file => fs.readFileSync(path.join(root, fileMap[file] || file), 'utf8');
 
 test('manifest.webmanifest is valid and all PNG/maskable/SVG icons exist', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -50,10 +51,10 @@ test('vercel.json and _headers share hardened security and cache policies', () =
 });
 
 test('embedUrl and safeHttpUrl block spoofed hosts and non-http protocols', () => {
-  const app = read('app.js');
+  const app = read('src/features/studio/media-rules.mjs').replace(/^export /gm,'');
   const start = app.indexOf('function safeHttpUrl(url)');
-  const end = app.indexOf('function playerMarkup(', start);
-  assert.ok(start > 0 && end > start, 'helpers not found');
+  const end = app.indexOf('const VIDEO_EXTENSIONS=', start);
+  assert.ok(start >= 0 && end > start, 'helpers not found');
   const ctx = vm.createContext({ URL });
   vm.runInContext(app.slice(start, end), ctx);
 
@@ -121,7 +122,7 @@ test('actual photo signatures are recognized without trusting file extensions', 
 });
 
 test('UUID fallback remains a cryptographic RFC4122 v4 identifier on older browsers', () => {
-  const app=read('app.js'),start=app.indexOf('function richgoUUID()'),end=app.indexOf('const root =',start);
+  const app=read('src/core/format.mjs').replace(/^export /gm,''),start=app.indexOf('function richgoUUID()'),end=app.indexOf('const esc =',start);
   const ctx=vm.createContext({crypto:{getRandomValues:b=>{for(let i=0;i<b.length;i++)b[i]=i;return b}},Uint8Array});
   vm.runInContext(app.slice(start,end),ctx);
   assert.match(ctx.richgoUUID(),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
@@ -141,7 +142,7 @@ test('first signed-in new creator starts Create once, not returning users or adm
 });
 
 test('expanded video container mapping preserves correct MIME/extension and rejects non-video types',()=>{
- const app=read('app.js'),start=app.indexOf('const VIDEO_EXTENSIONS='),end=app.indexOf('const verifiedVideoFiles',start);
+ const app=read('src/features/studio/media-rules.mjs').replace(/^export /gm,''),start=app.indexOf('const VIDEO_EXTENSIONS='),end=app.length;
  const ctx=vm.createContext({});vm.runInContext(app.slice(start,end),ctx);
  for(const [name,type,expected,ext] of [["a.m4v","video/x-m4v","video/mp4","m4v"],["a.3gp","video/3gpp","video/3gpp","3gp"],["a.3g2","video/3gpp2","video/3gpp2","3g2"],["a.mkv","application/octet-stream","video/x-matroska","mkv"],["a.ogv","video/ogg","video/ogg","ogv"],["a.avi","video/avi","video/x-msvideo","avi"],["a.mpg","video/mpeg","video/mpeg","mpg"],["a.wmv","","video/x-ms-wmv","wmv"]]){assert.equal(ctx.getVideoMimeType({name,type}),expected);assert.equal(ctx.getVideoExtension({name,type}),ext);}
  assert.equal(ctx.getVideoMimeType({name:"fake.mp4",type:"text/html"}),"");
@@ -149,7 +150,7 @@ test('expanded video container mapping preserves correct MIME/extension and reje
 });
 
 test('journey uses verified states and rewards, with optional installation and eligible daily tasks',()=>{
- const app=read("app.js"),start=app.indexOf("function homeJourneyModel("),end=app.indexOf("function homeInstallSkipped()",start);
+ const app=read("src/features/home/journey.mjs").replace(/^export /gm,""),start=app.indexOf("function homeJourneyModel("),end=app.length;
  const ctx=vm.createContext({money:(n)=>"$"+Number(n).toFixed(2)});vm.runInContext(app.slice(start,end),ctx);
  const d={video:{id:"vid",reward:5},photo:{id:"photo",reward:3},balance:2,earned_recreation:false,pending:0};
  let model=ctx.homeJourneyModel(d,{bonusReady:true});assert.equal(model.action,"install-richgo");assert.equal(model.secondary,"home-skip-install");
@@ -203,8 +204,8 @@ test('admin delete uses current backend dependency check, not cached review load
 });
 test('admin media, wallet, avatar and inbox presentation retains requested controls',()=>{
  const app=read('app.js'),css=read('upload-ui.css'),rewards=read('rewards-ui.css');
- assert.ok(app.includes('adminLibraryTab:"uploads"'));
- assert.ok(app.includes('aria-label="Edit profile"'));
+ assert.ok(read('src/core/state.mjs').includes('adminLibraryTab:"uploads"'));
+ assert.ok(read('src/features/settings/view.mjs').includes('aria-label="Edit profile"'));
  assert.ok(!app.includes('>Screenshot</button>'));
  assert.ok(app.includes('adminActionGlyph("Share")'));
  assert.match(css,/rg-inbox-filters\{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important/);
@@ -302,9 +303,9 @@ test('ordinary user Home retains tabs without a filter popup; admin gets compact
  state.isAdmin=true;assert.ok(ctx.renderVideosPage().includes('FILTER-POPUP'));
 });
 test('full-screen creator detail has a visible Back action and clears saved detail routes',()=>{
- const app=read("app.js"),start=app.indexOf("function renderCreatorDetailPage()"),end=app.indexOf("function leaveCreatorDetail(",start);
- assert.ok(app.slice(start,end).includes('data-action="detail-back"'));
- assert.ok(app.slice(start,end).includes('aria-label="Back to previous page"'));
+ const app=read("app.js"),detail=read("src/features/studio/detail-view.mjs");
+ assert.ok(detail.includes('data-action="detail-back"'));
+ assert.ok(detail.includes('aria-label="Back to previous page"'));
  const css=read("upload-ui.css");assert.match(css,/rg-detail-back[^}]+min-height:44px/);
  assert.match(app,/action === "detail-back"\) \{\s*leaveCreatorDetail\(\)/);
  const fstart=app.indexOf("function leaveCreatorDetail("),fend=app.indexOf("function showRecreationUpload(",fstart);
@@ -316,4 +317,60 @@ test('full-screen creator detail has a visible Back action and clears saved deta
  busy=false;assert.equal(context.leaveCreatorDetail(),true);assert.equal(state.page,"profile");assert.equal(state.detailVideoId,"");assert.equal(state.pendingDetailRoute,"");assert.equal(saved[0].detailVideoId,"");assert.equal(rendered,1);assert.equal(cleaned,1);
  state.detailVideoId="another";assert.equal(context.leaveCreatorDetail(true),true);assert.equal(state.page,"videos");
  assert.ok(app.includes('video.media_type === "image" ? "REFERENCE PHOTO" : "REFERENCE VIDEO"'));
+});
+
+test('module import graph, CSS entries and service-worker cache paths are complete',()=>{
+ const all=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?all(path.join(dir,x.name)):[path.join(dir,x.name)]);
+ const src=all(path.join(root,'src'));const sw=read('sw.js'),html=read('index.html');
+ for(const file of src){
+   const relative=path.relative(root,file).split(path.sep).join('/');
+   assert.ok(sw.includes('"/'+relative+'"'),'PWA missing '+relative);
+   if(file.endsWith('.mjs'))for(const match of fs.readFileSync(file,'utf8').matchAll(/(?:from\s+|import\s*)["'](\.\.?\/[^"']+)["']/g)){
+     assert.ok(fs.existsSync(path.resolve(path.dirname(file),match[1])),'missing import '+relative+' '+match[1]);
+   }
+ }
+ for(const match of html.matchAll(/href="(\/src\/[^"]+\.css)"/g))assert.ok(fs.existsSync(path.join(root,match[1])),'missing '+match[1]);
+ for(const route of ['privacy','terms','help'])assert.ok(fs.existsSync(path.join(root,route,'index.html')));
+ const routes=JSON.parse(read('vercel.json')).rewrites.map(x=>x.source);
+ for(const route of ['/login','/signup','/home','/dashboard'])assert.ok(routes.includes(route),'missing entry route '+route);
+});
+
+test('shared component library escapes labels, generates active nav and reuses a single layout',async()=>{
+ const {buttonMarkup,appFrameMarkup,dockNavigation,modalMarkup,emptyState}=await import('../src/ui/components.mjs');
+ assert.ok(buttonMarkup({label:'<unsafe>',action:'test',ariaLabel:'"quoted"'}).includes('&lt;unsafe&gt;'));
+ assert.ok(buttonMarkup({label:'Disabled',disabled:true}).includes(' disabled'));
+ const nav=dockNavigation('videos',false);assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
+ assert.ok(nav.includes('aria-label="Profile"'));assert.ok(dockNavigation('profile',true).includes('aria-label="Dashboard"'));
+ const frame=appFrameMarkup({navigation:nav,content:'<p>fixture</p>'});
+ assert.equal((frame.match(/id="modal-root"/g)||[]).length,1);assert.ok(frame.includes('<nav class="bottom-nav"'));
+ assert.ok(modalMarkup('<p>fixture</p>',{sheet:true}).includes('aria-label="Close"'));
+ assert.ok(emptyState('<img>', 'Text').includes('&lt;img&gt;'));
+});
+
+test('entry URLs resolve without granting an unauthorized role',async()=>{
+ const {bootIntent}=await import('../src/core/router.mjs');
+ assert.equal(bootIntent('/signup/').authMode,'signup');
+ assert.equal(bootIntent('/dashboard').page,'profile');
+ assert.equal(bootIntent('/invalid').page,null);
+ assert.equal(bootIntent('/home').page,'videos');
+});
+
+test('feature view factories render with injected dependencies and synthetic state',async()=>{
+ const {state}=await import('../src/core/state.mjs');const before={...state};
+ try{
+  Object.assign(state,{user:{id:'qa',email:'qa@example.invalid',created_at:'2025-01-01'},profile:{full_name:'QA Creator'},page:'profile',isAdmin:false,isAdminAccount:false,submissions:[],videos:[],earnings:[],walletAdjustments:[],withdrawals:[],history:[],savedVideos:[],profiles:[],inboxThreads:[],inboxMessages:[],notifications:[],profileCounts:{},socialStats:{followers:0,following:0},usdWalletReady:true,walletAdjustmentsReady:true,historyReady:true,savedReady:true,profileRankLoaded:true,profileTab:'videos'});
+  const {createRenderProfilePage}=await import('../src/features/profile/view.mjs');
+  const {createRenderSettingsPage}=await import('../src/features/settings/view.mjs');
+  const {createRenderWalletPage}=await import('../src/features/wallet/view.mjs');
+  const {createRenderInboxPage}=await import('../src/features/inbox/view.mjs');
+  const ownRows=(rows)=>rows,groupStatus=()=>'ready',zero=()=>0,empty=()=>'',text=()=>'fixture';
+  const profile=createRenderProfilePage({ownRows,groupStatus,myRank:zero,pendingBalanceMarkup:empty,myWalletBalance:zero,myEarnings:zero,profileMediaThumb:text,submissionDisplayTitle:text,recreationRewardMarkup:empty,referenceProfileThumb:text,rewardOpportunity:text,bookmarkButton:empty});
+  assert.ok(profile().includes('QA Creator')&&profile().includes('Recreated'));
+  const settings=createRenderSettingsPage({balance:zero,pendingBalanceMarkup:empty,knownInstalled:()=>false});
+  assert.ok(settings().includes('Settings')&&settings().includes('How to earn'));
+  const wallet=createRenderWalletPage({groupStatus,pageLoadError:empty,pageSkeleton:empty,walletBottom:()=>'<button disabled>Withdraw</button>',ownRows,balance:zero,walletWithdrawalHistory:empty});
+  assert.ok(wallet().includes('Total available balance')&&wallet().includes('disabled'));
+  const inbox=createRenderInboxPage({adminInboxThreads:x=>x,adminThreadFilters:empty,threadAttention:()=>({}),adminThreadAvatar:empty,adminInstallClaimPanel:empty,renderInboxUploadStatus:empty,welcomeGuide:text});
+  assert.ok(inbox().includes('RichGo Support'));
+ }finally{Object.assign(state,before)}
 });
