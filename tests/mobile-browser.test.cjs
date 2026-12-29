@@ -20,20 +20,21 @@ function fakeSupabase(role){
  const profile={id:user.id,full_name:'Test Creator',role:role.startsWith('admin')?'admin':'user',created_at:today};
  const post={id:'00000000-0000-4000-8000-000000000003',created_by:owner.id,title:'QA sample photo',description:'A synthetic fixture photo for navigation tests.',status:'published',media_type:'image',storage_path:'qa/photo.jpg',reward_amount:0.5,currency:'USD',created_at:today};
  const session=role.startsWith('guest')?null:{user,access_token:'qa-fixture-not-a-real-token'};
+ const notice=role==='member-interaction'?[{id:'qa-notification',user_id:user.id,title:'QA notice',body:'Synthetic notification',created_at:today,read_at:null,target_page:'videos'}]:[];
  const earnings=role==='funded'?[{id:'qa-earning',user_id:user.id,amount:10,status:'available',currency:'USD',description:'Synthetic reward',created_at:today}]:[];
  return `
  const user=${JSON.stringify(user)},profile=${JSON.stringify(profile)},owner=${JSON.stringify(owner)},post=${JSON.stringify(post)},session=${JSON.stringify(session)};
- const tableData={profiles:[profile,owner],reference_videos:[post],earnings:${JSON.stringify(earnings)},submissions:[],withdrawal_requests:[],inbox_threads:[],inbox_messages:[],user_notifications:[],user_follows:[],video_history:[],profile_saved_videos:[]};
+ const tableData={profiles:[profile,owner],reference_videos:[post],earnings:${JSON.stringify(earnings)},submissions:[],withdrawal_requests:[],inbox_threads:[],inbox_messages:[],user_notifications:${JSON.stringify(notice)},user_follows:[],video_history:[],profile_saved_videos:[]};
  function query(table){
-   let rows=(tableData[table]||[]).slice(),head=false,single=false,count=false;
+   let rows=(tableData[table]||[]).slice(),head=false,single=false,count=false,readUpdate=null;
    const q={
      select(_c,o){head=!!o?.head;count=!!o?.count;return q},
      eq(k,v){rows=rows.filter(x=>x[k]===v);return q},in(k,v){rows=rows.filter(x=>v.includes(x[k]));return q},
-     neq(k,v){rows=rows.filter(x=>x[k]!==v);return q},gte(){return q},order(){return q},limit(n){rows=rows.slice(0,n);return q},
+     neq(k,v){rows=rows.filter(x=>x[k]!==v);return q},is(k,v){rows=rows.filter(x=>(x[k]??null)===v);return q},gte(){return q},order(){return q},limit(n){rows=rows.slice(0,n);return q},
      range(a,b){rows=rows.slice(a,b+1);return q},maybeSingle(){single=true;return q},single(){single=true;return q},
      upsert(row){if(table==='video_history')tableData.video_history=[row];return q},
-     insert(){throw Error('Writes blocked in synthetic browser test')},update(){throw Error('Writes blocked in synthetic browser test')},delete(){throw Error('Writes blocked in synthetic browser test')},
-     then(resolve,reject){return Promise.resolve({data:head?null:single?(rows[0]||null):rows,error:null,count:count?rows.length:null}).then(resolve,reject)}
+     insert(){throw Error('Writes blocked in synthetic browser test')},update(data){if(!['user_notifications','inbox_messages'].includes(table)||Object.keys(data).some(k=>k!=='read_at'))throw Error('Writes blocked in synthetic browser test');readUpdate=data;return q},delete(){throw Error('Writes blocked in synthetic browser test')},
+     then(resolve,reject){if(readUpdate)for(const row of rows)Object.assign(row,readUpdate);return Promise.resolve({data:head?null:single?(rows[0]||null):rows,error:null,count:count?rows.length:null}).then(resolve,reject)}
    };return q;
  }
  export function createClient(){return {
@@ -151,7 +152,7 @@ async function roleTest(browser,viewport,role,results,run){
      await m.locator('[data-action="open-profile-settings"]').click();const reduce=m.getByRole('switch',{name:'Reduce motion'});
      const before=await reduce.getAttribute('aria-checked');await reduce.click();assert.notEqual(await reduce.getAttribute('aria-checked'),before);await reduce.click();
      await m.getByRole('button',{name:'Home',exact:true}).click();await m.locator('[data-page="notifications"]').click();
-     await m.locator('.notification-list,.section-block .empty-state').first().waitFor();await sizeCheck(m,width+'-notifications',results);
+     await m.getByText('QA notice',{exact:true}).waitFor();await sizeCheck(m,width+'-notifications',results);
      assert.deepEqual(mErrors,[],'member interaction JS errors');
    });
    await roleTest(browser,viewport,'funded',results,async(m,errors)=>{
