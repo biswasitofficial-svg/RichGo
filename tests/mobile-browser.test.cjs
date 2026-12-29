@@ -17,12 +17,13 @@ const today='2025-01-01T00:00:00Z';
 function fakeSupabase(role){
  const user={id:'00000000-0000-4000-8000-000000000001',email:'qa@example.invalid',created_at:today};
  const owner={id:'00000000-0000-4000-8000-000000000002',full_name:'Example Creator',role:'user',created_at:today};
- const profile={id:user.id,full_name:'Test Creator',role:role==='admin'?'admin':'user',created_at:today};
+ const profile={id:user.id,full_name:'Test Creator',role:role.startsWith('admin')?'admin':'user',created_at:today};
  const post={id:'00000000-0000-4000-8000-000000000003',created_by:owner.id,title:'QA sample photo',description:'A synthetic fixture photo for navigation tests.',status:'published',media_type:'image',storage_path:'qa/photo.jpg',reward_amount:0.5,currency:'USD',created_at:today};
- const session=role==='guest'?null:{user,access_token:'qa-fixture-not-a-real-token'};
+ const session=role.startsWith('guest')?null:{user,access_token:'qa-fixture-not-a-real-token'};
+ const earnings=role==='funded'?[{id:'qa-earning',user_id:user.id,amount:10,status:'available',currency:'USD',description:'Synthetic reward',created_at:today}]:[];
  return `
  const user=${JSON.stringify(user)},profile=${JSON.stringify(profile)},owner=${JSON.stringify(owner)},post=${JSON.stringify(post)},session=${JSON.stringify(session)};
- const tableData={profiles:[profile,owner],reference_videos:[post],earnings:[],submissions:[],withdrawal_requests:[],inbox_threads:[],inbox_messages:[],user_notifications:[],user_follows:[],video_history:[],profile_saved_videos:[]};
+ const tableData={profiles:[profile,owner],reference_videos:[post],earnings:${JSON.stringify(earnings)},submissions:[],withdrawal_requests:[],inbox_threads:[],inbox_messages:[],user_notifications:[],user_follows:[],video_history:[],profile_saved_videos:[]};
  function query(table){
    let rows=(tableData[table]||[]).slice(),head=false,single=false,count=false;
    const q={
@@ -111,6 +112,77 @@ async function roleTest(browser,viewport,role,results,run){
    await sizeCheck(a,width+'-admin-create',results);
    await a.keyboard.press('Escape');assert.equal(await a.getByRole('dialog').count(),0,'Escape did not close admin modal');
    assert.deepEqual(aErrors,[],'admin JS errors');});
+  }
+  // Focused interaction tests on representative phone, tablet, and desktop.
+  for(const width of [390,768,1440]){
+   const viewport={width,height:({390:844,768:1024,1440:900})[width]};
+   await roleTest(browser,viewport,'guest-interaction',results,async(p,errors)=>{
+     await p.goto(base+'/signup');await p.getByRole('heading',{name:'Create your account'}).waitFor();
+     const password=p.locator('input[name="password"]');const toggle=p.getByRole('button',{name:'Show password'}).first();
+     await toggle.click();assert.equal(await password.getAttribute('type'),'text');
+     await p.getByRole('button',{name:'Hide password'}).first().click();assert.equal(await password.getAttribute('type'),'password');
+     assert.equal(await p.locator('#auth-form').evaluate(e=>e.checkValidity()),false);
+     for(const [route,title] of [['help','Help & support'],['privacy','Privacy Policy'],['terms','Terms of Service']]){
+       const res=await p.goto(base+'/'+route+'/');assert.equal(res.status(),200);await p.getByRole('heading',{name:title,exact:true}).waitFor();await sizeCheck(p,width+'-public-'+route,results);
+     }
+     assert.deepEqual(errors,[],'public interaction errors');
+   });
+   await roleTest(browser,viewport,'member-interaction',results,async(m,mErrors)=>{
+     await m.goto(base+'/');await m.getByText('QA sample photo',{exact:true}).first().waitFor();
+     for(const name of ['Latest','Top rewards','Images','Videos','For you']){
+       const tab=m.getByRole('tab',{name,exact:true});await tab.click();assert.equal(await tab.getAttribute('aria-selected'),'true',name+' tab not selected');
+     }
+     await m.locator('[data-action="focus-search"]').click();const search=m.locator('#video-search');await search.fill('QA sample');
+     await m.getByText('QA sample photo',{exact:true}).first().waitFor();await sizeCheck(m,width+'-search',results);
+     await m.locator('[data-action="close-quick-search"]').click();await m.getByRole('button',{name:'Home',exact:true}).waitFor();
+     await m.locator('[data-action="open-video"]').first().click();await m.getByRole('button',{name:'Recreate',exact:true}).click();
+     await m.locator('#submission-form').waitFor();await sizeCheck(m,width+'-recreate-form',results);
+     await m.locator('#submission-image-input').setInputFiles(path.join(root,'assets/icon-512.png'));
+     await m.getByRole('button',{name:'Submit',exact:true}).waitFor();
+     await m.waitForFunction(()=>!document.querySelector('[type="submit"][form="submission-form"]')?.disabled);
+     await sizeCheck(m,width+'-recreate-photo-selected',results);
+     await m.getByRole('button',{name:'Back to previous page'}).click();
+     await m.getByRole('button',{name:'Create',exact:true}).click();await m.getByRole('heading',{name:'Create',exact:true}).waitFor();
+     await sizeCheck(m,width+'-creator-studio',results);await m.keyboard.press('Escape');
+     await m.getByRole('button',{name:'Profile',exact:true}).click();
+     for(const tab of ['videos','created','saved','recent','stories']){
+       const button=m.locator('[data-action="profile-tab"][data-tab="'+tab+'"]');await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');
+     }
+     await m.locator('[data-action="open-profile-settings"]').click();const reduce=m.getByRole('switch',{name:'Reduce motion'});
+     const before=await reduce.getAttribute('aria-checked');await reduce.click();assert.notEqual(await reduce.getAttribute('aria-checked'),before);await reduce.click();
+     await m.getByRole('button',{name:'Home',exact:true}).click();await m.locator('[data-page="notifications"]').click();
+     await m.locator('.notification-list,.section-block .empty-state').first().waitFor();await sizeCheck(m,width+'-notifications',results);
+     assert.deepEqual(mErrors,[],'member interaction JS errors');
+   });
+   await roleTest(browser,viewport,'funded',results,async(m,errors)=>{
+     await m.goto(base+'/');await m.getByRole('button',{name:'Profile',exact:true}).waitFor();await m.getByRole('button',{name:'Profile',exact:true}).click();
+     await m.getByRole('button',{name:'Open wallet',exact:true}).first().click();await m.locator('#withdrawal-amount-form input[name="amount"]').waitFor();
+     await m.locator('#withdrawal-amount-form input[name="amount"]').fill('2.00');
+     const withdraw=m.getByRole('button',{name:'Withdraw',exact:true});assert.equal(await withdraw.isDisabled(),false);await withdraw.click();
+     await m.getByRole('heading',{name:'Choose payment method'}).waitFor();
+     assert.ok((await m.locator('[data-role="withdrawal-quote"]').innerText()).includes('190'));
+     await sizeCheck(m,width+'-withdraw-bkash',results);
+     for(const method of ['payoneer','swift']){
+       await m.locator('label').filter({hasText:method==='payoneer'?'Payoneer':'SWIFT'}).first().click();
+       assert.ok(await m.locator('input[name="payment_method"][value="'+method+'"]').isChecked());
+       await m.locator('[data-role="withdrawal-fields"] textarea').waitFor();
+       assert.ok((await m.locator('[data-role="withdrawal-quote"]').innerText()).includes('$2.00'));
+       await sizeCheck(m,width+'-withdraw-'+method,results);
+     }
+     await m.keyboard.press('Escape');assert.equal(await m.getByRole('dialog').count(),0);
+     assert.deepEqual(errors,[],'withdrawal interaction JS errors');
+   });
+   await roleTest(browser,viewport,'admin-interaction',results,async(a,errors)=>{
+     await a.goto(base+'/');await a.getByText('Needs your attention',{exact:true}).waitFor();
+     for(const [action,form] of [['open-upload-video','#video-form'],['open-upload-image','#image-task-form']]){
+       await a.getByRole('button',{name:'Create',exact:true}).click();
+       await a.locator('[data-action="'+action+'"]').click();await a.locator(form).waitFor();
+       await sizeCheck(a,width+'-admin-'+action,results);await a.keyboard.press('Escape');assert.equal(await a.getByRole('dialog').count(),0);
+     }
+     await a.getByRole('button',{name:'Home',exact:true}).click();await a.locator('[data-action="open-feed-filters"]').click();await a.getByRole('dialog').waitFor();
+     await sizeCheck(a,width+'-admin-feed-filters',results);await a.keyboard.press('Escape');
+     assert.deepEqual(errors,[],'admin interaction JS errors');
+   });
   }
   console.log(JSON.stringify(results,null,2));
   const failures=results.filter(x=>x.error||x.overflow);assert.equal(failures.length,0,'Mobile QA failures: '+JSON.stringify(failures));

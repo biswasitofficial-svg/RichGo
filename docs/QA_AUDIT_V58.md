@@ -53,3 +53,7 @@ Live JavaScript matched that commit. QA branch is independent of main.
   Review proposed index migration, validate role permissions, and check actual
   query plans; never apply production migrations merely to complete a QA audit.
 - Do not merge or deploy the production branch without approval.
+
+## Verified mobile test results
+
+[Chromium run](https://github.com/biswasitofficial-svg/RichGo/actions/runs/52557190226) completed successfully on 29 December 2026: 72 screen checks across 320, 360, 390, 412, 768 and 1440px; zero detected global horizontal overflow. All guest, member and admin test views used synthetic fixture data. The first two runs exposed the undersized 36px mobile password-recovery target, the 761–820px navigation transform conflict, and an invalid timestamp crash in the member Chat view. These were addressed and the third run passed. The screenshot artifact is attached to the successful workflow. This is viewport emulation, not a physical-device or real backend transaction certification.
