@@ -41,8 +41,9 @@ Live JavaScript matched that commit. QA branch is independent of main.
 ## Required before a production release
 
 - Finish QA preview access, retest navigation using a real member account,
-  inspect all mobile layouts, complete uploads/reviews/claims/withdrawal flows
-  with isolated test data (not real customer funds), and verify role access.
+  inspect all mobile layouts and verify role access. The preview source uses
+  the same configured Supabase project as production (see isolation gate
+  below); a protected preview login alone does not authorize write testing.
 - Review policies and add verified operator legal identity, contact, effective
   date, retention/deletion criteria and eligibility/dispute practices. The
   current draft is not a claim of compliance. Review applicable Bangladesh
@@ -56,4 +57,16 @@ Live JavaScript matched that commit. QA branch is independent of main.
 
 ## Verified mobile test results
 
-[Chromium run](https://github.com/biswasitofficial-svg/RichGo/actions/runs/52557190226) completed successfully on 29 December 2026: 72 screen checks across 320, 360, 390, 412, 768 and 1440px; zero detected global horizontal overflow. All guest, member and admin test views used synthetic fixture data. The first two runs exposed the undersized 36px mobile password-recovery target, the 761–820px navigation transform conflict, and an invalid timestamp crash in the member Chat view. These were addressed and the third run passed. The screenshot artifact is attached to the successful workflow. This is viewport emulation, not a physical-device or real backend transaction certification.
+[Latest Chromium run](https://github.com/biswasitofficial-svg/RichGo/actions/runs/52558605695) completed successfully on 29 December 2026: 114 screen and interaction checks; 32 code tests passed. Coverage includes search, profile tabs, notifications, creator studio, synthetic photo selection, payout method/fee, admin forms, and public pages. Screen checks ran across 320, 360, 390, 412, 768 and 1440px; zero detected global horizontal overflow. All guest, member and admin test views used synthetic fixture data. The first two runs exposed the undersized 36px mobile password-recovery target, the 761–820px navigation transform conflict, and an invalid timestamp crash in the member Chat view. These were addressed and the third run passed, followed by expanded interaction coverage. [Screenshot artifact](https://github.com/biswasitofficial-svg/RichGo/actions/runs/52558605695/artifacts/18159837828). This is viewport emulation, not a physical-device or real backend transaction certification.
+
+## Staging isolation gate — required before transaction testing
+
+The checked-in `config.js` is identical on main and this QA branch and references the production Supabase project. The client and admin transport both import it directly. A successful Vercel preview deployment or login only establishes frontend availability, not separate Auth, database, Storage, Edge Functions, email or payout services. A read-only Supabase inventory found one project and no development branches under it. Do not assume another staging target exists or write to that project for QA.
+
+1. Provision a clean local Supabase stack or explicitly approve a separate hosted staging project/branch after confirming costs. Never seed it with real user data; apply reviewed migrations and verify required Edge Functions, RLS, Storage policies and auth settings are present. A local stack is preferable for initial testing where Docker/CLI are available.
+2. Set an explicit staging-only frontend URL and publishable key; verify each actual request target before allowing writes. Verify Auth, REST/RPC, Storage, Edge Functions, outbound notifications/email and any payout integration all point to isolated services. Use a local mail catcher and a fake/sandbox payout provider; disable actual funds movement. Fail closed if a target is production or unknown. Do not change production config, protection or deployment.
+3. Seed two test users (admin and ordinary member) with fictitious records, a synthetic image/video asset, and known wallet baseline. In both a narrow mobile viewport and desktop, verify member login, upload and history; admin review; observable status transitions and a single corresponding reward ledger entry. Verify reloading or retrying the claim cannot create a second reward. Verify that an ordinary member cannot review or approve another user's content or mutate their ledger.
+4. With sandbox-only payout and explicit staging balance, verify invalid input and insufficient balance reject, then exercise one mock withdrawal and approval; reconcile ledger and status. Confirm no real email, payout or customer record changed. Verify error/retry and duplicate-request behavior.
+5. Record exact commit, environment identity, fixtures, assertions and failed steps, clean up synthetic records, and rerun relevant regressions. Do not claim transaction coverage until these assertions actually pass. Physical-device checks remain a separate gate.
+
+The current protected preview remains **read-only for QA** until backend isolation is positively established. A full local Supabase run has not been performed; the current audit workspace did not have Docker, Supabase CLI or PostgreSQL client installed.
