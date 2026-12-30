@@ -70,3 +70,10 @@ The checked-in `config.js` is identical on main and this QA branch and reference
 5. Record exact commit, environment identity, fixtures, assertions and failed steps, clean up synthetic records, and rerun relevant regressions. Do not claim transaction coverage until these assertions actually pass. Physical-device checks remain a separate gate.
 
 The current protected preview remains **read-only for QA** until backend isolation is positively established. A full local Supabase run has not been performed; the current audit workspace did not have Docker, Supabase CLI or PostgreSQL client installed.
+
+
+## Installed-app cache QA — 30 December 2026
+
+The 114-check responsive UI suite disables service workers to safely intercept all external traffic, so a distinct 390px Chromium test now exercises the real RichGo worker on a controlled local HTTP fixture. Before the fix, a warmed `/dashboard` and `/privacy` returned old HTML without requesting the server even while online. The new worker uses network-first document navigation, caches refreshed responses before returning them, does not persist query-bearing navigation URLs, and retains offline fallback and cache-first static assets. The browser reproduced the old defect, verified both worker upgrades (v57 → previous QA → fixed QA), nine fresh-document routes, offline cached and uncached routes and reconnection, API-cache exclusion, and unrelated-cache retention.
+
+[Successful run 52682961837](https://github.com/biswasitofficial-svg/RichGo/actions/runs/52682961837): 22 installed-app case assertions including two old-bug reproductions, and the full 114 viewport/interaction checks passed again with zero reported horizontal overflow. [Results and screenshots artifact](https://github.com/biswasitofficial-svg/RichGo/actions/runs/52682961837/artifacts/18212960790). Commit `53d53b67cade3015a9e4a7ac6463d89d96bf77c4`; Vercel preview successful and main still v57 at verification. This proves the worker behavior in Chromium with fixture documents, not physical Android or production backend transactions.
