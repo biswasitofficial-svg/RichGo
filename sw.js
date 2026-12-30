@@ -1,4 +1,4 @@
-const CACHE_NAME = "richgo-workers-v58-modular-qa";
+const CACHE_NAME = "richgo-workers-v58-navigation-freshness";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -86,9 +86,10 @@ self.addEventListener("fetch", function (event) {
     url.pathname.startsWith("/functions/")
   ) return;
 
-  // Always ask the live deployment first for the app shell and code.
-  // This prevents an old cached JS/CSS bundle from hiding new releases.
+  // Always ask the live deployment first for document navigations, the app
+  // shell and code. A warmed direct route must not hide newer HTML.
   const isAppFile =
+    request.mode === "navigate" ||
     url.pathname === "/" ||
     url.pathname === "/index.html" ||
     url.pathname === "/app.js" ||
@@ -105,11 +106,16 @@ self.addEventListener("fetch", function (event) {
   if (isAppFile) {
     event.respondWith(
       fetch(request, { cache: "no-store" }).then(function (response) {
-        if (response && response.ok && url.pathname !== "/sw.js") {
+        // Never persist query-bearing document URLs (e.g. auth callbacks).
+        // Wait for the cache refresh before completing navigation, but a
+        // cache quota/write failure must not hide a fresh network response.
+        if (response && response.ok && url.pathname !== "/sw.js" && !(request.mode === "navigate" && url.search)) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(request, copy);
-          });
+          return caches.open(CACHE_NAME).then(function (cache) {
+            return cache.put(request, copy);
+          }).catch(function (error) {
+            console.warn("RichGo cache refresh failed:", url.pathname, error);
+          }).then(function () { return response; });
         }
         return response;
       }).catch(function () {

@@ -11,11 +11,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.62.1
       - run: npx playwright install --with-deps chromium
+      - name: Installed-app cache and offline QA
+        run: node tests/pwa-cache-browser.test.cjs
       - run: node tests/mobile-browser.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
